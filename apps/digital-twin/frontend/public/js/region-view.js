@@ -737,5 +737,9 @@
     requestAnimationFrame(() => { refresh(); startPolling(); });
   }
 
-  window.RegionView = { init, open, refresh, close: stopPolling };
+  window.RegionView = {
+    init, open, refresh, close: stopPolling,
+    /** What the country page shows now (used by the assistant for context). */
+    current: () => ({ country: state.country ? state.country.key : null, selected: state.selected }),
+  };
 })();

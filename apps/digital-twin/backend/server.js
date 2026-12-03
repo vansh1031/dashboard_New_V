@@ -13,6 +13,8 @@ app.use(express.json());
 app.use(auth.attachUser); // sets req.user (or null) on every request
 app.use('/api', healthRoutes);
 app.use('/api', sitesRoutes.router);
+// Twin Assistant (rule-based, answers from the twin's own data): POST /api/assistant
+app.use('/api', require('./assistant').createAssistant({ db, sites: sitesRoutes, estimateEnergyKw: (n) => estimateEnergyKw(n) }).router);
 
 auth.seedDefaultAdmin();
 

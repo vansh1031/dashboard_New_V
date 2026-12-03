@@ -3689,6 +3689,48 @@ window.addEventListener('popstate', (e) => {
 });
 
 
+// ----------------------------------------------------------------------------
+// TwinNav: a small public API so other modules (the assistant) can read where
+// the user is and move them around: globe → country → plant → machine.
+// ----------------------------------------------------------------------------
+function countryOfSite(siteKey) {
+  return Object.values(countryConfig).find((c) => c.plants.includes(siteKey)) || null;
+}
+
+window.TwinNav = {
+  /** { level: 'map' | 'region' | 'plant', country, site, machine } */
+  state() {
+    const region = window.RegionView && window.RegionView.current ? window.RegionView.current() : {};
+    if (currentHierarchyLevel === 'plant') {
+      const c = countryOfSite(currentActivePlant);
+      return { level: 'plant', country: c ? c.key : null, site: currentActivePlant, machine: selectedNodeName() };
+    }
+    if (currentHierarchyLevel === 'region') {
+      return { level: 'region', country: region.country || currentActiveCountry, site: region.selected || null };
+    }
+    return { level: 'map', country: null, site: null };
+  },
+  goGlobal() { switchHierarchyLevel('map'); },
+  openCountry(countryKey) { if (countryConfig[countryKey]) openRegionView(countryKey); },
+  openSite(siteKey) { const c = countryOfSite(siteKey); if (c) openRegionView(c.key, siteKey); },
+  enterSite(siteKey) { if (plantConfig[siteKey]) selectPlantAndEnter(siteKey); },
+  /** Opens the machine's plant in 3D and selects the machine (by node id). */
+  async focusMachine(siteKey, nodeId) {
+    if (currentHierarchyLevel !== 'plant' || currentActivePlant !== siteKey) selectPlantAndEnter(siteKey);
+    for (let i = 0; i < 60; i += 1) {
+      const node = nodes.find((n) => n.id === nodeId);
+      if (node) { selectNode(node, null); return true; }
+      await new Promise((r) => setTimeout(r, 200));
+    }
+    return false;
+  },
+};
+
+function selectedNodeName() {
+  const node = typeof selected !== 'undefined' && selected ? nodes.find((n) => n === selected || n.id === selected.id) : null;
+  return node ? node.name : null;
+}
+
 // Initialize starting view: Default to 'map' unless direct hash is '#plant'
 if (window.location.hash === '#plant' || window.location.hash === '#showroom') {
   switchHierarchyLevel('plant', false);

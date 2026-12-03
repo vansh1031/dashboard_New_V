@@ -196,3 +196,86 @@ test('per-plant scenes: a machine placed in Pune belongs only to Pune', async ()
   assert.equal((await api('GET', '/api/state?site=beta')).json.nodes.length, 0, 'Pune cleared');
   assert.equal((await api('GET', '/api/state?site=alpha')).json.nodes.length, alphaBefore, 'HQ untouched');
 });
+
+// ---------------------------------------------------------------------------
+// Twin Assistant: each question must land on the right kind of answer.
+// [question, ctx, check(reply)] — checks look at the text, table and actions.
+// ---------------------------------------------------------------------------
+const ASK = async (q, ctx = {}) => (await api('POST', '/api/assistant', { body: { q, ctx } })).json;
+const textOf = (r) => `${r.text}\n${r.table ? JSON.stringify(r.table) : ''}`;
+
+const ASSISTANT_CASES = [
+  // plants and countries
+  ['How is the UAE doing?', {}, (r) => /UAE\*\* has 3 plants/.test(r.text)],
+  ['how is zeta doing', {}, (r) => /Zeta Smart Factory/.test(r.text) && r.actions.length === 2],
+  ['status of the dubai plant', {}, (r) => /Zeta Smart Factory/.test(r.text)],
+  ['is the omega plant ok', {}, (r) => /Omega Automated Facility/.test(r.text)],
+  ['how is jebel ali', {}, (r) => /Zeta/.test(r.text)],
+  ['how is the HQ', {}, (r) => /Alpha IoT Hub/.test(r.text)],
+  ['give me an overview', {}, (r) => /9 plants/.test(r.text)],
+  ['how is india', {}, (r) => /India\*\* has 4 plants/.test(r.text)],
+  ['status', { level: 'region', country: 'germany' }, (r) => /Germany/.test(r.text)],
+  ['how is this plant doing', { level: 'plant', site: 'eta', country: 'uae' }, (r) => /Eta Precision Works/.test(r.text)],
+  // machines and risk
+  ['Which machine is most at risk?', {}, (r) => /Most at risk across all plants/.test(r.text) && r.actions[0].action.type === 'machine'],
+  ['which machines need attention in india', {}, (r) => /Most at risk in India/.test(r.text)],
+  ["what's wrong here?", { level: 'plant', site: 'zeta', country: 'uae' }, (r) => /at Zeta Smart Factory/.test(r.text)],
+  ['DXB CNC-01 status', {}, (r) => /DXB CNC-01\*\* at Zeta/.test(r.text) && r.table.rows.length === 14],
+  ['CNC-01 status', {}, (r) => /Which one did you mean/.test(r.text) && r.chips.length > 1],
+  ['CNC-01 status', { level: 'plant', site: 'eta' }, (r) => /AUH CNC-01/.test(r.text)],
+  ['CNC-02 status', { level: 'plant', site: 'eta' }, (r) => /There is no CNC-02 at Eta/.test(r.text)],
+  ['how is the robotic arm in sharjah', {}, (r) => /SHJ Robotic Arm-01/.test(r.text)],
+  // sensor history
+  ['Show DXB CNC-01 temperatur for the last 2 days', {}, (r) => /Temperature/.test(r.text) && /2 days/.test(r.text) && r.chart.points.length > 10],
+  ['STR Mill-01 vibration last week', {}, (r) => /keep 5 days/.test(r.text) && r.chart],
+  ['temprature of AUH CNC-01 in the past 6 hours', {}, (r) => /6 hours/.test(r.text)],
+  ['temperature trend', {}, (r) => /Which machine/.test(r.text)],
+  // alerts
+  ['Any critical alerts?', {}, (r) => /critical/i.test(r.text)],
+  ['what happened last night?', {}, (r) => /12 hours/.test(r.text)],
+  ['alerts at pune', {}, (r) => /Beta Edge Facility/.test(r.text)],
+  ['show warnings in germany', {}, (r) => /warning/i.test(r.text)],
+  // compare
+  ['Compare Dubai and Indore', {}, (r) => r.table.head.includes('Zeta') && r.table.head.includes('Alpha')],
+  ['compair pune and detriot', {}, (r) => r.table.head.includes('Beta') && r.table.head.includes('Sigma')],
+  ['compare india and uae', {}, (r) => r.table.head.includes('India') && r.table.head.includes('UAE')],
+  ['compare', {}, (r) => /Which two/.test(r.text)],
+  // OEE, energy, rankings
+  ['Why is OEE low at Stuttgart?', {}, (r) => /Omega Automated Facility/.test(r.text) && /Biggest loss/.test(r.text)],
+  ['Which plant uses the most energy?', {}, (r) => /uses the most energy/.test(r.text) && r.table.rows.length === 9],
+  ['energy at abu dhabi', {}, (r) => /Eta Precision Works\*\* draws/.test(r.text)],
+  ['which plant is best', {}, (r) => /Best plant/.test(r.text)],
+  ['lowest oee plant in india', {}, (r) => /Lowest plant in India/.test(r.text)],
+  ['how many machines in germany', {}, (r) => /5 machines\*\* in Germany/.test(r.text)],
+  ['list plants in the US', {}, (r) => /1 plant\*\* in USA/.test(r.text)],
+  // navigation
+  ['Take me to the robotic arm in Jebel Ali', {}, (r) => r.navigate && r.navigate.type === 'machine'],
+  ['open sharjah in 3d', {}, (r) => r.navigate && r.navigate.type === 'enter' && r.navigate.key === 'theta'],
+  ['go to germany', {}, (r) => r.navigate && r.navigate.type === 'country' && r.navigate.key === 'germany'],
+  ['go back to the globe', {}, (r) => r.navigate && r.navigate.type === 'globe'],
+  // knowledge and small talk
+  ['What is OEE?', {}, (r) => /Availability × Performance × Quality/.test(r.text)],
+  ['what is tsr', {}, (r) => /Thermal Substitution Rate/.test(r.text)],
+  ['how does this work', { level: 'plant' }, (r) => /Three\.js/.test(r.text)],
+  ['where does the data come from', {}, (r) => /simulator/.test(r.text) && /5 days/.test(r.text)],
+  ['are you an AI?', {}, (r) => /rule-based/.test(r.text)],
+  ['What can you do?', {}, (r) => /You can ask about/.test(r.text)],
+  ['hello', {}, (r) => /Hello/.test(r.text)],
+  ['thanks', {}, (r) => /welcome/.test(r.text)],
+  // out of scope
+  ['whats the weather in dubai', {}, (r) => /only answer questions about this digital twin/.test(r.text)],
+  ['who won the cricket match', {}, (r) => /only answer questions/.test(r.text)],
+  ['tell me a joke', {}, (r) => /only answer questions/.test(r.text)],
+  ['', {}, (r) => /You can ask about/.test(r.text)],
+];
+
+test(`assistant: ${ASSISTANT_CASES.length} questions get the right kind of answer`, async () => {
+  const failures = [];
+  for (const [q, ctx, check] of ASSISTANT_CASES) {
+    const r = await ASK(q, ctx);
+    let ok = false;
+    try { ok = !!check(r); } catch (e) { ok = false; }
+    if (!ok) failures.push(`"${q}" ${JSON.stringify(ctx)} → ${textOf(r).slice(0, 200)}`);
+  }
+  assert.deepEqual(failures, []);
+});

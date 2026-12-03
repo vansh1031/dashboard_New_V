@@ -178,4 +178,4 @@ function siteNodeIds(siteKey) {
   return new Set(nodesBySite.get(siteKey).map((n) => n.id));
 }
 
-module.exports = { router, tickSiteOee, sitePlantId, siteNodeIds };
+module.exports = { router, tickSiteOee, sitePlantId, siteNodeIds, collect, summarise };

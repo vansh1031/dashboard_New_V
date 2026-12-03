@@ -64,6 +64,12 @@ function seedSiteMachines(db) {
   const catalogOf = db.prepare('SELECT id FROM sensor_catalog WHERE asset_type = ? ORDER BY id');
   const insertMap = db.prepare("INSERT OR IGNORE INTO part_sensor_map (node_id, part_key, sensor_id, updated_at) VALUES (?, ?, ?, datetime('now'))");
 
+  // Older databases named three sites differently from the screens
+  // ("Indore Smart Plant" vs "Alpha IoT Hub"); use the names the UI shows.
+  const DISPLAY_NAMES = { alpha: 'Alpha IoT Hub', omega: 'Omega Automated Facility', sigma: 'Sigma Robotics Hub' };
+  const rename = db.prepare('UPDATE plants SET name = ? WHERE site_key = ? AND name != ?');
+  for (const [key, name] of Object.entries(DISPLAY_NAMES)) rename.run(name, key, name);
+
   // The HQ showroom machines were created with no sensors matched, so they
   // showed no live data. Match them once, like every other plant.
   if (!getFlag.get('mapped_hq_sensors')) {
