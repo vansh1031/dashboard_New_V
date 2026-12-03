@@ -34,6 +34,25 @@ Apps listed in `EDGEAI_PRELOAD` start at boot; the rest start when their card is
 starts, the dashboard shows the YASH logo with a loading line; the faint **‹ Dashboard** button
 (bottom-right) goes back. Inside every app the YASH logo (top-right) returns to that app's home.
 
+## Windows
+
+The platform also runs on Windows 10 / 11. Install **Python 3.12 64-bit** (tick *Add python.exe to
+PATH*) and **Node.js 22 LTS**, then:
+
+```bat
+deploy\windows\setup-apps.bat     :: installs every app's libraries — the only step that needs internet
+start.bat                         :: runs the dashboard now (close the window to stop everything)
+deploy\windows\install.bat        :: optional: start hidden at every logon + full-screen Edge/Chrome kiosk
+```
+
+`deploy\windows\uninstall.bat` removes the logon start. `config.env` is read on Windows too (a Linux
+path in it is simply ignored). Adaptive ports, the theme, the assistants and offline use work the same.
+On Windows the apps run from `run.bat` (Hazard Zone, Predictive Maintenance, Drone Inspector) instead
+of `run.sh` / `start.sh`, with no console window. The Arduino is found on its COM port automatically.
+For the DJI Tello, join the drone's Wi-Fi and allow Python through Windows Firewall when Windows asks
+(the Tello sends telemetry and video over UDP). The Linux service (`deploy/install.sh`, systemd) is
+not used on Windows.
+
 ## Ports adapt by themselves
 
 Each app has a preferred port (dashboard 8090, Digital Twin 3007, EDGE AI 8080 + backend 5005,

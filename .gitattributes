@@ -1,2 +1,6 @@
 *.bat text eol=crlf
 *.sh  text eol=lf
+# Windows scripts need CRLF, Linux scripts need LF, whatever computer the repository is cloned on
+*.bat text eol=crlf
+*.vbs text eol=crlf
+*.sh  text eol=lf

@@ -1,4 +1,5 @@
 """Print the first free TCP port at or above the preferred one:  free_port.py <host> <preferred>"""
+import os
 import socket
 import sys
 
@@ -7,7 +8,8 @@ for port in range(preferred, preferred + 50):
     ok = True
     for addr in {host, "0.0.0.0", "127.0.0.1"}:
         with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
-            s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+            # Windows: SO_REUSEADDR would bind over a port that is in use, so bind exclusively there
+            s.setsockopt(socket.SOL_SOCKET, getattr(socket, "SO_EXCLUSIVEADDRUSE", socket.SO_REUSEADDR) if os.name == "nt" else socket.SO_REUSEADDR, 1)
             try:
                 s.bind((addr, port))
             except OSError:

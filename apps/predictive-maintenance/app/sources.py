@@ -36,7 +36,10 @@ def guess_arduino_port():
         if any(k in text for k in ("arduino", "2341:", "1a86:", "ch340", "wch")):
             return p["device"]
     for p in ports:
-        if "ttyACM" in p["device"] or "ttyUSB" in p["device"]:
+        text = (p["description"] + " " + p["hwid"]).lower()
+        # Linux device names, or Windows COM ports of common USB-serial chips (FTDI, CP210x)
+        if "ttyACM" in p["device"] or "ttyUSB" in p["device"] or any(
+                k in text for k in ("0403:", "10c4:", "usb serial", "usb-serial")):
             return p["device"]
     return None
 

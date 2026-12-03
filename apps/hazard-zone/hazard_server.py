@@ -170,7 +170,8 @@ def pick_port(host, preferred, tries=50):
             continue
         try:
             with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
-                s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+                # Windows: SO_REUSEADDR would bind over a port that is in use, so bind exclusively there
+                s.setsockopt(socket.SOL_SOCKET, getattr(socket, "SO_EXCLUSIVEADDRUSE", socket.SO_REUSEADDR) if os.name == "nt" else socket.SO_REUSEADDR, 1)
                 s.bind((host, port))
             return port
         except OSError:

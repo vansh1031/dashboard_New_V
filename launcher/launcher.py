@@ -66,7 +66,10 @@ def port_free(port):
     """True when nothing listens on this TCP port (checked on all interfaces and on loopback)."""
     for host in ("0.0.0.0", "127.0.0.1"):
         s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-        s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)   # same as the servers themselves
+        if os.name == "nt":      # on Windows SO_REUSEADDR would bind over a port in use
+            s.setsockopt(socket.SOL_SOCKET, getattr(socket, "SO_EXCLUSIVEADDRUSE", socket.SO_REUSEADDR), 1)
+        else:                    # same as the servers themselves (ignores TIME_WAIT leftovers)
+            s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
         try:
             s.bind((host, port))
         except OSError:
@@ -91,11 +94,33 @@ def app_url(app, host="localhost"):
     return f"http://{host}:{app['port']}{app.get('path', '/')}"
 
 
+def load_config_env():
+    """Read config.env (KEY="value" lines) into the environment, unless already set.
+    start.sh does this on Linux; doing it here too makes Windows work the same way."""
+    path = os.path.join(ROOT, "config.env")
+    try:
+        with open(path, encoding="utf-8") as f:
+            for line in f:
+                line = line.strip()
+                if not line or line.startswith("#") or "=" not in line:
+                    continue
+                key, _, val = line.partition("=")
+                os.environ.setdefault(key.strip(), val.strip().strip('"').strip("'"))
+    except OSError:
+        pass
+
+
 def tool_paths():
-    """Interpreters used for {python} / {npm}; override with EDGEAI_PYTHON / EDGEAI_NODE_BIN."""
-    python = os.environ.get("EDGEAI_PYTHON") or sys.executable
+    """Interpreters used for {python} / {npm}; override with EDGEAI_PYTHON / EDGEAI_NODE_BIN.
+    A setting that does not exist on this computer (e.g. a Linux path on Windows) is ignored."""
+    python = os.environ.get("EDGEAI_PYTHON") or ""
+    if not (os.path.isfile(python) or shutil.which(python or "-")):
+        python = sys.executable
     node_bin = os.environ.get("EDGEAI_NODE_BIN", "")
-    npm = os.path.join(node_bin, "npm") if node_bin else (shutil.which("npm") or "npm")
+    if node_bin and not os.path.isdir(node_bin):
+        node_bin = ""
+    npm_name = "npm.cmd" if os.name == "nt" else "npm"
+    npm = os.path.join(node_bin, npm_name) if node_bin else (shutil.which("npm") or npm_name)
     return {"{python}": python, "{npm}": npm}
 
 
@@ -126,12 +151,25 @@ class AppManager:
         self.lock = threading.Lock()
         os.makedirs(LOG_DIR, exist_ok=True)
 
-    def _expand(self, args):
+    def _expand(self, args, cwd=None):
         tools = tool_paths()
-        return [tools.get(a, a) for a in args]
+        out = [tools.get(a, a) for a in args]
+        # "./run.sh" or "run.bat": run the file in the app's folder (Windows does not look there)
+        if out and cwd and not os.path.isabs(out[0]) and os.path.isfile(os.path.join(cwd, out[0])):
+            out[0] = os.path.normpath(os.path.join(cwd, out[0]))
+        return out
+
+    @staticmethod
+    def _cmd(app, name="cmd"):
+        """The command for this operating system: 'cmd_windows' on Windows when given."""
+        if os.name == "nt" and app.get(name + "_windows"):
+            return app[name + "_windows"]
+        return app.get(name)
 
     def _env(self, app):
         env = dict(os.environ)
+        env.setdefault("PYTHONUTF8", "1")         # Windows: UTF-8 files and logs, not cp1252
+        env.setdefault("PYTHONIOENCODING", "utf-8")
         node_bin = os.environ.get("EDGEAI_NODE_BIN")
         if node_bin:
             env["PATH"] = node_bin + os.pathsep + env.get("PATH", "")
@@ -204,14 +242,17 @@ class AppManager:
                 except OSError:
                     pass
             marker = app.get("setup_marker")
-            cmd = self._expand(app["cmd"])
+            cmd = self._expand(self._cmd(app), cwd)
             if app.get("setup") and marker and not os.path.exists(os.path.join(cwd, marker)):
-                # first run: install dependencies, then start (one shell so it runs in order)
-                setup = " ".join(_q(a) for a in self._expand(app["setup"]))
-                cmd = ["/bin/sh", "-c", f"{setup} && exec {' '.join(_q(a) for a in cmd)}"]
+                # first run: install dependencies, then start (works on Linux and Windows)
+                setup = self._expand(self._cmd(app, "setup"), cwd)
+                chain = ("import subprocess, sys; a = sys.argv[1:]; i = a.index('--'); "
+                         "r = subprocess.call(a[:i]); sys.exit(r or subprocess.call(a[i + 1:]))")
+                cmd = [sys.executable, "-c", chain, *setup, "--", *cmd]
             log(f"starting {key}: {' '.join(cmd)} (in {cwd})")
             kwargs = {"start_new_session": True} if os.name != "nt" else {
-                "creationflags": subprocess.CREATE_NEW_PROCESS_GROUP}
+                "creationflags": subprocess.CREATE_NEW_PROCESS_GROUP
+                | getattr(subprocess, "CREATE_NO_WINDOW", 0)}   # no console window per app
             self.procs[key] = subprocess.Popen(cmd, cwd=cwd, env=env, stdout=logf,
                                                stderr=subprocess.STDOUT, **kwargs)
             self.started_at[key] = time.time()
@@ -226,8 +267,9 @@ class AppManager:
         try:
             if os.name != "nt":
                 os.killpg(p.pid, signal.SIGTERM)
-            else:
-                p.terminate()
+            else:   # terminate() would leave the children (node, python) running
+                subprocess.run(["taskkill", "/T", "/F", "/PID", str(p.pid)],
+                               stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
             p.wait(timeout=10)
         except Exception:
             try:
@@ -243,10 +285,7 @@ class AppManager:
             self.stop(key)
 
 
-def _q(s):
-    return "'" + str(s).replace("'", "'\\''") + "'"
-
-
+load_config_env()
 CFG, APPS = load_config()
 MANAGER = AppManager(APPS)
 
@@ -350,6 +389,11 @@ class Handler(SimpleHTTPRequestHandler):
 
 
 def main():
+    for stream in (sys.stdout, sys.stderr):       # Windows consoles default to cp1252
+        try:
+            stream.reconfigure(encoding="utf-8", errors="replace")
+        except Exception:
+            pass
     host = os.environ.get("EDGEAI_HOST", "127.0.0.1")
     preferred = int(os.environ.get("EDGEAI_PORT", CFG.get("dashboard_port", 8090)))
     app_ports = {a["preferred_port"] for a in APPS.values() if a.get("preferred_port")}
