@@ -1,5 +1,5 @@
 {
-  "_help": "One entry per dashboard card. 'cmd' apps are started by the launcher the first time their card is opened. 'static' apps are served by the launcher itself. 'external' apps are only linked (they run as their own service). Paths in 'cwd' are relative to this file. {python} and {npm} are replaced by the interpreters set in config.env.",
+  "_help": "One entry per dashboard card. 'cmd' apps are started by the launcher the first time their card is opened. 'static' apps are served by the launcher itself. 'port' is only the PREFERRED port: when it is taken by another program the launcher picks the next free one and hands it to the app in the variable named by 'port_env'. 'probe' (a path) + 'expect' (text in the answer) tell the launcher that the program on a port really is this app. Paths in 'cwd' are relative to this file. {python} and {npm} are replaced by the interpreters set in config.env.",
   "dashboard_port": 8090,
   "apps": [
     {
@@ -7,8 +7,11 @@
       "name": "Digital Twin",
       "desc": "Interactive 3D globe, plants, factories and machines with live simulated data",
       "tech": "Three.js · globe.gl · Node.js · SQLite",
-      "url": "http://localhost:3007/",
-      "probe": "http://127.0.0.1:3007/api/health",
+      "port": 3007,
+      "path": "/",
+      "probe": "/api/health",
+      "expect": "yash-digital-twin",
+      "port_env": "PORT",
       "cwd": "apps/digital-twin/backend",
       "cmd": [
         "{npm}",
@@ -27,8 +30,11 @@
       "name": "EDGE AI",
       "desc": "Machine health, fault detection and remaining-useful-life forecasts",
       "tech": "React · Flask · Isolation Forest · Random Forest",
-      "url": "http://localhost:8080/",
-      "probe": "http://127.0.0.1:8080/",
+      "port": 8080,
+      "path": "/",
+      "probe": "/",
+      "expect": "EDGE AI – Predictive Maintenance Dashboard",
+      "port_env": "PORT",
       "cwd": "apps/edge-ai",
       "cmd": [
         "{python}",
@@ -40,8 +46,11 @@
       "name": "Hazard Zone Detection",
       "desc": "Live camera monitoring that stops the machine when a person enters the danger zone",
       "tech": "OpenCV · MediaPipe person detector (EfficientDet), Hands & Face",
-      "url": "http://127.0.0.1:8765/start",
-      "probe": "http://127.0.0.1:8765/api/state",
+      "port": 8765,
+      "path": "/start",
+      "probe": "/api/state",
+      "expect": "\"detections\"",
+      "port_env": "HAZARD_PORT",
       "cwd": "apps/hazard-zone",
       "cmd": [
         "./start.sh"
@@ -69,8 +78,11 @@
       "name": "Predictive Maintenance",
       "desc": "Arduino sensors, health index, anomaly detection and remaining-useful-life forecasts",
       "tech": "scikit-learn · Isolation Forest · Flask",
-      "url": "http://localhost:5000/",
-      "probe": "http://127.0.0.1:5000/api/config",
+      "port": 5000,
+      "path": "/",
+      "probe": "/api/config",
+      "expect": "\"algorithms\"",
+      "port_env": "PORT",
       "cwd": "apps/predictive-maintenance",
       "cmd": [
         "./run.sh"
@@ -81,8 +93,11 @@
       "name": "Drone Inspector",
       "desc": "DJI Tello flies inspection missions; on-board AI flags rust, leaks and overheating",
       "tech": "DJI Tello SDK · OpenCV · MediaPipe · FastAPI",
-      "url": "http://localhost:8000/",
-      "probe": "http://127.0.0.1:8000/api/status",
+      "port": 8000,
+      "path": "/",
+      "probe": "/api/status",
+      "expect": "\"classifiers\"",
+      "port_env": "PORT",
       "cwd": "apps/drone-inspector",
       "cmd": [
         "./run.sh"

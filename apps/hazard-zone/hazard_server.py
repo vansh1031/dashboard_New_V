@@ -153,6 +153,31 @@ def port_in_use(host, port):
         return s.connect_ex(("127.0.0.1" if host == "0.0.0.0" else host, port)) == 0
 
 
+def is_this_app(port):
+    """True when the program on this port is the Hazard Zone Detector itself."""
+    import urllib.request
+    try:
+        with urllib.request.urlopen(f"http://127.0.0.1:{port}/api/state", timeout=1.5) as r:
+            return b'"detections"' in r.read(65536)
+    except Exception:
+        return False
+
+
+def pick_port(host, preferred, tries=50):
+    """Adaptive port: the preferred port, or the next free one if another program has it."""
+    for port in range(preferred, preferred + tries):
+        if port_in_use(host, port) or (host != "0.0.0.0" and port_in_use("0.0.0.0", port)):
+            continue
+        try:
+            with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+                s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+                s.bind((host, port))
+            return port
+        except OSError:
+            continue
+    raise SystemExit(f"No free port in {preferred}-{preferred + tries - 1}")
+
+
 def open_browser_when_ready(port, url):
     """Print the address and open it in the browser once the server answers.
 
@@ -172,14 +197,21 @@ def open_browser_when_ready(port, url):
 
 if __name__ == "__main__":
     host = os.environ.get("HAZARD_HOST", "127.0.0.1")
-    port = int(os.environ.get("HAZARD_PORT", "8765"))
-    url = f"http://127.0.0.1:{port}/start"
-    if port_in_use(host, port):
-        # Usually the app is already running (started twice); just show it.
-        print(f"Port {port} is already in use - the app is probably already running: {url}")
+    preferred = int(os.environ.get("HAZARD_PORT", "8765"))
+    if port_in_use(host, preferred) and is_this_app(preferred):
+        # The app is already running (started twice); just show it.
+        url = f"http://127.0.0.1:{preferred}/start"
+        print(f"The app is already running: {url}")
         if os.environ.get("OPEN_BROWSER") == "1":
             webbrowser.open(url)
         raise SystemExit(0)
+    port = pick_port(host, preferred)
+    if port != preferred:
+        print(f"Port {preferred} is taken by another program - using {port} instead.", flush=True)
+    if os.environ.get("EDGEAI_PORT_FILE"):      # tells the EdgeAI dashboard where the app is
+        with open(os.environ["EDGEAI_PORT_FILE"], "w") as f:
+            f.write(str(port))
+    url = f"http://127.0.0.1:{port}/start"
     engine.start()
     open_browser_when_ready(port, url)
     app.run(host=host, port=port, threaded=True)

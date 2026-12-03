@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { DemoSessionInfo, DemoTick, ForecastPoint, SensorData } from '@/types/sensor';
-import { DEMO_STREAM_URL } from '@/services/api';
+import { DEMO_STREAM_URL, BACKEND_PORT } from '@/services/api';
 import { hideSplash, setSplashText } from '@/lib/splash';
 
 const MAX_POINTS = 300;   // 5 minutes at 1 reading / s
@@ -22,7 +22,7 @@ export function useDemoStream() {
     const parse = <T,>(e: Event) => JSON.parse((e as MessageEvent).data) as T;
 
     source.onerror = () => {
-      setSplashText('Waiting for the backend (port 5005)…');
+      setSplashText(`Waiting for the backend (port ${BACKEND_PORT})…`);
       setConnected(false);
     };
     source.addEventListener('session', e => {

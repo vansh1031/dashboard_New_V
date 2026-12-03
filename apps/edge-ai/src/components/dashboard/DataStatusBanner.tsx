@@ -1,5 +1,6 @@
 import { WifiOff, AlertOctagon, FlaskConical, Hourglass } from 'lucide-react';
 import { LiveData } from '@/types/sensor';
+import { BACKEND_PORT } from '@/services/api';
 
 // 'offline' = backend unreachable, 'no-data' = backend up, no reading yet
 export type LiveState = 'ok' | 'offline' | 'no-data';
@@ -26,7 +27,7 @@ const DataStatusBanner = ({ liveState, data }: DataStatusBannerProps) => {
     tone = 'critical';
     Icon = WifiOff;
     title = 'Backend unreachable';
-    detail = 'The dashboard cannot reach the Edge AI backend (port 5005). Values below are not updating.';
+    detail = `The dashboard cannot reach the Edge AI backend (port ${BACKEND_PORT}). Values below are not updating.`;
   } else if (liveState === 'no-data') {
     tone = 'warning';
     Icon = Hourglass;

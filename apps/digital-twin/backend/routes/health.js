@@ -16,6 +16,7 @@ router.get('/health', (req, res) => {
   }
   const healthy = database === 'ok';
   res.status(healthy ? 200 : 503).json({
+    app: 'yash-digital-twin',
     status: healthy ? 'ok' : 'degraded',
     version,
     uptimeSeconds: Math.round((Date.now() - startedAt) / 1000),

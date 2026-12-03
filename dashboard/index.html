@@ -369,7 +369,10 @@ if (window.matchMedia) {
 }
 
 /* ---------- helpers ---------- */
-const getUrl = app => app.url;
+/* Apps with a port are opened on the same host as this dashboard, on the port the
+   launcher reports (it moves to a free port when the preferred one is taken). */
+const getUrl = app => (app.port && !app.static && location.protocol.startsWith("http"))
+  ? `${location.protocol}//${location.hostname}:${app.port}${app.path || "/"}` : app.url;
 /* The dashboard theme is handed to every app when it opens. */
 function withTheme(url) {
   const theme = document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light";
@@ -464,12 +467,12 @@ async function openApp(key) {
   overlay.classList.add("open");
   document.body.classList.add("app-open");
   document.body.style.overflow = "hidden";
-  document.getElementById("floatBack").focus();
+  if (document.activeElement && document.activeElement.blur) document.activeElement.blur();   // keep the back button faint
 
   if (LAUNCHER) {
     const ok = await startAndWait(app, token);
     if (token !== openToken) return;
-    if (!ok) { showError(app, url); return; }
+    if (!ok) { showError(app, getUrl(app)); return; }
   } else if (!isLocalFile(url)) {
     const up = await probe(url);
     if (token !== openToken) return;
@@ -477,7 +480,7 @@ async function openApp(key) {
     if (!up) { showError(app, url); return; }
   }
   showLoader("");
-  document.getElementById("appFrame").src = withTheme(url);
+  document.getElementById("appFrame").src = withTheme(getUrl(app));
   loadTimer = setTimeout(() => { document.getElementById("loaderText").textContent = "Still loading…"; }, 8000);
 }
 async function startAndWait(app, token) {
@@ -487,7 +490,9 @@ async function startAndWait(app, token) {
     let st = "stopped";
     try {
       const r = await fetch(`/api/apps/${encodeURIComponent(app.key)}/${first ? "start" : "status"}`, { method: first ? "POST" : "GET", cache: "no-store" });
-      st = (await r.json()).status;
+      const data = await r.json();
+      st = data.status;
+      if (data.port) app.port = data.port;          // the app may have moved to another port
     } catch (e) { /* launcher busy: try again */ }
     if (token !== openToken) return false;
     if (st === "online") return true;

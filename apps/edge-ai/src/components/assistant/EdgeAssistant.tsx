@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { API_BASE } from '@/services/api';
+import { API_BASE, BACKEND_PORT } from '@/services/api';
 
 // Edge Assistant: the shared EdgeAI chat panel (public/edgeai/edgeai-assistant.js, loaded in
 // index.html) answering from this machine's live data via POST /api/assistant (backend/assistant.py).
@@ -87,7 +87,7 @@ export default function EdgeAssistant() {
           if (!res.ok) throw new Error(String(res.status));
           return await res.json();
         } catch {
-          return { text: 'I can’t reach the EDGE AI backend (port 5005) right now, so I have no machine data. Is it running?' };
+          return { text: `I can’t reach the EDGE AI backend (port ${BACKEND_PORT}) right now, so I have no machine data. Is it running?` };
         }
       },
       onAction: go,

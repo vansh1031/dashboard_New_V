@@ -1463,7 +1463,23 @@ app.use((err, req, res, next) => {
   res.status(500).json({ error: 'Server error' });
 });
 
-const PORT = process.env.PORT || 3007;
-app.listen(PORT, () => {
-  console.log(`ECHO Digital Twin showroom running at http://localhost:${PORT}`);
-});
+// Adaptive port: PORT (or 3007) is the preferred port. If another program already uses it,
+// the next free port is taken. The port really used is written to $EDGEAI_PORT_FILE so the
+// EdgeAI dashboard opens the app there.
+const PREFERRED_PORT = Number(process.env.PORT) || 3007;
+const PORT_TRIES = 50;
+function listenAdaptive(port, triesLeft) {
+  const server = app.listen(port, () => {
+    if (port !== PREFERRED_PORT) console.log(`Port ${PREFERRED_PORT} is taken by another program — using ${port} instead.`);
+    if (process.env.EDGEAI_PORT_FILE) {
+      try { require('fs').writeFileSync(process.env.EDGEAI_PORT_FILE, String(port)); } catch (e) { /* not fatal */ }
+    }
+    console.log(`ECHO Digital Twin showroom running at http://localhost:${port}`);
+  });
+  server.on('error', (err) => {
+    if (err.code === 'EADDRINUSE' && triesLeft > 1) return listenAdaptive(port + 1, triesLeft - 1);
+    console.error(`Could not start on port ${port}: ${err.message}`);
+    process.exit(1);
+  });
+}
+listenAdaptive(PREFERRED_PORT, PORT_TRIES);

@@ -11,6 +11,8 @@ sleep 3
 SCRIPT_DIR="$(dirname "$(readlink -f "$0")")"
 source "$SCRIPT_DIR/../config.env"
 
+# The launcher writes the port it really got (it moves on when EDGEAI_PORT is taken)
+PORT_FILE="$SCRIPT_DIR/../logs/dashboard.port"
 URL="http://127.0.0.1:${EDGEAI_PORT:-8090}/"
 
 # Never let the screen sleep or lock
@@ -20,6 +22,7 @@ xset s off -dpms s noblank 2>/dev/null
 
 # Wait (up to 2 min) for the dashboard server
 for i in $(seq 1 120); do
+    [ -s "$PORT_FILE" ] && URL="http://127.0.0.1:$(cat "$PORT_FILE")/"
     curl -sf -o /dev/null "$URL" && break
     sleep 1
 done

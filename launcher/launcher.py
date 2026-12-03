@@ -8,6 +8,11 @@ EdgeAI launcher: the one service that runs on the device.
 * GET  /api/apps               -> card list + live status of every app
 * POST /api/apps/<key>/start   -> start the app if it is not already answering
 * POST /api/apps/<key>/stop    -> stop an app the launcher started
+* Adaptive ports: an app's port in apps.json is only its preferred port. If another program
+  holds it, the launcher picks the next free port and hands it to the app (the app's
+  'port_env' variable). The app writes the port it really got to logs/<key>.port, and the
+  dashboard always opens the app on that port. The dashboard itself does the same
+  (EDGEAI_PORT preferred, actual port in logs/dashboard.port for the kiosk browser).
 
 Only the Python standard library is used, so nothing has to be installed.
 Run:  python3 launcher/launcher.py        (normally via ./start.sh or the systemd service)
@@ -18,6 +23,7 @@ import mimetypes
 import os
 import shutil
 import signal
+import socket
 import subprocess
 import sys
 import threading
@@ -32,6 +38,7 @@ CONFIG_FILE = os.path.join(ROOT, "apps.json")
 DASHBOARD_DIR = os.path.join(ROOT, "dashboard")
 LOG_DIR = os.path.join(ROOT, "logs")
 PROBE_TIMEOUT = 1.5
+PORT_TRIES = 50            # look this many ports above the preferred one
 
 mimetypes.add_type("application/javascript", ".js")
 mimetypes.add_type("image/svg+xml", ".svg")
@@ -49,8 +56,39 @@ def load_config():
     for app in cfg["apps"]:
         if app.get("static"):
             app["url"] = f"/apps/{app['key']}/"
+        elif app.get("port"):
+            app["preferred_port"] = int(app["port"])
         by_key[app["key"]] = app
     return cfg, by_key
+
+
+def port_free(port):
+    """True when nothing listens on this TCP port (checked on all interfaces and on loopback)."""
+    for host in ("0.0.0.0", "127.0.0.1"):
+        s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+        s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)   # same as the servers themselves
+        try:
+            s.bind((host, port))
+        except OSError:
+            return False
+        finally:
+            s.close()
+    return True
+
+
+def next_free_port(preferred, avoid=()):
+    for port in range(preferred, preferred + PORT_TRIES):
+        if port not in avoid and port_free(port):
+            return port
+    raise RuntimeError(f"no free port in {preferred}-{preferred + PORT_TRIES - 1}")
+
+
+def port_file(key):
+    return os.path.join(LOG_DIR, f"{key}.port")
+
+
+def app_url(app, host="localhost"):
+    return f"http://{host}:{app['port']}{app.get('path', '/')}"
 
 
 def tool_paths():
@@ -61,15 +99,23 @@ def tool_paths():
     return {"{python}": python, "{npm}": npm}
 
 
-def probe(url):
-    """True when something answers HTTP at url (any status code counts as 'up')."""
+def probe(url, expect=None):
+    """True when the program at url answers. With 'expect', the answer must be 200 and
+    contain that text, so another program on the same port is never mistaken for the app."""
     try:
-        with urllib.request.urlopen(url, timeout=PROBE_TIMEOUT):
-            return True
+        with urllib.request.urlopen(url, timeout=PROBE_TIMEOUT) as r:
+            return expect is None or expect in r.read(65536).decode("utf-8", "replace")
     except urllib.error.HTTPError:
-        return True
+        return expect is None
     except Exception:
         return False
+
+
+def probe_app(app, port=None):
+    if app.get("port") is None and port is None:
+        return probe(app["url"])
+    url = f"http://127.0.0.1:{port or app['port']}{app.get('probe') or app.get('path', '/')}"
+    return probe(url, app.get("expect"))
 
 
 class AppManager:
@@ -92,11 +138,32 @@ class AppManager:
         env.update(app.get("env", {}))
         return env
 
+    def _sync_port(self, app):
+        """Pick up the port the app reported (it may have moved on if its port was taken)."""
+        try:
+            with open(port_file(app["key"])) as f:
+                port = int(f.read().strip())
+            if port != app["port"]:
+                log(f"{app['key']} is on port {port}")
+                app["port"] = port
+        except (OSError, ValueError):
+            pass
+
+    def _ports_in_use(self, except_key):
+        """Ports given to (or preferred by) the other apps, so two apps never get the same one."""
+        out = set()
+        for k, a in self.apps.items():
+            if k != except_key and a.get("port"):
+                out.update({a["port"], a.get("preferred_port", a["port"])})
+        return out
+
     def status(self, key):
         app = self.apps[key]
         if app.get("static"):
             return "online"
-        if probe(app.get("probe") or app["url"]):
+        if app.get("port") is not None:
+            self._sync_port(app)
+        if probe_app(app):
             return "online"
         if app.get("external"):
             return "offline"
@@ -114,12 +181,28 @@ class AppManager:
         with self.lock:
             p = self.procs.get(key)
             if p and p.poll() is None:
-                return "starting" if not probe(app.get("probe") or app["url"]) else "online"
-            if probe(app.get("probe") or app["url"]):
-                return "online"                       # already running (e.g. its own service)
+                self._sync_port(app)
+                return "online" if probe_app(app) else "starting"
+            # Already running (e.g. as its own service), on its last port or its preferred one?
+            for port in dict.fromkeys(filter(None, (app.get("port"), app.get("preferred_port")))):
+                if probe_app(app, port):
+                    app["port"] = port
+                    return "online"
             cwd = os.path.join(ROOT, app["cwd"])
             logf = open(os.path.join(LOG_DIR, f"{key}.log"), "ab")
             env = self._env(app)
+            if app.get("preferred_port"):
+                pref = app["preferred_port"]
+                port = next_free_port(pref, self._ports_in_use(key) - {pref})
+                if port != pref:
+                    log(f"port {pref} is taken by another program; {key} uses {port}")
+                app["port"] = port
+                env[app.get("port_env", "PORT")] = str(port)
+                env["EDGEAI_PORT_FILE"] = port_file(key)
+                try:
+                    os.remove(port_file(key))
+                except OSError:
+                    pass
             marker = app.get("setup_marker")
             cmd = self._expand(app["cmd"])
             if app.get("setup") and marker and not os.path.exists(os.path.join(cwd, marker)):
@@ -169,8 +252,10 @@ MANAGER = AppManager(APPS)
 
 
 def public_app(app, status):
-    keys = ("key", "name", "desc", "tech", "url", "external")
+    keys = ("key", "name", "desc", "tech", "url", "external", "port", "path")
     out = {k: app[k] for k in keys if k in app}
+    if app.get("port") and not app.get("static"):
+        out["url"] = app_url(app)
     out["status"] = status
     out["managed"] = bool(app.get("cmd"))
     return out
@@ -207,7 +292,9 @@ class Handler(SimpleHTTPRequestHandler):
             key = path.split("/")[3]
             if key not in APPS:
                 return self._json({"error": "unknown app"}, 404)
-            return self._json({"key": key, "status": MANAGER.status(key)})
+            st = MANAGER.status(key)
+            return self._json({"key": key, "status": st, "url": public_app(APPS[key], st).get("url"),
+                               "port": APPS[key].get("port")})
         if path == "/api/health":
             return self._json({"ok": True})
         return self._static(path)
@@ -218,7 +305,12 @@ class Handler(SimpleHTTPRequestHandler):
         if len(parts) == 4 and parts[:2] == ["api", "apps"] and parts[2] in APPS:
             key, action = parts[2], parts[3]
             if action == "start":
-                return self._json({"key": key, "status": MANAGER.start(key)})
+                try:
+                    st = MANAGER.start(key)
+                except RuntimeError as e:          # no free port at all
+                    log(f"{key}: {e}")
+                    return self._json({"key": key, "status": "offline", "error": str(e)})
+                return self._json({"key": key, "status": st, "port": APPS[key].get("port")})
             if action == "stop":
                 MANAGER.stop(key)
                 return self._json({"key": key, "status": MANAGER.status(key)})
@@ -259,9 +351,23 @@ class Handler(SimpleHTTPRequestHandler):
 
 def main():
     host = os.environ.get("EDGEAI_HOST", "127.0.0.1")
-    port = int(os.environ.get("EDGEAI_PORT", CFG.get("dashboard_port", 8090)))
-    server = ThreadingHTTPServer((host, port), Handler)
+    preferred = int(os.environ.get("EDGEAI_PORT", CFG.get("dashboard_port", 8090)))
+    app_ports = {a["preferred_port"] for a in APPS.values() if a.get("preferred_port")}
+    server = None
+    for port in range(preferred, preferred + PORT_TRIES):
+        if port != preferred and port in app_ports:
+            continue
+        try:
+            server = ThreadingHTTPServer((host, port), Handler)
+            break
+        except OSError:
+            log(f"port {port} is taken by another program, trying the next one")
+    if server is None:
+        sys.exit(f"[launcher] no free port in {preferred}-{preferred + PORT_TRIES - 1}")
     server.daemon_threads = True
+    os.makedirs(LOG_DIR, exist_ok=True)
+    with open(os.path.join(LOG_DIR, "dashboard.port"), "w") as f:   # read by deploy/kiosk.sh
+        f.write(str(port))
 
     def shutdown(*_):
         log("shutting down, stopping apps …")
@@ -274,7 +380,10 @@ def main():
     # Optional: start some apps at boot so their first open is instant (EDGEAI_PRELOAD=digital_twin,edge_ai)
     for key in filter(None, os.environ.get("EDGEAI_PRELOAD", "").split(",")):
         if key in APPS:
-            MANAGER.start(key)
+            try:
+                MANAGER.start(key)
+            except RuntimeError as e:
+                log(f"{key}: {e}")
 
     log(f"dashboard on http://{host}:{port}/")
     server.serve_forever()

@@ -89,21 +89,53 @@ def lan_ip():
         return None
 
 
+def port_free(port):
+    for addr in ("0.0.0.0", "127.0.0.1"):
+        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+            s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+            try:
+                s.bind((addr, port))
+            except OSError:
+                return False
+    return True
+
+
+def pick_port(preferred, avoid=(), what="port"):
+    """Adaptive port: the preferred port, or the next free one when another program holds it."""
+    for port in range(preferred, preferred + 50):
+        if port not in avoid and port_free(port):
+            if port != preferred:
+                say(f"{what} {preferred} is taken by another program — using {port} instead.")
+            return port
+    fail(f"no free {what} in {preferred}-{preferred + 49}")
+
+
 def start(backend, frontend):
     procs = []
+    # Ports: PORT (dashboard, default 8080) and EDGE_BACKEND_PORT (backend, default 5005) are the
+    # preferred ones; both move to the next free port if another program has them.
+    web_port = pick_port(int(os.environ.get("PORT") or 8080), what="Dashboard port") if frontend else None
+    api_port = int(os.environ.get("EDGE_BACKEND_PORT") or 5005)
+    if backend:
+        api_port = pick_port(api_port, avoid={web_port}, what="Backend port")
+    env = dict(os.environ, EDGE_BACKEND_PORT=str(api_port), VITE_BACKEND_PORT=str(api_port))
     if backend:
         if not os.path.isfile(os.path.join(BACKEND, ".env")):
             say("Note: backend/.env not found — using defaults. Copy backend/.env.example to backend/.env to configure.")
-        procs.append(("backend", subprocess.Popen([VENV_PY, "app.py"], cwd=BACKEND)))
+        procs.append(("backend", subprocess.Popen([VENV_PY, "app.py"], cwd=BACKEND, env=env)))
     if frontend:
-        procs.append(("dashboard", subprocess.Popen([npm_cmd(), "run", "dev"], cwd=ROOT)))
+        procs.append(("dashboard", subprocess.Popen(
+            [npm_cmd(), "run", "dev", "--", "--port", str(web_port), "--strictPort"], cwd=ROOT, env=env)))
+        if os.environ.get("EDGEAI_PORT_FILE"):      # tells the EdgeAI dashboard where the app is
+            with open(os.environ["EDGEAI_PORT_FILE"], "w") as f:
+                f.write(str(web_port))
 
     time.sleep(3)
     ip = lan_ip()
     if frontend:
-        say("Dashboard:  http://localhost:8080" + (f"   (other PCs: http://{ip}:8080)" if ip else ""))
+        say(f"Dashboard:  http://localhost:{web_port}" + (f"   (other PCs: http://{ip}:{web_port})" if ip else ""))
     if backend:
-        say("Backend:    http://localhost:5005/api/health-check")
+        say(f"Backend:    http://localhost:{api_port}/api/health-check")
     say("Press Ctrl+C to stop.")
 
     try:

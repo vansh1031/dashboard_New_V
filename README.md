@@ -34,6 +34,15 @@ Apps listed in `EDGEAI_PRELOAD` start at boot; the rest start when their card is
 starts, the dashboard shows the YASH logo with a loading line; the faint **‹ Dashboard** button
 (bottom-right) goes back. Inside every app the YASH logo (top-right) returns to that app's home.
 
+## Ports adapt by themselves
+
+Each app has a preferred port (dashboard 8090, Digital Twin 3007, EDGE AI 8080 + backend 5005,
+Hazard Zone 8765, Predictive Maintenance 5000, Drone Inspector 8000). If another program already
+uses it, the app takes the next free port (up to 50 above), whether it is started from the dashboard
+or by hand. The launcher checks that the program on a port really is the app before reusing it, the
+dashboard always opens each app on the port it actually got, and the kiosk browser follows the
+dashboard's port (`logs/dashboard.port`). Each app's port is in `logs/<app>.port`.
+
 ## Offline
 
 Everything runs with no internet: fonts, maps, 3D models, Chart.js and the chat assistants are all

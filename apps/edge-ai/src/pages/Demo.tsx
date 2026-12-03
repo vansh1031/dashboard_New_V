@@ -13,7 +13,7 @@ import DemoControls from '@/components/dashboard/DemoControls';
 import DemoControlPanel from '@/components/dashboard/DemoControlPanel';
 import { velocityLines, accelLines, tempLines, acousticLines } from '@/components/dashboard/chartLines';
 import { useDemoStream } from '@/hooks/useDemoStream';
-import { demoReset, demoResume, demoSetPreset, demoSetValues, toAlert } from '@/services/api';
+import { demoReset, demoResume, demoSetPreset, demoSetValues, toAlert, BACKEND_PORT } from '@/services/api';
 import { SensorField } from '@/types/sensor';
 
 // three.js is large → loaded after the rest of the page
@@ -60,7 +60,7 @@ const Demo = () => {
           <div role="alert" className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-status-critical/40 bg-status-critical/15 status-critical px-3 py-2">
             <WifiOff size={16} className="shrink-0" />
             <p className="text-sm font-semibold">Backend unreachable</p>
-            <p className="text-xs text-foreground/80">The demo needs the Edge AI backend (port 5005). It reconnects automatically.</p>
+            <p className="text-xs text-foreground/80">The demo needs the Edge AI backend (port {BACKEND_PORT}). It reconnects automatically.</p>
           </div>
         )}
       </div>

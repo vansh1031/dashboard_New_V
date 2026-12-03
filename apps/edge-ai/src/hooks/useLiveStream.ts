@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { Alert, ControlStatus, LiveData, PredictionData, RawAlert, StreamStatus } from '@/types/sensor';
-import { STREAM_URL, fetchAlerts, toAlert } from '@/services/api';
+import { STREAM_URL, fetchAlerts, toAlert, BACKEND_PORT } from '@/services/api';
 import { LiveState } from '@/components/dashboard/DataStatusBanner';
 import { hideSplash, setSplashText } from '@/lib/splash';
 
@@ -28,7 +28,7 @@ export function useLiveStream() {
 
     source.onopen = () => loadAlerts();   // (re)connected → catch up on alerts missed meanwhile
     source.onerror = () => {
-      setSplashText('Waiting for the backend (port 5005)…');
+      setSplashText(`Waiting for the backend (port ${BACKEND_PORT})…`);
       setLiveState('offline');
       setControl(null);
     };

@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Search, Calendar, ChevronLeft, ChevronRight, WifiOff, Download } from 'lucide-react';
 import { SensorData } from '@/types/sensor';
-import { searchHistory, historyExportUrl } from '@/services/api';
+import { searchHistory, historyExportUrl, BACKEND_PORT } from '@/services/api';
 import TopBar from '@/components/dashboard/TopBar';
 import { hideSplash } from '@/lib/splash';
 
@@ -93,7 +93,7 @@ const History = () => {
             <WifiOff size={18} className="mt-0.5 shrink-0" />
             <div>
               <p className="text-sm font-semibold">Could not load history</p>
-              <p className="text-xs text-foreground/80 mt-0.5">The Edge AI backend (port 5005) is unreachable. Reload the page when it is running.</p>
+              <p className="text-xs text-foreground/80 mt-0.5">The Edge AI backend (port {BACKEND_PORT}) is unreachable. Reload the page when it is running.</p>
             </div>
           </div>
         )}
