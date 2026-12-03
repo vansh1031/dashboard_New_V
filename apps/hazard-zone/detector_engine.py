@@ -1,8 +1,19 @@
 """Hazard detection engine.
 
 Captures frames from the camera (or the built-in simulator), runs the hand /
-face / body detectors, decides whether a person is inside the danger zone and
+face / person detectors, decides whether a person is inside the danger zone and
 drives the Arduino buzzer over serial.
+
+Only people are detected: the body detector is a MediaPipe object detector
+(EfficientDet-Lite0, COCO) limited to the "person" class, so machines, boxes
+or shadows never count. It also finds people only partly in view (e.g. head
+to waist when the camera looks down at a bench), which the old full-body
+HOG detector missed.
+
+Low latency: a separate capture thread keeps only the newest camera frame
+(no buffered backlog) and streams it at the camera's rate, while detection
+runs on a downscaled copy of the latest frame. The image is mirrored by
+default, so moving right shows as moving right, like a mirror.
 
 It runs in a background thread and never opens a window of its own: the web
 UI served by hazard_server.py shows the video, the zone and the status, so the
@@ -45,6 +56,7 @@ SETTINGS_FILE = os.path.join(CONFIG_DIR, "settings.json")
 LOG_FILE      = os.path.join(LOG_DIR, "hazard_log.txt")
 HAND_MODEL    = os.path.join(BASE_DIR, "models", "hand_landmarker.task")
 FACE_MODEL    = os.path.join(BASE_DIR, "models", "face_detector.tflite")
+PERSON_MODEL  = os.path.join(BASE_DIR, "models", "efficientdet_lite0.tflite")
 
 DEFAULT_SETTINGS = {
     "source":        "camera",    # "camera" | "simulator"
@@ -56,7 +68,10 @@ DEFAULT_SETTINGS = {
     "grace_frames":  5,           # clear frames needed before the buzzer stops
     "hand_conf":     0.6,
     "face_conf":     0.6,
-    "body_detection": True,
+    "body_detection": True,       # person detector (humans only, partial bodies too)
+    "body_conf":     0.45,
+    "mirror":        True,        # flip the camera image left-right (mirror view)
+    "detect_width":  640,         # detection runs on a copy this wide (speed)
     "fail_safe":     True,        # treat a lost camera as an alarm
     "jpeg_quality":  80,
 }
@@ -349,6 +364,62 @@ class SimulatedScene:
         return frame, detections
 
 
+# ─── CAMERA CAPTURE ───────────────────────────────────────
+class FrameGrabber:
+    """Reads the camera in its own thread and keeps only the newest frame.
+
+    cv2.VideoCapture queues frames; when detection is slower than the camera
+    the queue grows and the picture falls seconds behind. Reading continuously
+    here and handing out only the latest frame keeps the delay at one frame.
+    Every frame is also passed to `on_frame` (mirrored and JPEG-encoded by the
+    engine), so the video stays smooth however long detection takes.
+    """
+
+    def __init__(self, cap, on_frame):
+        self.cap = cap
+        self.on_frame = on_frame
+        self.frame = None
+        self.seq = 0
+        self.failed = False
+        self._cond = threading.Condition()
+        self._stop = threading.Event()
+        self._thread = threading.Thread(target=self._loop, name="camera-grabber", daemon=True)
+        self._thread.start()
+
+    def _loop(self):
+        misses = 0
+        while not self._stop.is_set():
+            ok, frame = self.cap.read()
+            if not ok or frame is None:
+                misses += 1
+                if misses >= 10:
+                    with self._cond:
+                        self.failed = True
+                        self._cond.notify_all()
+                    return
+                time.sleep(0.02)
+                continue
+            misses = 0
+            frame = self.on_frame(frame)
+            with self._cond:
+                self.frame = frame
+                self.seq += 1
+                self._cond.notify_all()
+
+    def latest(self, last_seq, timeout=1.0):
+        """Newest frame after `last_seq` → (seq, frame), or (last_seq, None) on timeout / failure."""
+        with self._cond:
+            self._cond.wait_for(lambda: self.seq != last_seq or self.failed, timeout=timeout)
+            if self.seq == last_seq:
+                return last_seq, None
+            return self.seq, self.frame
+
+    def close(self):
+        self._stop.set()
+        self._thread.join(timeout=2)
+        self.cap.release()
+
+
 # ─── ENGINE ───────────────────────────────────────────────
 class HazardEngine:
     def __init__(self):
@@ -373,7 +444,8 @@ class HazardEngine:
 
         self._detectors_dirty = True
         self._camera_dirty    = True
-        self.hand_det = self.face_det = self.hog = None
+        self.hand_det = self.face_det = self.person_det = None
+        self._det_ts = 0
         self.detector_status = {"hand": False, "face": False, "body": False}
 
         self.buzzer_on   = False
@@ -503,7 +575,7 @@ class HazardEngine:
             s = self.settings
             if any(s[k] != old[k] for k in ("source", "camera_index", "width", "height")):
                 self._camera_dirty = True
-            if any(s[k] != old[k] for k in ("hand_conf", "face_conf", "body_detection")):
+            if any(s[k] != old[k] for k in ("hand_conf", "face_conf", "body_detection", "body_conf")):
                 self._detectors_dirty = True
             self.serial.configure(s["serial_port"], s["baud"])
             self._save_settings()
@@ -561,14 +633,15 @@ class HazardEngine:
     # ── Detectors ─────────────────────────────────────────
     def _build_detectors(self):
         s = self.settings
-        self.hand_det = self.face_det = None
+        self.hand_det = self.face_det = self.person_det = None
         if mp is not None:
+            # VIDEO mode tracks between frames: faster than detecting from scratch each time
             try:
                 self.hand_det = mp_vision.HandLandmarker.create_from_options(
                     mp_vision.HandLandmarkerOptions(
                         base_options=mp_python.BaseOptions(model_asset_path=HAND_MODEL),
-                        running_mode=mp_vision.RunningMode.IMAGE,
-                        num_hands=2,
+                        running_mode=mp_vision.RunningMode.VIDEO,
+                        num_hands=4,
                         min_hand_detection_confidence=s["hand_conf"],
                         min_hand_presence_confidence=s["hand_conf"],
                         min_tracking_confidence=0.5))
@@ -578,55 +651,72 @@ class HazardEngine:
                 self.face_det = mp_vision.FaceDetector.create_from_options(
                     mp_vision.FaceDetectorOptions(
                         base_options=mp_python.BaseOptions(model_asset_path=FACE_MODEL),
-                        running_mode=mp_vision.RunningMode.IMAGE,
+                        running_mode=mp_vision.RunningMode.VIDEO,
                         min_detection_confidence=s["face_conf"]))
             except Exception as e:
                 self.log("warn", f"Face detector unavailable: {e}")
+            if s["body_detection"]:
+                try:
+                    self.person_det = mp_vision.ObjectDetector.create_from_options(
+                        mp_vision.ObjectDetectorOptions(
+                            base_options=mp_python.BaseOptions(model_asset_path=PERSON_MODEL),
+                            running_mode=mp_vision.RunningMode.VIDEO,
+                            category_allowlist=["person"],      # humans only
+                            score_threshold=s["body_conf"],
+                            max_results=8))
+                except Exception as e:
+                    self.log("warn", f"Person detector unavailable: {e}")
         else:
-            self.log("warn", "MediaPipe not available - hand and face detection off")
-        self.hog = None
-        if s["body_detection"]:
-            self.hog = cv2.HOGDescriptor()
-            self.hog.setSVMDetector(cv2.HOGDescriptor_getDefaultPeopleDetector())
+            self.log("warn", "MediaPipe not available - hand, face and person detection off")
         self.detector_status = {"hand": self.hand_det is not None,
                                 "face": self.face_det is not None,
-                                "body": self.hog is not None}
+                                "body": self.person_det is not None}
+        self._det_ts = 0
         self._detectors_dirty = False
 
     def _detect(self, frame, frame_count, cached_bodies):
-        fh, fw = frame.shape[:2]
+        """Hands, faces and people in `frame` (already mirrored). Boxes are normalised 0..1."""
         found = []
-        if self.hand_det or self.face_det:
-            image = mp.Image(image_format=mp.ImageFormat.SRGB,
-                             data=cv2.cvtColor(frame, cv2.COLOR_BGR2RGB))
-            if self.hand_det:
-                for lms in self.hand_det.detect(image).hand_landmarks or []:
-                    pts = [[lm.x, lm.y] for lm in lms]
-                    xs = [p[0] for p in pts]
-                    ys = [p[1] for p in pts]
-                    pad_x, pad_y = 15 / fw, 15 / fh
-                    x0, y0 = max(0, min(xs) - pad_x), max(0, min(ys) - pad_y)
-                    x1, y1 = min(1, max(xs) + pad_x), min(1, max(ys) + pad_y)
-                    found.append({"kind": "hand", "box": [x0, y0, x1 - x0, y1 - y0],
-                                  "points": pts})
-            if self.face_det:
-                for det in self.face_det.detect(image).detections or []:
+        if not (self.hand_det or self.face_det or self.person_det):
+            return found
+        fh, fw = frame.shape[:2]
+        dw = int(self.settings.get("detect_width") or 640)
+        if fw > dw:                       # detect on a smaller copy: same normalised boxes, far less work
+            frame = cv2.resize(frame, (dw, int(fh * dw / fw)), interpolation=cv2.INTER_AREA)
+            fh, fw = frame.shape[:2]
+        image = mp.Image(image_format=mp.ImageFormat.SRGB,
+                         data=cv2.cvtColor(frame, cv2.COLOR_BGR2RGB))
+        # VIDEO mode needs strictly increasing timestamps (ms)
+        ts = max(int(time.monotonic() * 1000), self._det_ts + 1)
+        self._det_ts = ts
+        if self.person_det:
+            # every 2nd frame (people move slower than hands); boxes cached in between
+            if frame_count % 2 == 0:
+                cached_bodies[:] = []
+                for det in self.person_det.detect_for_video(image, ts).detections or []:
                     b = det.bounding_box
-                    found.append({"kind": "face",
-                                  "box": [b.origin_x / fw, b.origin_y / fh,
-                                          b.width / fw, b.height / fh]})
-        if self.hog is not None:
-            # HOG is the slowest detector: run it on a smaller copy every 4th frame.
-            if frame_count % 4 == 0:
-                scale = 640 / fw if fw > 640 else 1.0
-                small = cv2.resize(frame, None, fx=scale, fy=scale) if scale != 1.0 else frame
-                gray = cv2.cvtColor(small, cv2.COLOR_BGR2GRAY)
-                bodies, _ = self.hog.detectMultiScale(gray, winStride=(8, 8),
-                                                      padding=(4, 4), scale=1.05)
-                sw, sh = gray.shape[1], gray.shape[0]
-                cached_bodies[:] = [[bx / sw, by / sh, bw / sw, bh / sh]
-                                    for (bx, by, bw, bh) in bodies]
-            found.extend({"kind": "body", "box": list(b)} for b in cached_bodies)
+                    x0, y0 = max(0.0, b.origin_x / fw), max(0.0, b.origin_y / fh)
+                    x1 = min(1.0, (b.origin_x + b.width) / fw)
+                    y1 = min(1.0, (b.origin_y + b.height) / fh)
+                    score = det.categories[0].score if det.categories else 0
+                    cached_bodies.append({"box": [x0, y0, x1 - x0, y1 - y0], "score": round(score, 2)})
+            found.extend({"kind": "body", **b} for b in cached_bodies)
+        if self.hand_det:
+            for lms in self.hand_det.detect_for_video(image, ts).hand_landmarks or []:
+                pts = [[lm.x, lm.y] for lm in lms]
+                xs = [p[0] for p in pts]
+                ys = [p[1] for p in pts]
+                pad_x, pad_y = 15 / fw, 15 / fh
+                x0, y0 = max(0, min(xs) - pad_x), max(0, min(ys) - pad_y)
+                x1, y1 = min(1, max(xs) + pad_x), min(1, max(ys) + pad_y)
+                found.append({"kind": "hand", "box": [x0, y0, x1 - x0, y1 - y0],
+                              "points": pts})
+        if self.face_det:
+            for det in self.face_det.detect_for_video(image, ts).detections or []:
+                b = det.bounding_box
+                found.append({"kind": "face",
+                              "box": [b.origin_x / fw, b.origin_y / fh,
+                                      b.width / fw, b.height / fh]})
         return found
 
     # ── Hazard logic ──────────────────────────────────────
@@ -678,9 +768,19 @@ class HazardEngine:
         if not cap.isOpened():
             cap.release()
             return None
+        # MJPG: most USB webcams only reach 30 fps at 720p in MJPG (raw YUYV gives ~10 fps)
+        cap.set(cv2.CAP_PROP_FOURCC, cv2.VideoWriter_fourcc(*"MJPG"))
         cap.set(cv2.CAP_PROP_FRAME_WIDTH, s["width"])
         cap.set(cv2.CAP_PROP_FRAME_HEIGHT, s["height"])
+        cap.set(cv2.CAP_PROP_BUFFERSIZE, 1)     # no backlog of old frames (where supported)
         return cap
+
+    def _camera_frame(self, frame):
+        """Runs in the capture thread for every camera frame: mirror, then stream it."""
+        if self.settings.get("mirror", True):
+            frame = cv2.flip(frame, 1)
+        self._publish(frame)
+        return frame
 
     def _publish(self, frame):
         ok, jpg = cv2.imencode(".jpg", frame,
@@ -701,7 +801,8 @@ class HazardEngine:
         return img
 
     def _run(self):
-        cap = None
+        cap = None          # FrameGrabber while the camera is open
+        cam_seq = 0
         frame_count = 0
         cached_bodies = []
         fps_t, fps_n = time.time(), 0
@@ -720,7 +821,7 @@ class HazardEngine:
                 with self._lock:
                     if self._camera_dirty:
                         if cap is not None:
-                            cap.release()
+                            cap.close()
                         cap = None
                         self.sim = None
                         self._camera_dirty = False
@@ -742,11 +843,15 @@ class HazardEngine:
                     time.sleep(1 / 30)
                 else:
                     if cap is None:
-                        cap = self._open_camera()
-                    ok, frame = cap.read() if cap is not None else (False, None)
-                    if not ok:
+                        raw = self._open_camera()
+                        cap = FrameGrabber(raw, self._camera_frame) if raw is not None else None
+                        cam_seq = 0
+                    frame = None
+                    if cap is not None:
+                        cam_seq, frame = cap.latest(cam_seq, timeout=2.0)
+                    if frame is None:
                         if cap is not None:
-                            cap.release()
+                            cap.close()
                             cap = None
                         if not camera_warned:
                             self.log("alarm" if self.zone else "warn",
@@ -784,7 +889,8 @@ class HazardEngine:
                     self.parts, self.detections = parts, found
                     self._update_hazard(parts)
 
-                self._publish(frame)
+                if source == "simulator":
+                    self._publish(frame)     # camera frames are streamed by the capture thread
 
                 fps_n += 1
                 if now - fps_t >= 1.0:
@@ -796,7 +902,7 @@ class HazardEngine:
             raise
         finally:
             if cap is not None:
-                cap.release()
+                cap.close()
             with self._lock:
                 if crashed and self.zone and self.settings["fail_safe"]:
                     # Nobody is watching the zone any more: keep the machine stopped.

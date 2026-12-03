@@ -80,6 +80,16 @@ def state():
     return jsonify(engine.snapshot())
 
 
+@app.get("/api/log")
+def event_log():
+    """Event log entries newer than ?since=<id> (oldest first; the assistant reads it)."""
+    try:
+        since = int(request.args.get("since", 0))
+    except ValueError:
+        since = 0
+    return jsonify(engine.events_since(since))
+
+
 @app.post("/api/engine")
 def engine_control():
     action = (request.get_json(silent=True) or {}).get("action")

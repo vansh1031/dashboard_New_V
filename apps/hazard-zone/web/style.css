@@ -494,3 +494,47 @@ input[type="range"] { accent-color: var(--brand-red); height: 28px; }
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important;
                            transition-duration: .01ms !important; }
 }
+
+/* ── Theme switch icons ───────────────────────────────── */
+#themeBtn .ico-moon { display: none; }
+html[data-theme="light"] #themeBtn .ico-sun { display: none; }
+html[data-theme="light"] #themeBtn .ico-moon { display: block; }
+
+/* ── Light theme (html[data-theme="light"]; the video, machine drawing and alarm colours keep their look) ── */
+html[data-theme="light"] {
+  --bg:        #eef2f7;
+  --bg-2:      #e6ebf2;
+  --panel:     #ffffff;
+  --panel-2:   #f3f6fa;
+  --line:      #d9e0ea;
+  --line-2:    #c6cfdc;
+  --text:      #0f1b2d;
+  --muted:     #526077;
+  --faint:     #7b879b;
+  --safe:      #16a34a;
+  --warn:      #d97706;
+  --hand:      #0891b2;
+  --face:      #2563eb;
+  --body:      #16a34a;
+  color-scheme: light;
+}
+html[data-theme="light"] body {
+  background:
+    radial-gradient(1200px 600px at 75% -10%, rgba(0, 91, 161, .10), transparent 60%),
+    radial-gradient(900px 500px at -10% 110%, rgba(226, 56, 39, .06), transparent 60%),
+    var(--bg);
+}
+html[data-theme="light"] .splash { background: var(--bg); }
+html[data-theme="light"] .btn:hover { background: #e7ecf3; }
+html[data-theme="light"] .btn.primary:hover { background: #f04a39; }
+html[data-theme="light"] .btn.success:hover { background: #1fb556; }
+html[data-theme="light"] .icon-btn,
+html[data-theme="light"] .pill { box-shadow: 0 1px 2px rgba(15, 27, 45, .06); }
+html[data-theme="light"] .card { box-shadow: 0 1px 2px rgba(15, 27, 45, .05), 0 8px 24px -12px rgba(15, 27, 45, .18); }
+html[data-theme="light"] .log li.lv-alarm-row { color: #b91c1c; }
+html[data-theme="light"] .toast { background: #fff; }
+html[data-theme="light"] .toast.error { color: #b91c1c; }
+html[data-theme="light"] .toast.success { color: #15803d; }
+html[data-theme="light"] .drawer-backdrop { background: rgba(15, 27, 45, .3); }
+html[data-theme="light"] .drawer { box-shadow: -20px 0 60px rgba(15, 27, 45, .2); }
+html[data-theme="light"] .topbar { background: rgba(255, 255, 255, .78); }

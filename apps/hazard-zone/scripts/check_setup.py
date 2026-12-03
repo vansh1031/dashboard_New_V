@@ -82,7 +82,8 @@ for name, pip_name, needed_by in [
 section("AI models")
 hand = os.path.join(ROOT, "models", "hand_landmarker.task")
 face = os.path.join(ROOT, "models", "face_detector.tflite")
-for path in (hand, face):
+person = os.path.join(ROOT, "models", "efficientdet_lite0.tflite")
+for path in (hand, face, person):
     if os.path.exists(path) and os.path.getsize(path) > 10_000:
         report("OK", os.path.basename(path), f"{os.path.getsize(path) // 1024} KB")
     else:

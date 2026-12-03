@@ -692,9 +692,17 @@ function closeDrawer() {
 function syncOutputs() {
   $("#handConfOut").textContent = Number(form.hand_conf.value).toFixed(2);
   $("#faceConfOut").textContent = Number(form.face_conf.value).toFixed(2);
+  $("#bodyConfOut").textContent = Number(form.body_conf.value).toFixed(2);
 }
 
 form.addEventListener("input", syncOutputs);
+
+// Light / dark mode (the EdgeAI launcher sets it with ?theme=; this button changes it for this visit)
+$("#themeBtn").addEventListener("click", () => {
+  const next = document.documentElement.dataset.theme === "light" ? "dark" : "light";
+  document.documentElement.dataset.theme = next;
+  try { localStorage.setItem("edgeai.hazard.theme", next); } catch (e) { /* private mode */ }
+});
 form.addEventListener("submit", (e) => e.preventDefault());
 $("#settingsBtn").addEventListener("click", openDrawer);
 $("#closeDrawerBtn").addEventListener("click", closeDrawer);

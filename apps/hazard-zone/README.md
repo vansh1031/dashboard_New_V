@@ -1,8 +1,10 @@
 # 🚨 Hazardous Zone Detector
 
 AI-powered hazardous zone detection for the **NVIDIA Jetson Orin** and **Windows**. A camera
-watches a danger zone you draw on screen. When a **hand, face or body** enters it, an Arduino
-buzzer sounds so the machine stops.
+watches a danger zone you draw on screen. When a **person** — a hand, a face or the body, also a
+body only partly in view (head to waist) — enters it, an Arduino buzzer sounds so the machine stops.
+Only humans are detected: the body detector is limited to the "person" class, so machines, boxes,
+animals or shadows never set it off.
 
 Everything runs on **one browser screen**: live video, drawing the zone, alarm status, an animated
 machine simulator, detection stats, an event log and settings. A built-in **Simulator** lets you
@@ -38,6 +40,16 @@ is clear, brakes to an emergency stop when someone enters, and spins back up onc
 
 The layout adapts to the screen, from 7" Jetson touchscreens to 4K monitors, tablets and phones.
 
+### What changed for the camera
+| | |
+|---|---|
+| **No lag** | The camera is read in its own thread that keeps only the newest frame, so the picture never falls behind while detection works. Video streams at the camera's own rate; detection runs on a 640-px copy (Settings → `detect_width`). MJPG is requested so USB cameras give 30 fps at 720p. |
+| **Mirror view** | The image is mirrored by default: moving right shows as right on screen. Settings → Detection → *Mirror camera image*. |
+| **Humans only, partial bodies** | Person detector = MediaPipe Object Detector with **EfficientDet-Lite0** (`models/efficientdet_lite0.tflite`), "person" class only, replacing the old full-body HOG detector. |
+| **Light / dark** | Sun/moon button; the EdgeAI launcher opens it with `?theme=light|dark`. |
+| **Safety Assistant** | Chat button (bottom-right): is the zone safe, alarms, detections, camera, buzzer, start/stop. Rule-based, offline (`web/hazard-assistant.js`, uses `/api/state` and `/api/log`). |
+| **Tech labels** | Each part names the algorithm behind it when presenting (⚙ Tech labels button). |
+
 ## 🛡️ Safety behaviour
 - If the camera disconnects while a zone is armed, the buzzer turns **on**, so the machine stays
   stopped until the camera is back. You can turn this off in Settings ("Fail-safe").
@@ -60,7 +72,7 @@ Serial protocol: `D\n` = person detected (buzzer on), `S\n` = safe (buzzer off).
 ├── hazard_server.py        # web server: UI, video stream, API (port 8765)
 ├── detector_engine.py      # camera/simulator, hand/face/body detection, zone + buzzer logic
 ├── web/                    # the single-screen UI (index.html, style.css, app.js)
-├── models/                 # MediaPipe models (hand_landmarker.task, face_detector.tflite)
+├── models/                 # MediaPipe models (hand_landmarker.task, face_detector.tflite, efficientdet_lite0.tflite)
 ├── config/                 # zone_config.json, settings.json (created from the UI)
 ├── logs/                   # hazard_log.txt, server_output.log (created at runtime)
 ├── assets/                 # YASH logo
