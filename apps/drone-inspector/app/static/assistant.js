@@ -128,7 +128,7 @@
         ['Person warning', 'MediaPipe Object Detector · EfficientDet-Lite0 (COCO person class)'],
         ['Flight path', 'Waypoint missions · Tello “go x y z speed” · dead-reckoned pose'],
         ['Server', 'Python FastAPI · WebSocket telemetry'],
-        ['This assistant', 'Rule-based language matching · no AI model'],
+        ['This assistant', 'Rule-based language matching · works offline'],
       ] },
     }),
     keys: () => ({ text: 'Fly tab keys: **W A S D** move, **R / F** up and down, **Q / E** turn, **Space** take a photo, **H** hover, **L** land. The step size (20–200 cm) and turn size (15–90°) are below the pad.' }),

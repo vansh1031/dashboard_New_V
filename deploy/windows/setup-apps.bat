@@ -37,7 +37,7 @@ echo === Drone Inspector: MediaPipe (optional person check) ===
 
 echo.
 if defined BAD (echo PROBLEM with:%BAD%  - scroll up for the error. & goto fail)
-echo All applications are installed. OEE Agent and Wheel Assembly need nothing.
+echo All applications are installed. OEE Agent needs nothing.
 echo Next: deploy\windows\install.bat  (start at logon + full-screen browser), or just start.bat
 pause
 exit /b 0

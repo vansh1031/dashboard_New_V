@@ -69,7 +69,7 @@
     name: 'Twin Assistant',
     short: 'the Twin',
     subtitle: 'Answers from the digital twin’s live data',
-    engine: 'Rule-based language matching · no AI model · works offline',
+    engine: 'Rule-based language matching · works offline',
     greeting: 'Hi! I know every plant, machine, sensor and alert in this twin. Ask me anything about them, or tap a suggestion.',
     suggestions,
     async answer(q) {

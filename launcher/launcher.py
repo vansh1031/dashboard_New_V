@@ -2,7 +2,7 @@
 """
 EdgeAI launcher: the one service that runs on the device.
 
-* Serves the dashboard (dashboard/) and the static apps (OEE Agent, Wheel Assembly).
+* Serves the dashboard (dashboard/) and the static app (OEE Agent).
 * Starts each application the first time its card is opened, and keeps it running
   so switching back to it is instant. Crashed apps are restarted on the next open.
 * GET  /api/apps               -> card list + live status of every app

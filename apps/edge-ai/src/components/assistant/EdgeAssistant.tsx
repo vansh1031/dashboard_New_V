@@ -72,7 +72,7 @@ export default function EdgeAssistant() {
       name: 'Edge Assistant',
       short: 'Edge AI',
       subtitle: 'Answers from this machine’s live sensor data',
-      engine: 'Rule-based language matching · no AI model · works offline on the Jetson',
+      engine: 'Rule-based language matching · works offline',
       greeting: 'Hi! I watch this machine’s sensors and ML predictions. Ask me how it is doing, what fault it has, or tap a suggestion.',
       suggestions: () => pathRef.current === '/history'
         ? ['Show vibration trend last 30 minutes', 'Any alerts?', 'How is the machine?']

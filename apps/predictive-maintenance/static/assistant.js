@@ -148,7 +148,7 @@
       ['Sensors', 'Arduino Uno → USB serial JSON at 2 Hz (pyserial)'], ['Health index', 'Weighted per-sensor scores from limits, EMA smoothing'],
       ['Anomalies', 'Isolation Forest (scikit-learn) on a healthy baseline'], ['RUL', 'Linear and exponential degradation fits, extrapolated to the failure threshold'],
       ['ML Studio', 'scikit-learn: Linear, Ridge, Random Forest, Extra Trees, Gradient Boosting, SVR, KNN, MLP (+ XGBoost, LSTM if installed)'],
-      ['Server / charts', 'Flask + Waitress · Chart.js (bundled)'], ['This assistant', 'Rule-based language matching · no AI model']] } }),
+      ['Server / charts', 'Flask + Waitress · Chart.js (bundled)'], ['This assistant', 'Rule-based language matching · works offline']] } }),
     do_maint: () => ({ text: 'Recording maintenance resets the health trend and RUL (and the simulator’s wear). Only do this after the machine was actually serviced.', actions: [{ label: 'Yes, maintenance was done', action: 'maint' }] }),
     do_baseline: () => ({ text: 'Learning a baseline teaches the Isolation Forest what *healthy* looks like from the last 300 samples. Do it while the machine runs normally.', actions: [{ label: 'Learn baseline now', action: 'baseline' }] }),
   };

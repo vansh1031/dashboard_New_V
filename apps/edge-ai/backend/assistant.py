@@ -540,7 +540,7 @@ def answer_tech(c):
         ["Safety rules", "ISO 10816 vibration thresholds + temperature / acoustic limits"],
         ["Data in", "MQTT → Flask (Python) → SQLite; live push with Server-Sent Events"],
         ["Dashboard", "React + TypeScript, Recharts charts, Three.js 3D machine"],
-        ["This assistant", "Rule-based intent matching, typo-tolerant, no AI model, offline"],
+        ["This assistant", "Rule-based intent matching, typo-tolerant · works offline"],
     ]
     ml = "The trained ML models are loaded." if c.models_loaded else "The ML model files are missing, so threshold rules are used."
     return {"text": f"How EDGE AI works ({ml}):", "table": {"head": ["Part", "Technology"], "rows": rows},

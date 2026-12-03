@@ -159,7 +159,7 @@ const TECH_TEXT = {
   region: 'This is the **country view**: an SVG map projected with **Mercator** from **Natural Earth** outlines (India drawn with its official boundary). Plant KPIs and the 5-day OEE chart (**Chart.js**) refresh every 10 seconds from the **Node.js** API.',
   plant: 'This is the **3D factory**: machines are **glTF models** (Draco-compressed) rendered with **Three.js**. Each part is tinted by its live sensor value: green normal, amber warning, red critical. Arrows show material flow.',
   data: 'Data comes from a built-in **simulator** in the **Node.js / Express** backend: every 3 seconds each sensor takes a step around its normal level, with occasional fault spikes. Values that cross a threshold raise alerts; OEE is recalculated every minute. Everything is stored in **SQLite** and kept for **5 days**, then deleted, so storage stays the same size.',
-  assistant: 'I am a **rule-based assistant**: I match your question to a topic by key phrases (spelling mistakes are fine), look up plants, machines and sensors by name, and answer from the twin’s live data. There is no AI model, nothing leaves this device, and every number comes from the database.',
+  assistant: 'I am a **rule-based assistant**: I match your question to a topic by key phrases (spelling mistakes are fine), look up plants, machines and sensors by name, and answer from the twin’s live data. It works offline, nothing leaves this device, and every number comes from the database.',
 };
 
 // Topics that are clearly not about the twin, even if a city name appears

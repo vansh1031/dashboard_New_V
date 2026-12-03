@@ -59,5 +59,5 @@ fi
 echo
 echo "Ready:   ${ok[*]:-none}"
 [ ${#bad[@]} -gt 0 ] && echo "PROBLEM: ${bad[*]}   (scroll up for the error)"
-echo "OEE Agent and Wheel Assembly need nothing installed."
+echo "OEE Agent needs nothing installed."
 [ ${#bad[@]} -eq 0 ]

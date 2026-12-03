@@ -128,7 +128,7 @@
         ["Capture", "OpenCV VideoCapture in its own thread, newest frame only"],
         ["Video to browser", "Flask MJPEG stream + Server-Sent Events for the state"],
         ["Buzzer", "Arduino over USB serial (pyserial): D = alarm, S = stop"],
-        ["This assistant", "Rule-based intent matching, no AI model, offline"],
+        ["This assistant", "Rule-based intent matching · works offline"],
       ] },
     };
   }
@@ -176,7 +176,7 @@
     name: "Safety Assistant",
     short: "Safety AI",
     subtitle: "Answers from the live detector",
-    engine: "Rule-based language matching · no AI model · works offline",
+    engine: "Rule-based language matching · works offline",
     greeting: "Hi! I watch the danger zone. Ask me if it is safe, about alarms, the camera or how detection works.",
     suggestions: () => CHIPS,
     answer,

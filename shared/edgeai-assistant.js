@@ -26,7 +26,6 @@
   .eai-root.eai-dark{--eai-bg:#141d27;--eai-surface:#1c2733;--eai-text:#e3e9ef;--eai-muted:#98a6b5;--eai-line:#2c3a49;
     --eai-accent:#4da8f0;--eai-accent-text:#06121e;--eai-user:#2f7fc4;--eai-shadow:0 18px 48px rgba(0,0,0,.55)}
   .eai-root *{box-sizing:border-box}
-  .eai-root.eai-framed{bottom:74px}
   .eai-fab{display:flex;align-items:center;gap:8px;border:0;border-radius:28px;padding:12px 18px 12px 14px;cursor:pointer;
     background:var(--eai-accent);color:var(--eai-accent-text);font:600 14px/1 inherit;font-family:inherit;box-shadow:var(--eai-shadow)}
   .eai-fab svg{width:20px;height:20px}
@@ -65,9 +64,9 @@
   .eai-act{border:1px solid var(--eai-accent);background:transparent;color:var(--eai-accent);border-radius:16px;padding:5px 11px;
     font:600 12.5px/1.2 inherit;font-family:inherit;cursor:pointer}
   .eai-act:hover{background:var(--eai-accent);color:var(--eai-accent-text)}
-  .eai-chips{display:flex;gap:6px;padding:8px 12px 0;overflow-x:auto;scrollbar-width:thin}
-  .eai-chip{flex:none;border:1px solid var(--eai-line);background:var(--eai-surface);color:var(--eai-text);border-radius:16px;
-    padding:6px 11px;font:13px/1.2 inherit;font-family:inherit;cursor:pointer;white-space:nowrap}
+  .eai-chips{display:flex;flex-wrap:wrap;gap:6px;padding:8px 12px 0;max-height:108px;overflow:hidden}
+  .eai-chip{flex:0 1 auto;max-width:100%;border:1px solid var(--eai-line);background:var(--eai-surface);color:var(--eai-text);border-radius:16px;
+    padding:6px 11px;font:13px/1.2 inherit;font-family:inherit;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .eai-chip:hover{border-color:var(--eai-accent);color:var(--eai-accent)}
   .eai-form{display:flex;gap:8px;padding:10px 12px 12px}
   .eai-input{flex:1;min-width:0;border:1px solid var(--eai-line);background:var(--eai-bg);color:var(--eai-text);border-radius:22px;
@@ -80,20 +79,36 @@
   @keyframes eai-dot{50%{opacity:.25}}
   .eai-ok{color:var(--eai-ok)}.eai-warn{color:var(--eai-warn)}.eai-crit{color:var(--eai-crit)}
 
-  /* ---- tech labels (pitch mode) ---- */
-  .eai-tech{display:inline-flex;align-items:center;gap:4px;margin:4px 0 0;padding:2px 8px;border-radius:10px;
-    font:600 10.5px/1.5 "JetBrains Mono",Consolas,"SF Mono",Menlo,monospace;letter-spacing:.01em;
-    color:#0b5ea8;background:rgba(0,120,200,.09);border:1px dashed rgba(0,120,200,.45);pointer-events:none;white-space:nowrap;
-    max-width:100%;overflow:hidden;text-overflow:ellipsis}
-  .eai-tech::before{content:"⚙"}
-  html[data-theme="dark"] .eai-tech,html.dark .eai-tech,body.dark .eai-tech,.eai-tech.eai-tech-dark{color:#7cc4ff;background:rgba(77,168,240,.12);border-color:rgba(124,196,255,.45)}
-  .eai-tech.eai-tech-light{color:#0b5ea8!important;background:rgba(255,255,255,.8)!important;border-color:rgba(0,120,200,.45)!important}
-  .eai-tech-float{position:absolute;z-index:30;margin:0}
-  html.eai-tech-off .eai-tech{display:none!important}
-  .eai-techbtn{position:absolute;right:0;bottom:calc(100% + 8px);border:1px solid var(--eai-line);background:var(--eai-bg);color:var(--eai-muted);
-    border-radius:14px;padding:4px 10px;font:600 11.5px/1.3 inherit;font-family:inherit;cursor:pointer;white-space:nowrap;box-shadow:0 4px 14px rgba(0,0,0,.12)}
-  .eai-techbtn[aria-pressed="true"]{color:var(--eai-accent);border-color:var(--eai-accent)}
-  .eai-root.eai-open .eai-techbtn{display:none}
+  /* ---- tech labels: a small (i) on each part; click it to see the technology ---- */
+  .eai-tip{--tip-c:#0b6bcb;--tip-bg:rgba(255,255,255,.92);position:absolute;top:6px;right:6px;z-index:30;width:18px;height:18px;padding:0;
+    border-radius:50%;border:1.5px solid var(--tip-c);background:var(--tip-bg);color:var(--tip-c);cursor:pointer;display:grid;place-items:center;
+    font:italic 700 11px/1 Georgia,"Times New Roman",serif;box-shadow:0 1px 4px rgba(0,0,0,.18);transition:transform .15s,background .15s}
+  .eai-tip:hover,.eai-tip[aria-expanded="true"]{transform:scale(1.15);background:var(--tip-c);color:#fff}
+  .eai-tip:focus-visible{outline:2px solid var(--tip-c);outline-offset:2px}
+  .eai-tip.eai-tip-inline{position:relative;top:auto;right:auto;display:inline-grid;vertical-align:middle;margin:0 4px}
+  html[data-theme="dark"] .eai-tip,html.dark .eai-tip,body.dark .eai-tip,.eai-tip.eai-tip-dark{--tip-c:#7cc4ff;--tip-bg:rgba(10,18,28,.85)}
+  .eai-tip.eai-tip-light{--tip-c:#0b6bcb!important;--tip-bg:rgba(255,255,255,.92)!important}
+  html.eai-tech-off .eai-tip{display:none!important}
+  .eai-pop{position:fixed;z-index:2147483100;max-width:300px;padding:10px 12px 11px;border-radius:12px;
+    background:#fff;color:#102536;border:1px solid #d9e0e7;box-shadow:0 12px 32px rgba(14,42,71,.22);
+    font:12.5px/1.45 "Inter","IBM Plex Sans","Segoe UI",Roboto,Arial,sans-serif;animation:eai-rise .14s ease-out}
+  .eai-pop.eai-dark{background:#16202b;color:#e3e9ef;border-color:#2c3a49;box-shadow:0 12px 32px rgba(0,0,0,.55)}
+  .eai-pop h6{margin:0 0 6px;font:600 10.5px/1.2 inherit;letter-spacing:.08em;text-transform:uppercase;opacity:.6}
+  .eai-pop ul{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:4px}
+  .eai-pop li{padding-left:12px;position:relative}
+  .eai-pop li::before{content:"";position:absolute;left:0;top:.6em;width:5px;height:5px;border-radius:50%;background:#0b6bcb}
+  .eai-pop.eai-dark li::before{background:#7cc4ff}
+  /* header on/off switch for the (i) markers */
+  .eai-techtoggle{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 11px 0 8px;border-radius:9px;cursor:pointer;white-space:nowrap;
+    border:1px solid color-mix(in srgb,currentColor 22%,transparent);background:transparent;color:inherit;font:600 12.5px/1 inherit;font-family:inherit;opacity:.8}
+  .eai-techtoggle:hover{opacity:1;background:color-mix(in srgb,currentColor 8%,transparent)}
+  .eai-techtoggle svg{width:17px;height:17px;flex:none}
+  .eai-techtoggle[aria-pressed="true"]{opacity:1;color:var(--eai-tt-on,#0b6bcb);border-color:color-mix(in srgb,var(--eai-tt-on,#0b6bcb) 55%,transparent);
+    background:color-mix(in srgb,var(--eai-tt-on,#0b6bcb) 9%,transparent)}
+  html[data-theme="dark"] .eai-techtoggle,html.dark .eai-techtoggle{--eai-tt-on:#7cc4ff}
+  .eai-techtoggle:focus-visible{outline:2px solid var(--eai-tt-on,#0b6bcb);outline-offset:2px}
+  .eai-techtoggle.eai-tt-compact span{display:none}
+  .eai-techtoggle.eai-tt-compact{padding:0;width:34px;justify-content:center}
   @media (prefers-reduced-motion:reduce){.eai-root *{animation:none!important}}
   @media (max-width:520px){.eai-panel{height:calc(100vh - 24px)}}
   `;
@@ -114,8 +129,10 @@
     .replace(/\[\[(ok|warn|crit):(.+?)\]\]/g, '<span class="eai-$1">$2</span>');
 
   const ICON = {
-    chat: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.4A8 8 0 1 1 21 12z"/><path d="M8.5 11h.01M12 11h.01M15.5 11h.01"/></svg>',
-    bot: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 4v4M9 13h.01M15 13h.01M9.5 17h5"/></svg>',
+    // assistant: a speech bubble with a spark (answers questions about this app's data)
+    chat: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 11.6a8 8 0 0 1-11.7 7.1L3.5 20l1.4-4.6a8 8 0 1 1 15.6-3.8z"/><path d="M12.3 7.4l.95 2.35 2.35.95-2.35.95-.95 2.35-.95-2.35-2.35-.95 2.35-.95z" fill="currentColor" stroke-width="1"/></svg>',
+    bot: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 11.6a8 8 0 0 1-11.7 7.1L3.5 20l1.4-4.6a8 8 0 1 1 15.6-3.8z"/><path d="M12.3 7.4l.95 2.35 2.35.95-2.35.95-.95 2.35-.95-2.35-2.35-.95 2.35-.95z" fill="currentColor" stroke-width="1"/></svg>',
+    info: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M12 11v6"/><circle cx="12" cy="7.6" r="1.2" fill="currentColor" stroke="none"/></svg>',
     close: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>',
     reset: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 2.6-6.4"/><path d="M3 4v5h5"/></svg>',
     send: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4z"/></svg>',
@@ -267,18 +284,16 @@
     const o = Object.assign({
       name: 'Assistant',
       subtitle: 'Answers from this application’s live data',
-      engine: 'Rule-based language matching · no AI model · works offline',
+      engine: 'Rule-based language matching · works offline',
       greeting: 'Hi! How can I help?',
       suggestions: () => [],
       answer: () => ({ text: 'Not configured.' }),
       onAction: () => {},
-      techToggle: true,
     }, opts || {});
 
     const root = document.createElement('div');
     root.className = 'eai-root';
     root.innerHTML = `
-      ${o.techToggle ? '<button type="button" class="eai-techbtn" aria-pressed="true" title="Show or hide the technology labels used when presenting">⚙ Tech labels</button>' : ''}
       <button type="button" class="eai-fab" aria-haspopup="dialog" aria-label="Open ${esc(o.name)}">${ICON.chat}<span>Ask ${esc(o.short || 'AI')}</span></button>
       <section class="eai-panel" role="dialog" aria-label="${esc(o.name)}">
         <header class="eai-head">
@@ -398,13 +413,6 @@
     // keep app keyboard shortcuts (Delete, arrows, …) from firing while typing
     input.addEventListener('keydown', (e) => e.stopPropagation());
 
-    const techBtn = $('.eai-techbtn');
-    if (techBtn) {
-      const paint = () => techBtn.setAttribute('aria-pressed', String(window.EdgeAITech.enabled()));
-      techBtn.addEventListener('click', () => { window.EdgeAITech.toggle(); paint(); });
-      paint();
-    }
-
     const api = { open, close, ask, reset, root, refreshChips: () => setChips(o.suggestions()) };
     return api;
   }
@@ -425,33 +433,65 @@
   }
   function applyTechState() { document.documentElement.classList.toggle('eai-tech-off', !techEnabled()); }
 
+  // Elements that cannot hold a child: their (i) goes into the parent instead
+  const NO_CHILDREN = /^(INPUT|SELECT|TEXTAREA|CANVAS|IMG|VIDEO|SVG|IFRAME|BR|HR)$/i;
+
   function applyRules() {
     techTimer = null;
     for (const r of techRules) {
       let targets;
       try { targets = document.querySelectorAll(r.selector); } catch (e) { continue; }
       targets.forEach((el) => {
-        if (el.dataset.eaiTech === r.id) return;
-        el.dataset.eaiTech = r.id;
-        const b = document.createElement('span');
-        b.className = 'eai-tech' + (r.place === 'float' ? ' eai-tech-float' : '') + (r.dark ? ' eai-tech-dark' : '') + (r.light ? ' eai-tech-light' : '');
-        b.textContent = r.text;
-        b.title = 'Technology used here';
-        if (r.style) Object.assign(b.style, r.style);
-        if (r.place === 'inside' || r.place === 'float') {
-          if (r.place === 'float' && getComputedStyle(el).position === 'static') el.style.position = 'relative';
-          el.appendChild(b);
-        } else if (r.place === 'before') {
-          el.parentNode && el.parentNode.insertBefore(b, el);
-        } else {
-          const wrap = document.createElement('div');
-          wrap.className = 'eai-tech-row';
-          wrap.appendChild(b);
-          el.insertAdjacentElement('afterend', wrap);
-        }
+        let host = el;
+        if (NO_CHILDREN.test(el.tagName) || el instanceof SVGElement) host = el.parentElement;
+        if (!host || host.querySelector(`:scope > .eai-tip[data-rule="${r.id}"]`)) return;
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'eai-tip' + (r.dark ? ' eai-tip-dark' : '') + (r.light ? ' eai-tip-light' : '');
+        b.dataset.rule = r.id;
+        b.textContent = 'i';
+        b.setAttribute('aria-label', 'Technology used here: ' + r.text);
+        b.setAttribute('aria-expanded', 'false');
+        // 'float' rules keep their own position; the rest sit in the top-right corner
+        if (r.place === 'float' && r.style) Object.assign(b.style, r.style, { right: r.style.right || 'auto' });
+        if (r.tipStyle) Object.assign(b.style, r.tipStyle);
+        if (getComputedStyle(host).position === 'static') host.style.position = 'relative';
+        b.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); showPop(b, r.text); });
+        host.appendChild(b);
       });
     }
   }
+
+  // ---- popover with the technology list
+  let pop = null, popFor = null;
+  function hidePop() {
+    if (popFor) popFor.setAttribute('aria-expanded', 'false');
+    if (pop) pop.remove();
+    pop = popFor = null;
+  }
+  function showPop(btn, text) {
+    if (popFor === btn) return hidePop();
+    hidePop();
+    pop = document.createElement('div');
+    pop.className = 'eai-pop' + (isDark() || btn.classList.contains('eai-tip-dark') ? ' eai-dark' : '');
+    if (btn.classList.contains('eai-tip-light')) pop.classList.remove('eai-dark');
+    pop.setAttribute('role', 'tooltip');
+    const items = String(text).split(/\s+·\s+|\s*;\s*/).filter(Boolean);
+    pop.innerHTML = '<h6>Technology</h6><ul>' + items.map((t) => `<li>${esc(t)}</li>`).join('') + '</ul>';
+    document.body.appendChild(pop);
+    popFor = btn;
+    btn.setAttribute('aria-expanded', 'true');
+    const r = btn.getBoundingClientRect(), w = pop.offsetWidth, h = pop.offsetHeight;
+    let x = Math.min(Math.max(8, r.left + r.width / 2 - w / 2), innerWidth - w - 8);
+    let y = r.bottom + 8;
+    if (y + h > innerHeight - 8) y = Math.max(8, r.top - h - 8);
+    pop.style.left = x + 'px';
+    pop.style.top = y + 'px';
+  }
+  document.addEventListener('click', (e) => { if (pop && !pop.contains(e.target)) hidePop(); }, true);
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') hidePop(); });
+  addEventListener('scroll', hidePop, true);
+  addEventListener('resize', hidePop);
 
   window.EdgeAITech = {
     /** rules: [{ selector, text, place: 'after'|'inside'|'before'|'float', style?, dark? }] */
@@ -469,6 +509,29 @@
     toggle() {
       try { localStorage.setItem(TECH_KEY, techEnabled() ? 'off' : 'on'); } catch (e) {}
       applyTechState();
+      hidePop();
+      document.querySelectorAll('.eai-techtoggle').forEach((b) => b.setAttribute('aria-pressed', String(techEnabled())));
+    },
+    /**
+     * Puts the "Tech labels" on/off button into the app's header.
+     *   target: element or selector · where: 'beforeend' | 'afterbegin' | 'beforebegin' | 'afterend'
+     *   opts: { compact: true → icon only, className: extra classes to match the app's buttons }
+     */
+    mountToggle(target, where, opts) {
+      injectCss();
+      const el = typeof target === 'string' ? document.querySelector(target) : target;
+      if (!el) return null;
+      const o = opts || {};
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'eai-techtoggle' + (o.compact ? ' eai-tt-compact' : '') + (o.className ? ' ' + o.className : '');
+      b.title = 'Technology labels: show or hide the (i) markers that name the technology behind each part';
+      b.setAttribute('aria-label', 'Technology labels');
+      b.innerHTML = ICON.info + '<span>' + esc(o.label || 'Tech labels') + '</span>';
+      b.setAttribute('aria-pressed', String(techEnabled()));
+      b.addEventListener('click', () => window.EdgeAITech.toggle());
+      el.insertAdjacentElement(where || 'beforeend', b);
+      return b;
     },
   };
   applyTechState();

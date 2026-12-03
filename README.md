@@ -9,7 +9,6 @@ application (if it is not running yet) and opens it. Everything runs offline on 
 | EDGE AI | `apps/edge-ai` | Predictive maintenance: live vibration / temperature, ML fault + RUL | Edge Assistant |
 | Hazard Zone | `apps/hazard-zone` | Camera watches a danger zone; humans only, partial bodies too; buzzer via Arduino | Safety Assistant |
 | OEE Agent | `apps/oee-agent` | Shift OEE, loss analysis, what-if simulator, e-ANDON tickets | Shopfloor Copilot |
-| Wheel Assembly | `apps/wheel-assembly` | Wheel quality monitor: speed, fault injection, anomaly score | — |
 | Predictive Maintenance | `apps/predictive-maintenance` | Arduino sensors (or simulator), health index, anomaly detection, RUL, ML Studio | Maintenance Assistant |
 | Drone Inspector | `apps/drone-inspector` | DJI Tello inspection missions (or simulator): live HUD, mission planner, findings, reports | Flight Assistant |
 
@@ -32,7 +31,7 @@ To run it by hand instead: `./start.sh`. Logs of each app: `logs/<app>.log`.
 
 Apps listed in `EDGEAI_PRELOAD` start at boot; the rest start when their card is opened. While an app
 starts, the dashboard shows the YASH logo with a loading line; the faint **‹ Dashboard** button
-(bottom-right) goes back. Inside every app the YASH logo (top-right) returns to that app's home.
+(bottom-left) goes back. Inside every app the YASH logo (top-left) returns to that app's home.
 
 ## Windows
 
@@ -87,16 +86,16 @@ both themes.
 
 All the assistants are **rule-based**: the question is matched to an intent with typo-tolerant
 word matching and answered from the app's live data, with tables, small charts and buttons that
-navigate or act. No AI model, no API key and no internet — they work on the Jetson offline and
+navigate or act. No API key and no internet — they work on the Jetson offline and
 always give the same answer to the same question. One shared chat panel
 (`shared/edgeai-assistant.js`) is used by the apps; `tools/sync-shared.sh` copies it into each app
 (`--check` reports stale copies).
 
 ## Tech labels (for presenting)
 
-Every app shows small "⚙" labels naming the algorithm or library behind each part (Three.js,
-Isolation Forest, EfficientDet-Lite0, Pareto analysis …). Toggle them with the **⚙ Tech labels**
-button; add `?labels=off` to a URL to hide them.
+Every app shows small ⓘ markers on its panels; clicking one names the algorithm or library behind
+that part (Three.js, Isolation Forest, EfficientDet-Lite0, Pareto analysis …). The **Tech labels**
+button in each app's header shows or hides them; add `?labels=off` to a URL to hide them.
 
 ## Tests
 
@@ -107,5 +106,6 @@ button; add `?labels=off` to a URL to hide them.
 | Hazard Zone | `cd apps/hazard-zone && .venv/bin/python -m pytest -q tests` |
 | Drone Inspector | `cd apps/drone-inspector && .venv/bin/python -m pytest -q` |
 
-The dashboard background (`dashboard/bg-room-*.jpg`) is rendered from `tools/render-bg/room.html`
-with `node tools/render-bg/render.js`.
+The dashboard background is `dashboard/background-light.jpg` / `background-dark.jpg` (replace them to
+change it). If one is missing, the rendered room (`dashboard/bg-room-*.jpg`, from
+`tools/render-bg/room.html` with `node tools/render-bg/render.js`) is shown instead.

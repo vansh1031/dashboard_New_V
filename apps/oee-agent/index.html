@@ -947,7 +947,7 @@ function copilotAnswer(qRaw){
     return `I can only help with the shopfloor: OEE, losses, downtime, rejects, the simulator and e-ANDON tickets.`;
   // how does the copilot / app work
   if(has('algorithm','technology','how do you work','how does this work','are you an ai','are you ai','chatgpt','llm','tech stack')){
-    return `**How this works**\n• OEE = Availability × Performance × Quality, computed in the browser from each line's raw shift data (planned time, stops, ideal cycle, counts).\n• Losses ranked by OEE points lost; Pareto charts sort stops and defects biggest first.\n• What-if simulator re-computes OEE as you recover minutes, speed and rejects.\n• This copilot is **rule-based**: it matches your question to an intent (with typo tolerance) and answers from those numbers. No AI model, no internet — it runs on the device.`;
+    return `**How this works**\n• OEE = Availability × Performance × Quality, computed in the browser from each line's raw shift data (planned time, stops, ideal cycle, counts).\n• Losses ranked by OEE points lost; Pareto charts sort stops and defects biggest first.\n• What-if simulator re-computes OEE as you recover minutes, speed and rejects.\n• This copilot is **rule-based**: it matches your question to an intent (with typo tolerance) and answers from those numbers. It works offline, on the device.`;
   }
   // compare lines / best / worst line
   if(has('compare','all lines','every line','each line','which line','best line','worst line','lines') && !has('downtime reason')){
@@ -1311,17 +1311,10 @@ renderAndon();
       {selector:'#andonList',place:'before',text:'e-ANDON workflow: Raised → Acknowledged → In Progress → Resolved → Closed, SLA timers'},
       {selector:'#chips',place:'after',text:'Rule-based intent matching · offline'},
     ]);
-    const b=document.createElement('button');
-    b.type='button';b.className='tech-toggle';b.textContent='⚙ Tech labels';
-    b.title='Show or hide the technology labels used when presenting';
-    const sync=()=>b.setAttribute('aria-pressed',String(EdgeAITech.enabled()));
-    b.onclick=()=>{EdgeAITech.toggle();sync();};sync();
-    document.body.appendChild(b);
+    EdgeAITech.mountToggle(document.getElementById('themeBtn'),'beforebegin');
   }
 </script>
 <style>
-  .tech-toggle{position:fixed;left:18px;bottom:18px;z-index:150;border:1px solid var(--line);background:var(--panel);color:var(--mute);
-    border-radius:16px;padding:6px 12px;font:600 12px Inter,system-ui,sans-serif;box-shadow:var(--shadow);cursor:pointer}
-  .tech-toggle[aria-pressed="true"]{color:var(--y-blue-d);border-color:var(--y-blue)}
+  .head-right .eai-techtoggle{border:1px solid #2a3f55;background:#0d1926;color:#cfe0f0;height:38px;--eai-tt-on:#7cc4ff}
   .copilot .eai-tech-row{padding:0 16px 10px}
 </style>

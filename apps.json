@@ -70,13 +70,6 @@
       "static": "apps/oee-agent"
     },
     {
-      "key": "wheel_assembly",
-      "name": "Wheel Assembly Monitor",
-      "desc": "Wheel quality monitoring",
-      "tech": "Vision quality inspection",
-      "static": "apps/wheel-assembly"
-    },
-    {
       "key": "predictive_maintenance",
       "name": "Predictive Maintenance",
       "desc": "Arduino sensors, health index, anomaly detection and remaining-useful-life forecasts",
