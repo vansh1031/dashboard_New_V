@@ -286,3 +286,7 @@ td { padding: 4px 6px; border-bottom: 1px solid var(--line); font-size: 13px; }
 }
 @media (max-width: 860px) { .brand small, #c-mode { display: none; } .est { grid-template-columns: 1fr 1fr; } }
 @media print { .top, .eai-root { display: none !important; } }
+
+/* Tech labels switch in the header (shared widget) */
+.hdr-techtoggle { height: 34px; border-radius: 8px; border: 1px solid var(--line); background: none; color: var(--muted); font-weight: 600; font-size: 12.5px; }
+.hdr-techtoggle:hover { color: var(--text); }

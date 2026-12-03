@@ -183,4 +183,6 @@
     { selector: '#f-sum', place: 'after', text: 'Inspection AI: OpenCV HSV colour analysis (rust · leak · hot-spot) · optional CLIP / VLM (Ollama)' },
     { selector: '#rep-table', place: 'after', text: 'Reports: JSON per mission + capture store · printable HTML' },
   ]);
+  // Header, right side: just before the theme button.
+  window.EdgeAITech.mountToggle(document.getElementById('themeBtn'), 'beforebegin', { className: 'hdr-techtoggle' });
 })();

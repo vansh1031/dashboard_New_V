@@ -191,4 +191,6 @@
     { selector: '#hiChart', place: 'after', text: 'RUL projection to the failure threshold' },
     { selector: '#predChart', place: 'after', text: 'Live inference with the selected model' },
   ]);
+  // Header, right side: just before the theme button.
+  window.EdgeAITech.mountToggle(document.getElementById('themeBtn'), 'beforebegin', { className: 'hdr-techtoggle' });
 })();

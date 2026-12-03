@@ -187,3 +187,7 @@ select:focus, input:focus { outline: 1px solid var(--accent); }
 
 .eai-tech-row { margin-top: 6px; }
 @media (max-width: 1200px) { .brand { min-width: 0; } .subtitle { display: none; } }
+
+/* Tech labels switch in the header (shared widget) */
+.hdr-techtoggle { height: 34px; border-radius: 8px; border: 1px solid var(--line); background: none; color: var(--muted); font-weight: 600; font-size: 12.5px; }
+.hdr-techtoggle:hover { color: var(--text); }
