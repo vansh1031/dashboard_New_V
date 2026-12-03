@@ -30,22 +30,16 @@ const TopBar = ({ isConnected, useMock }: TopBarProps) => {
   }, []);
 
   return (
-    // Three columns: title | YASH logo (centred) | controls
-    <header className="topbar-enter flex flex-wrap lg:grid lg:grid-cols-[1fr_auto_1fr] items-center justify-between gap-3 px-4 sm:px-6 py-3 border-b border-border bg-card/50 backdrop-blur-sm">
-      <h1 className="text-lg font-bold tracking-tight min-w-0 lg:justify-self-start">
+    // title | controls | YASH logo (top-right, click = home)
+    <header className="topbar-enter flex flex-wrap items-center justify-between gap-3 px-4 sm:px-6 py-3 border-b border-border bg-card/50 backdrop-blur-sm">
+      <h1 className="text-lg font-bold tracking-tight min-w-0">
         <span className="text-primary glow-text">EDGE AI</span>
         <span className="text-muted-foreground font-normal ml-2 hidden md:inline">
           Predictive Maintenance Dashboard
         </span>
       </h1>
 
-      <img
-        src={logo}
-        alt="YASH Technologies"
-        className="h-9 w-auto object-contain order-first lg:order-none mx-auto lg:justify-self-center"
-      />
-
-      <div className="flex flex-wrap items-center gap-3 sm:gap-4 lg:justify-self-end">
+      <div className="flex flex-wrap items-center gap-3 sm:gap-4 ml-auto">
         {/* Normal = live machine, Demo = what-if page (never affects Normal) */}
         <label className="flex items-center gap-1.5 text-xs text-muted-foreground">
           <span className="hidden lg:inline">Mode</span>
@@ -106,6 +100,10 @@ const TopBar = ({ isConnected, useMock }: TopBarProps) => {
         </button>
 
         <FullscreenButton />
+
+        <button type="button" onClick={() => navigate('/')} title="Home" aria-label="Home" className="ml-1 rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+          <img src={logo} alt="YASH Technologies" className="h-9 w-auto object-contain" />
+        </button>
       </div>
     </header>
   );

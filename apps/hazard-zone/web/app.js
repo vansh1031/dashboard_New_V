@@ -822,3 +822,10 @@ updateEditUI();
 startVideo();
 connect();
 requestAnimationFrame(animate);
+
+// YASH logo (top-right) = home: close any open panel, leave edit mode, back to the top
+$("#homeLogo").addEventListener("click", () => {
+  if (document.body.classList.contains("drawer-open")) closeDrawer();
+  try { setEditing(false); } catch (e) {}
+  window.scrollTo({ top: 0, behavior: "smooth" });
+});

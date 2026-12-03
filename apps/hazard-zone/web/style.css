@@ -92,7 +92,9 @@ body.alarm .vignette { animation: vignette 1s ease-in-out infinite; }
 }
 @keyframes slideDown { from { opacity: 0; transform: translateY(-12px); } }
 .brand { display: flex; align-items: center; gap: 14px; min-width: 0; }
-.brand-logo { height: 38px; }
+.brand-logo { height: 38px; display: block; }
+.brand-home { background: none; border: 0; padding: 0 0 0 6px; cursor: pointer; }
+.brand-text { border-left: 0 !important; padding-left: 0 !important; }
 .brand-text { border-left: 1px solid var(--line-2); padding-left: 14px; min-width: 0; }
 .brand-text h1 { font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .brand-text p { margin: 0; color: var(--brand-gold); font-size: 12px; }
