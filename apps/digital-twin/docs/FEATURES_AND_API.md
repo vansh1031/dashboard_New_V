@@ -148,11 +148,11 @@ Endpoints marked 🔒 require a signed-in user (`Authorization: Bearer <token>`)
 - All libraries (Three.js r128 + loaders, Draco decoder, globe.gl, Chart.js), fonts and globe
   textures are served locally from `frontend/public/vendor/` and `frontend/public/assets/` — the
   app needs no internet access. See [ARCHITECTURE.md](ARCHITECTURE.md#offline-first).
-- `cnc-machine.glb` and `milling-machine-corded.glb` were re-exported **without** Draco
-  compression after their compressed streams were found to decode incompletely under the old
-  r128 `DRACOLoader` (silently missing primitives — the cause of the invisible CNC model and the
-  milling machine rendering as a stray sphere). They're a bit larger uncompressed, but load
-  reliably now; the other three models are unaffected and still Draco-compressed.
+- `cnc-machine.glb` and `milling-machine-corded.glb` are stored **without** Draco compression:
+  their compressed streams decode incompletely under the r128 `DRACOLoader` (silently missing
+  primitives). `milling-machine-corded.glb` also had a huge backdrop sphere (`Object_30`) that
+  made the machine render as a "stray sphere"; it was removed. The other models are still
+  Draco-compressed. The corded mill is offered in the asset list as **Milling Machine** (`mill`).
 - `data/showroom.db` is created on first run and is not checked into version control (see
   `.gitignore`) — delete it any time to start with an empty scene.
 - To fold into the SensorSim / PULSE React frontend later: the scene setup in `script.js` can

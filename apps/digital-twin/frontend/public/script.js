@@ -15,6 +15,7 @@ let camTheta, camPhi, camDist;
     {id:'cnc',      name:'CNC Machine',        file:'assets/models/cnc-machine.glb',               color:'#334155'},
     {id:'arm',      name:'Robotic Arm',        file:'assets/models/robotic-arm.glb',                color:'#EA580C'},
     {id:'indmill',  name:'Industrial Milling', file:'assets/models/industrial-milling-machine.glb', color:'#4C1D95'},
+    {id:'mill',     name:'Milling Machine',    file:'assets/models/milling-machine-corded.glb',     color:'#0F766E'},
   ];
   const FACTORY_TEMPLATES = {}; // id -> {wrapper, halfHeight} once loaded
   const counters = {};

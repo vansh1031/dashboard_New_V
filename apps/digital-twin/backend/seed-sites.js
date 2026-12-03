@@ -32,7 +32,7 @@ const LAYOUTS = {
   },
   // Heavy milling bay
   milling: {
-    machines: [['indmill', -4.5, -1, 1, 0.2], ['mill', -1.5, -2.5, 1, 0], ['mill', -1.5, 1.8, 1, 3.14], ['cnc', 2, 0, 1.2, -1.57], ['arm', 4.5, 0, 1, 0]],
+    machines: [['indmill', -4, -1, 1, 0.2], ['mill', -1.2, -2.5, 1, 0], ['mill', -1.2, 1.8, 1, 3.14], ['cnc', 1.8, -0.2, 1.2, -1.57], ['arm', 3.4, 2.2, 1, -0.8]],
     links: [[0, 1, 'Rough Cut'], [0, 2, 'Rough Cut'], [1, 3, 'Finish'], [2, 3, 'Finish'], [3, 4, 'Pick & Place']],
   },
 };
