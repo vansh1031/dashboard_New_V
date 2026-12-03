@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>YASH TwinOps — Header &amp; Footer</title>
+<style>
+  :root{
+    --blue:#005ba1;
+    --gold:#a89044;
+    --red:#e23827;
+    --border:#e5e8eb;
+    --text-main:#1c2733;
+    --text-mute:#7c8894;
+    --bg:#f5f7f9;
+    --green:#1e9e5a;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    font-family:-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+    background:var(--bg);
+    color:var(--text-main);
+  }
+  .frame{max-width:1200px;margin:24px auto;background:#fff;border:1px solid var(--border);border-radius:10px;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,.04);}
+  .placeholder{padding:64px 24px;text-align:center;color:var(--text-mute);font-size:13px;background:
+    repeating-linear-gradient(45deg,#fafbfc,#fafbfc 10px,#f2f4f6 10px,#f2f4f6 20px);
+    border-top:1px solid var(--border);border-bottom:1px solid var(--border);}
+
+  /* ===== HEADER ===== */
+  header{
+    display:flex;align-items:center;justify-content:space-between;
+    padding:10px 20px;height:56px;
+  }
+  .header-left{display:flex;align-items:center;gap:14px;}
+  .logo-wrap{display:flex;align-items:center;gap:10px;}
+  .logo-wrap img{height:30px;width:auto;display:block;}
+  .brandtext{line-height:1.1;}
+  .brandtext .app-name{font-size:14px;font-weight:700;color:var(--text-main);}
+  .brandtext .app-sub{font-size:11px;color:var(--text-mute);}
+  .divider-v{width:1px;height:28px;background:var(--border);}
+
+  .header-right{display:flex;align-items:center;gap:14px;}
+  .live-badge{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--green);font-weight:600;}
+  .live-dot{width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 0 3px rgba(30,158,90,.15);}
+
+  /* plant selector */
+  .plant-select{position:relative;}
+  .plant-btn{
+    display:flex;align-items:center;gap:8px;
+    border:1px solid var(--border);background:#fff;border-radius:8px;
+    padding:6px 10px;font-size:12.5px;color:var(--text-main);cursor:pointer;
+  }
+  .plant-btn:hover{border-color:var(--blue);}
+  .plant-btn svg{width:12px;height:12px;color:var(--text-mute);transition:transform .15s ease;}
+  .plant-select.open .plant-btn svg{transform:rotate(180deg);}
+  .plant-select.open .plant-btn{border-color:var(--blue);}
+
+  .plant-menu{
+    display:none;position:absolute;top:calc(100% + 6px);left:0;
+    width:290px;background:#fff;border:1px solid var(--border);border-radius:10px;
+    box-shadow:0 8px 24px rgba(20,30,40,.12);padding:6px;z-index:50;
+    font-size:12.5px;
+  }
+  .plant-select.open .plant-menu{display:block;}
+  .plant-menu .menu-label{padding:8px 10px 4px;font-size:10.5px;letter-spacing:.04em;color:var(--text-mute);text-transform:uppercase;}
+  .tree{list-style:none;margin:0;padding:0;max-height:280px;overflow:auto;}
+  .tree li{margin:0;}
+  .tree-row{
+    display:flex;align-items:center;gap:6px;padding:6px 8px;border-radius:6px;cursor:pointer;color:var(--text-main);
+  }
+  .tree-row:hover{background:#f2f6fa;}
+  .tree-row.active{background:#eaf3fb;color:var(--blue);font-weight:600;}
+  .tree-row .twisty{width:14px;height:14px;flex:0 0 14px;color:var(--text-mute);}
+  .tree-row .node-dot{width:6px;height:6px;border-radius:50%;background:var(--green);flex:0 0 6px;}
+  .tree-row .node-dot.off{background:#c7ccd1;}
+  .tree-row .node-name{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .tree-row .node-count{font-size:11px;color:var(--text-mute);}
+  .tree ul{list-style:none;margin:0;padding-left:20px;}
+  .tree > li > ul{border-left:1px dashed var(--border);margin-left:16px;padding-left:12px;}
+
+  .icon-btn{
+    position:relative;width:32px;height:32px;border-radius:8px;border:1px solid transparent;
+    display:flex;align-items:center;justify-content:center;color:var(--text-mute);cursor:pointer;
+  }
+  .icon-btn:hover{background:#f2f4f6;color:var(--text-main);}
+  .icon-btn .badge{
+    position:absolute;top:-2px;right:-2px;background:var(--red);color:#fff;
+    font-size:9px;font-weight:700;line-height:1;padding:2px 4px;border-radius:8px;
+  }
+  .user-chip{display:flex;align-items:center;gap:8px;padding:4px 10px 4px 4px;border:1px solid var(--border);border-radius:20px;cursor:pointer;}
+  .user-avatar{width:26px;height:26px;border-radius:50%;background:var(--blue);color:#fff;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;}
+  .user-name{font-size:12.5px;font-weight:600;color:var(--text-main);}
+
+  /* ===== FOOTER ===== */
+  footer{
+    display:flex;align-items:center;justify-content:space-between;
+    padding:10px 20px;font-size:11.5px;color:var(--text-mute);
+  }
+  footer .foot-left, footer .foot-right{display:flex;align-items:center;gap:16px;}
+  .status-item{display:flex;align-items:center;gap:6px;}
+  .status-dot{width:6px;height:6px;border-radius:50%;}
+  .status-dot.ok{background:var(--green);}
+  .status-dot.warn{background:var(--red);}
+  .foot-divider{width:1px;height:12px;background:var(--border);}
+</style>
+</head>
+<body>
+
+<div class="frame">
+  <!-- ============ HEADER ============ -->
+  <header>
+    <div class="header-left">
+      <div class="logo-wrap">
+        <img src="yash-logo.svg" alt="YASH Technologies logo">
+        <div class="brandtext">
+          <div class="app-name">YASH TwinOps</div>
+          <div class="app-sub">Digital Twin Platform</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="header-right">
+      <div class="live-badge"><span class="live-dot"></span>Live</div>
+
+      <div class="divider-v"></div>
+
+      <!-- Hierarchical plant selector -->
+      <div class="plant-select" id="plantSelect">
+        <button class="plant-btn" id="plantBtn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 21h20M4 21V8l8-5 8 5v13M9 21v-6h6v6"/></svg>
+          Indore Plant
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M6 9l6 6 6-6"/></svg>
+        </button>
+        <div class="plant-menu">
+          <div class="menu-label">Digital twin hierarchy</div>
+          <ul class="tree">
+            <li>
+              <div class="tree-row active">
+                <svg class="twisty" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M6 9l6 6 6-6"/></svg>
+                <span class="node-dot"></span>
+                <span class="node-name">Indore Plant</span>
+                <span class="node-count">148</span>
+              </div>
+              <ul>
+                <li>
+                  <div class="tree-row">
+                    <svg class="twisty" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M6 9l6 6 6-6"/></svg>
+                    <span class="node-dot"></span>
+                    <span class="node-name">Machining Bay A</span>
+                    <span class="node-count">42</span>
+                  </div>
+                  <ul>
+                    <li><div class="tree-row"><span class="twisty"></span><span class="node-dot"></span><span class="node-name">CNC Machine-01</span></div></li>
+                    <li><div class="tree-row"><span class="twisty"></span><span class="node-dot"></span><span class="node-name">CNC Machine-02</span></div></li>
+                    <li><div class="tree-row"><span class="twisty"></span><span class="node-dot off"></span><span class="node-name">CNC Machine-03</span></div></li>
+                  </ul>
+                </li>
+                <li>
+                  <div class="tree-row">
+                    <svg class="twisty" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M6 9l6 6 6-6"/></svg>
+                    <span class="node-dot"></span>
+                    <span class="node-name">Assembly Line 1</span>
+                    <span class="node-count">36</span>
+                  </div>
+                </li>
+                <li>
+                  <div class="tree-row">
+                    <svg class="twisty" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M6 9l6 6 6-6"/></svg>
+                    <span class="node-dot"></span>
+                    <span class="node-name">Utilities &amp; Energy</span>
+                    <span class="node-count">18</span>
+                  </div>
+                </li>
+              </ul>
+            </li>
+            <li>
+              <div class="tree-row">
+                <svg class="twisty" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M9 6l6 6-6 6"/></svg>
+                <span class="node-dot"></span>
+                <span class="node-name">Pune Plant</span>
+                <span class="node-count">96</span>
+              </div>
+            </li>
+            <li>
+              <div class="tree-row">
+                <svg class="twisty" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M9 6l6 6-6 6"/></svg>
+                <span class="node-dot off"></span>
+                <span class="node-name">Chennai Plant</span>
+                <span class="node-count">64</span>
+              </div>
+            </li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="icon-btn" title="Notifications">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8a6 6 0 10-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/></svg>
+        <span class="badge">3</span>
+      </div>
+
+      <div class="user-chip">
+        <div class="user-avatar">AD</div>
+        <span class="user-name">Admin</span>
+      </div>
+    </div>
+  </header>
+</div>
+
+<div class="frame">
+  <div class="placeholder">3D factory viewport &nbsp;·&nbsp; KPI cards &nbsp;·&nbsp; charts go here<br>(next step)</div>
+
+  <!-- ============ FOOTER ============ -->
+  <footer>
+    <div class="foot-left">
+      <span>Last sync: 13 Aug 2026, 4:02 PM</span>
+    </div>
+    <div class="foot-right">
+      <div class="status-item"><span class="status-dot ok"></span>MQTT Connected</div>
+      <div class="foot-divider"></div>
+      <div class="status-item"><span class="status-dot ok"></span>OPC‑UA Healthy</div>
+      <div class="foot-divider"></div>
+      <div class="status-item"><span class="status-dot warn"></span>2 Critical Alerts</div>
+      <div class="foot-divider"></div>
+      <span>© 2026 YASH Technologies</span>
+      <span>v1.0.0</span>
+    </div>
+  </footer>
+</div>
+
+<script>
+  const sel = document.getElementById('plantSelect');
+  const btn = document.getElementById('plantBtn');
+  btn.addEventListener('click', (e)=>{
+    e.stopPropagation();
+    sel.classList.toggle('open');
+  });
+  document.addEventListener('click', ()=> sel.classList.remove('open'));
+
+  // expandable tree nodes
+  document.querySelectorAll('.tree-row').forEach(row=>{
+    const twisty = row.querySelector('.twisty svg, .twisty');
+    row.addEventListener('click', (e)=>{
+      e.stopPropagation();
+      const li = row.parentElement;
+      const childUl = li.querySelector(':scope > ul');
+      if(childUl){
+        const isOpen = childUl.style.display !== 'none';
+        childUl.style.display = isOpen ? 'none' : 'block';
+        row.querySelector('.twisty svg')?.style.setProperty('transform', isOpen ? 'rotate(-90deg)' : 'rotate(0deg)');
+      }
+      document.querySelectorAll('.tree-row').forEach(r=>r.classList.remove('active'));
+      row.classList.add('active');
+      document.getElementById('plantBtn').childNodes[2].textContent = ' ' + row.querySelector('.node-name').textContent + ' ';
+    });
+  });
+</script>
+
+</body>
+</html>

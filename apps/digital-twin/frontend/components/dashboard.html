@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>YASH TwinOps — Dashboard</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.4/chart.umd.min.js"></script>
+<style>
+  :root{
+    --blue:#005ba1;
+    --blue-light:#eaf3fb;
+    --gold:#a89044;
+    --red:#e23827;
+    --green:#1e9e5a;
+    --amber:#f0a020;
+    --border:#e7eaed;
+    --text-main:#1c2733;
+    --text-mute:#8792a0;
+    --bg:#f4f6f8;
+    --sidebar-bg:#ffffff;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;font-family:-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:var(--text-main);font-size:13px;}
+  a{text-decoration:none;color:inherit;}
+
+  .app{display:flex;height:100vh;overflow:hidden;}
+
+  /* ===== SIDEBAR ===== */
+  .sidebar{
+    width:220px;flex:0 0 220px;background:var(--sidebar-bg);border-right:1px solid var(--border);
+    display:flex;flex-direction:column;padding:14px 10px;
+  }
+  .sb-top{display:flex;align-items:center;gap:10px;padding:4px 8px 18px;}
+  .sb-top .burger{width:18px;height:14px;display:flex;flex-direction:column;justify-content:space-between;cursor:pointer;}
+  .sb-top .burger span{display:block;height:2px;background:var(--text-mute);border-radius:2px;}
+
+  .nav-group{margin-bottom:16px;}
+  .nav-label{font-size:10px;letter-spacing:.06em;color:var(--text-mute);text-transform:uppercase;padding:6px 10px;}
+  .nav-item{
+    display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:8px;color:var(--text-mute);
+    font-size:12.5px;font-weight:500;cursor:pointer;margin-bottom:2px;
+  }
+  .nav-item svg{width:16px;height:16px;flex:0 0 16px;}
+  .nav-item:hover{background:#f2f4f6;color:var(--text-main);}
+  .nav-item.active{background:var(--blue-light);color:var(--blue);}
+
+  /* ===== MAIN ===== */
+  .main{flex:1;display:flex;flex-direction:column;min-width:0;}
+
+  /* header */
+  header{
+    display:flex;align-items:center;justify-content:space-between;
+    padding:0 20px;height:54px;flex:0 0 54px;border-bottom:1px solid var(--border);background:#fff;
+  }
+  .header-left{display:flex;align-items:center;gap:12px;}
+  .logo-wrap{display:flex;align-items:center;gap:9px;}
+  .logo-wrap img{height:26px;width:auto;display:block;}
+  .brandtext{line-height:1.1;}
+  .brandtext .app-name{font-size:13.5px;font-weight:700;}
+  .brandtext .app-sub{font-size:10.5px;color:var(--text-mute);}
+
+  .header-right{display:flex;align-items:center;gap:12px;}
+  .live-badge{display:flex;align-items:center;gap:5px;font-size:11.5px;color:var(--green);font-weight:600;}
+  .live-dot{width:6px;height:6px;border-radius:50%;background:var(--green);box-shadow:0 0 0 3px rgba(30,158,90,.15);}
+
+  .plant-select{position:relative;}
+  .plant-btn{display:flex;align-items:center;gap:7px;border:1px solid var(--border);background:#fff;border-radius:7px;padding:5px 9px;font-size:12px;cursor:pointer;}
+  .plant-btn svg{width:11px;height:11px;color:var(--text-mute);}
+  .plant-menu{display:none;position:absolute;top:calc(100% + 6px);right:0;width:270px;background:#fff;border:1px solid var(--border);border-radius:10px;box-shadow:0 8px 24px rgba(20,30,40,.12);padding:6px;z-index:50;font-size:12px;}
+  .plant-select.open .plant-menu{display:block;}
+  .menu-label{padding:8px 10px 4px;font-size:10px;letter-spacing:.04em;color:var(--text-mute);text-transform:uppercase;}
+  .tree{list-style:none;margin:0;padding:0;max-height:260px;overflow:auto;}
+  .tree ul{list-style:none;margin:0;padding-left:14px;border-left:1px dashed var(--border);margin-left:14px;}
+  .tree-row{display:flex;align-items:center;gap:6px;padding:6px 8px;border-radius:6px;cursor:pointer;}
+  .tree-row:hover{background:#f2f6fa;}
+  .tree-row.active{background:var(--blue-light);color:var(--blue);font-weight:600;}
+  .node-dot{width:6px;height:6px;border-radius:50%;background:var(--green);flex:0 0 6px;}
+  .node-dot.off{background:#c7ccd1;}
+  .node-name{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .node-count{font-size:10.5px;color:var(--text-mute);}
+
+  .icon-btn{position:relative;width:30px;height:30px;border-radius:8px;display:flex;align-items:center;justify-content:center;color:var(--text-mute);cursor:pointer;}
+  .icon-btn:hover{background:#f2f4f6;color:var(--text-main);}
+  .icon-btn .badge{position:absolute;top:-2px;right:-2px;background:var(--red);color:#fff;font-size:8.5px;font-weight:700;padding:1px 4px;border-radius:8px;}
+  .user-chip{display:flex;align-items:center;gap:7px;padding:3px 9px 3px 3px;border:1px solid var(--border);border-radius:20px;cursor:pointer;}
+  .user-avatar{width:24px;height:24px;border-radius:50%;background:var(--blue);color:#fff;font-size:10.5px;font-weight:700;display:flex;align-items:center;justify-content:center;}
+  .user-name{font-size:12px;font-weight:600;}
+
+  /* content scroll area */
+  .content{flex:1;overflow-y:auto;padding:14px 18px;}
+
+  /* KPI row */
+  .kpi-row{display:grid;grid-template-columns:repeat(4,1fr) 240px;gap:12px;margin-bottom:12px;}
+  .card{background:#fff;border:1px solid var(--border);border-radius:10px;padding:12px 14px;}
+  .kpi-card{display:flex;flex-direction:column;gap:6px;}
+  .kpi-top{display:flex;align-items:flex-start;justify-content:space-between;}
+  .kpi-label{font-size:11.5px;color:var(--text-mute);}
+  .kpi-value{font-size:20px;font-weight:700;}
+  .kpi-delta{font-size:11px;font-weight:600;}
+  .kpi-delta.up{color:var(--green);}
+  .kpi-delta.down{color:var(--red);}
+  .kpi-sub{font-size:10.5px;color:var(--text-mute);}
+  .kpi-mini-chart{width:70px;height:30px;}
+  .alert-breakdown{display:flex;gap:10px;font-size:11px;margin-top:2px;}
+  .alert-breakdown .crit{color:var(--red);}
+  .alert-breakdown .warn{color:var(--amber);}
+
+  /* asset ring card (5th kpi slot) */
+  .asset-card{display:flex;align-items:center;gap:12px;}
+  .asset-card .info .name{font-weight:700;font-size:13px;}
+  .status-pill{display:inline-flex;align-items:center;gap:5px;font-size:10.5px;font-weight:600;color:var(--green);background:#e8f7ee;padding:2px 8px;border-radius:10px;}
+  .status-pill .dot{width:6px;height:6px;border-radius:50%;background:var(--green);}
+  .ring-wrap{position:relative;width:56px;height:56px;flex:0 0 56px;}
+  .ring-label{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;}
+
+  /* main split: viewport + right panel */
+  .split{display:grid;grid-template-columns:1fr 260px;gap:12px;margin-bottom:12px;}
+
+  .viewport-card{padding:0;overflow:hidden;}
+  .viewport-head{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;border-bottom:1px solid var(--border);}
+  .viewport-head .title{font-weight:700;font-size:12.5px;}
+  .view-toggle{display:flex;border:1px solid var(--border);border-radius:7px;overflow:hidden;}
+  .view-toggle button{border:none;background:#fff;padding:4px 12px;font-size:11.5px;font-weight:600;cursor:pointer;color:var(--text-mute);}
+  .view-toggle button.active{background:var(--blue);color:#fff;}
+  .viewport{position:relative;height:280px;background:
+      repeating-linear-gradient(0deg,#eef1f4 0 1px,transparent 1px 26px),
+      repeating-linear-gradient(90deg,#eef1f4 0 1px,transparent 1px 26px),#f8f9fa;}
+  .vp-toolbar{position:absolute;top:12px;left:12px;background:#fff;border:1px solid var(--border);border-radius:8px;display:flex;flex-direction:column;padding:4px;gap:2px;}
+  .vp-toolbar .icon-btn{width:26px;height:26px;}
+  .vp-tag{position:absolute;background:#fff;border:1px solid var(--border);border-radius:7px;padding:4px 9px;font-size:10.5px;font-weight:600;box-shadow:0 2px 6px rgba(0,0,0,.06);}
+  .vp-tag.ok{color:var(--green);}
+  .vp-tag .dot{width:6px;height:6px;border-radius:50%;background:currentColor;display:inline-block;margin-right:4px;}
+  .vp-tag.alert{color:var(--red);border-color:#f7c9c4;}
+  .machine{position:absolute;border-radius:8px;background:#dfe3e8;}
+
+  .right-panel{display:flex;flex-direction:column;gap:0;}
+  .panel-head{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;border-bottom:1px solid var(--border);}
+  .panel-head .name{font-weight:700;font-size:12.5px;}
+  .tabs{display:flex;gap:14px;padding:8px 14px;border-bottom:1px solid var(--border);font-size:11.5px;color:var(--text-mute);}
+  .tabs .tab.active{color:var(--blue);font-weight:700;border-bottom:2px solid var(--blue);padding-bottom:7px;margin-bottom:-9px;}
+  .panel-body{padding:12px 14px;display:flex;flex-direction:column;gap:12px;}
+  .field-group-title{font-size:10.5px;font-weight:700;color:var(--text-mute);text-transform:uppercase;letter-spacing:.03em;}
+  .field-row{display:flex;align-items:center;gap:8px;}
+  .field{flex:1;display:flex;align-items:center;justify-content:space-between;font-size:11.5px;}
+  .field input, .field select{width:66px;border:1px solid var(--border);border-radius:6px;padding:4px 6px;font-size:11.5px;}
+  .btn-primary{background:var(--blue);color:#fff;border:none;border-radius:7px;padding:8px;font-size:12px;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;}
+  .btn-secondary{background:#fff;border:1px solid var(--border);border-radius:7px;padding:8px;font-size:12px;font-weight:600;cursor:pointer;}
+
+  /* charts row */
+  .chart-row{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:12px;}
+  .chart-card{padding:12px 14px;}
+  .chart-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;}
+  .chart-title{font-size:12px;font-weight:700;}
+  .legend-dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:4px;}
+  .chart-legend{display:flex;gap:10px;font-size:10.5px;color:var(--text-mute);}
+  .chart-select{font-size:10.5px;border:1px solid var(--border);border-radius:6px;padding:2px 6px;color:var(--text-mute);}
+  .chart-card canvas{max-height:160px;}
+
+  /* bottom row */
+  .bottom-row{display:grid;grid-template-columns:1fr 1fr 1.4fr 1fr;gap:12px;}
+  .donut-card{display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;}
+  .donut-card .chart-title{align-self:flex-start;}
+  .donut-wrap{position:relative;width:96px;height:96px;}
+  .donut-label{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;}
+  .donut-label .num{font-size:18px;font-weight:700;}
+  .donut-label .cap{font-size:9.5px;color:var(--text-mute);}
+  .legend-list{width:100%;display:flex;flex-direction:column;gap:5px;font-size:10.5px;}
+  .legend-list li{display:flex;align-items:center;justify-content:space-between;list-style:none;}
+  .legend-list .lbl{display:flex;align-items:center;gap:6px;color:var(--text-mute);}
+
+  .bar-list{display:flex;flex-direction:column;gap:9px;}
+  .bar-item .top{display:flex;justify-content:space-between;font-size:11px;margin-bottom:4px;}
+  .bar-track{height:6px;background:#eef1f4;border-radius:3px;overflow:hidden;}
+  .bar-fill{height:100%;background:var(--blue);border-radius:3px;}
+
+  /* footer */
+  footer{
+    display:flex;align-items:center;justify-content:space-between;
+    padding:8px 20px;font-size:10.5px;color:var(--text-mute);border-top:1px solid var(--border);background:#fff;flex:0 0 auto;
+  }
+  footer .foot-left, footer .foot-right{display:flex;align-items:center;gap:14px;}
+  .status-item{display:flex;align-items:center;gap:6px;}
+  .status-dot{width:6px;height:6px;border-radius:50%;}
+  .status-dot.ok{background:var(--green);}
+  .status-dot.warn{background:var(--red);}
+  .foot-divider{width:1px;height:11px;background:var(--border);}
+</style>
+</head>
+<body>
+
+<div class="app">
+
+  <!-- ===== SIDEBAR ===== -->
+  <aside class="sidebar">
+    <div class="sb-top">
+      <div class="burger"><span></span><span></span><span></span></div>
+    </div>
+    <nav>
+      <div class="nav-group">
+        <div class="nav-item active"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/></svg>Overview</div>
+        <div class="nav-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>Assets</div>
+        <div class="nav-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v4M12 18v4M4.9 4.9l2.8 2.8M16.3 16.3l2.8 2.8M2 12h4M18 12h4M4.9 19.1l2.8-2.8M16.3 7.7l2.8-2.8"/><circle cx="12" cy="12" r="3"/></svg>Sensors</div>
+        <div class="nav-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><path d="M12 9v4M12 17h.01"/></svg>Alerts</div>
+        <div class="nav-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18M7 15l4-4 4 4 5-6"/></svg>Analytics</div>
+        <div class="nav-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><path d="M14 2v6h6M16 13H8M16 17H8M10 9H8"/></svg>Reports</div>
+      </div>
+      <div class="nav-group">
+        <div class="nav-label">Manage</div>
+        <div class="nav-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 00-4-4H6a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"/></svg>Users</div>
+        <div class="nav-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="6"/><path d="M15.5 13.5L20 22l-4-1.5L14 24l-2.5-9"/></svg>Roles</div>
+        <div class="nav-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14a9 3 0 0018 0V5"/><path d="M3 12a9 3 0 0018 0"/></svg>Data Sources</div>
+        <div class="nav-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 11-2.83 2.83l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 11-2.83-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06A2 2 0 117.04 4.3l.06.06A1.65 1.65 0 008.92 4.7c.14 0 .29-.02.43-.06A1.65 1.65 0 0010 3.09V3a2 2 0 014 0v.09c.63.14 1.16.51 1.51 1a1.65 1.65 0 001.82.33l.06-.06a2 2 0 112.83 2.83l-.06.06A1.65 1.65 0 0019.32 9c0 .14.02.29.06.43.28.63.85 1.08 1.53 1.16H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>Settings</div>
+      </div>
+    </nav>
+  </aside>
+
+  <!-- ===== MAIN ===== -->
+  <div class="main">
+
+    <!-- HEADER -->
+    <header>
+      <div class="header-left">
+        <div class="logo-wrap">
+          <img src="yash-logo.svg" alt="YASH Technologies">
+          <div class="brandtext">
+            <div class="app-name">YASH TwinOps</div>
+            <div class="app-sub">Digital Twin Platform</div>
+          </div>
+        </div>
+      </div>
+      <div class="header-right">
+        <div class="live-badge"><span class="live-dot"></span>Live</div>
+
+        <div class="plant-select" id="plantSelect">
+          <button class="plant-btn" id="plantBtn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 21h20M4 21V8l8-5 8 5v13M9 21v-6h6v6"/></svg>
+            <span id="plantBtnLabel">Indore Plant</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M6 9l6 6 6-6"/></svg>
+          </button>
+          <div class="plant-menu">
+            <div class="menu-label">Digital twin hierarchy</div>
+            <ul class="tree">
+              <li>
+                <div class="tree-row active"><span class="node-dot"></span><span class="node-name">Indore Plant</span><span class="node-count">148</span></div>
+                <ul>
+                  <li><div class="tree-row"><span class="node-dot"></span><span class="node-name">Machining Bay A</span><span class="node-count">42</span></div></li>
+                  <li><div class="tree-row"><span class="node-dot"></span><span class="node-name">Assembly Line 1</span><span class="node-count">36</span></div></li>
+                  <li><div class="tree-row"><span class="node-dot"></span><span class="node-name">Utilities &amp; Energy</span><span class="node-count">18</span></div></li>
+                </ul>
+              </li>
+              <li><div class="tree-row"><span class="node-dot"></span><span class="node-name">Pune Plant</span><span class="node-count">96</span></div></li>
+              <li><div class="tree-row"><span class="node-dot off"></span><span class="node-name">Chennai Plant</span><span class="node-count">64</span></div></li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="icon-btn" title="Notifications">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8a6 6 0 10-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/></svg>
+          <span class="badge">3</span>
+        </div>
+        <div class="user-chip">
+          <div class="user-avatar">AD</div>
+          <span class="user-name">Admin</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- CONTENT -->
+    <div class="content">
+
+      <!-- KPI ROW -->
+      <div class="kpi-row">
+        <div class="card kpi-card">
+          <div class="kpi-label">OEE</div>
+          <div class="kpi-top"><div class="kpi-value">92.4%</div><canvas class="kpi-mini-chart" id="kpiOee"></canvas></div>
+          <div class="kpi-delta up">▲ 1.8% vs yesterday</div>
+        </div>
+        <div class="card kpi-card">
+          <div class="kpi-label">Energy</div>
+          <div class="kpi-top"><div class="kpi-value">1.24 <span style="font-size:11px;color:var(--text-mute)">MW</span></div><canvas class="kpi-mini-chart" id="kpiEnergy"></canvas></div>
+          <div class="kpi-delta down">▲ 4.2% vs yesterday</div>
+        </div>
+        <div class="card kpi-card">
+          <div class="kpi-label">Alerts</div>
+          <div class="kpi-top"><div class="kpi-value">7</div><canvas class="kpi-mini-chart" id="kpiAlerts"></canvas></div>
+          <div class="alert-breakdown"><span class="crit">2 Critical</span><span class="warn">5 Warning</span></div>
+        </div>
+        <div class="card kpi-card">
+          <div class="kpi-label">Assets</div>
+          <div class="kpi-top"><div class="kpi-value">148</div>
+            <div class="ring-wrap"><canvas id="kpiAssetsRing" width="56" height="56"></canvas><div class="ring-label">92%</div></div>
+          </div>
+          <div class="kpi-sub">12 Offline</div>
+        </div>
+        <div class="card asset-card">
+          <div class="ring-wrap"><canvas id="cncRing" width="56" height="56"></canvas><div class="ring-label">82%</div></div>
+          <div class="info">
+            <div class="name">CNC-01</div>
+            <span class="status-pill"><span class="dot"></span>Online</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- VIEWPORT + RIGHT PANEL -->
+      <div class="split">
+        <div class="card viewport-card">
+          <div class="viewport-head">
+            <div class="title">3D Factory</div>
+            <div class="view-toggle"><button class="active">3D</button><button>2D</button></div>
+          </div>
+          <div class="viewport">
+            <div class="vp-toolbar">
+              <div class="icon-btn"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2L3 14h7l-1 8 10-12h-7z"/></svg></div>
+              <div class="icon-btn"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 11-3.6-7.2M21 4v5h-5"/></svg></div>
+              <div class="icon-btn"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35M11 8v6M8 11h6"/></svg></div>
+              <div class="icon-btn"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35M8 11h6"/></svg></div>
+              <div class="icon-btn"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 3H5a2 2 0 00-2 2v3M16 3h3a2 2 0 012 2v3M21 16v3a2 2 0 01-2 2h-3M3 16v3a2 2 0 002 2h3"/></svg></div>
+            </div>
+            <div class="machine" style="width:110px;height:70px;top:110px;left:130px;"></div>
+            <div class="machine" style="width:90px;height:60px;top:150px;left:300px;"></div>
+            <div class="machine" style="width:100px;height:65px;top:100px;left:480px;"></div>
+            <div class="vp-tag ok" style="top:78px;left:150px;"><span class="dot"></span>CNC-01 OEE 82%</div>
+            <div class="vp-tag" style="top:200px;left:260px;"><span class="dot"></span>VIB-12 2.1 mm/s</div>
+            <div class="vp-tag alert" style="top:96px;left:470px;"><span class="dot"></span>TEMP-07 91°C</div>
+          </div>
+        </div>
+
+        <div class="card right-panel">
+          <div class="panel-head"><span class="name">CNC-01</span><span class="status-pill"><span class="dot"></span>Online</span></div>
+          <div class="tabs">
+            <span class="tab">Info</span><span class="tab">Sensors</span><span class="tab active">Thresholds</span><span class="tab">Events</span>
+          </div>
+          <div class="panel-body">
+            <div class="field-group-title">Temperature (°C)</div>
+            <div class="field-row"><div class="field">Warning <input value="80"></div></div>
+            <div class="field-row"><div class="field">Critical <input value="90"></div></div>
+            <div class="field-group-title">Vibration (mm/s)</div>
+            <div class="field-row"><div class="field">Warning <input value="3"></div></div>
+            <div class="field-row"><div class="field">Critical <input value="5"></div></div>
+            <div class="field-group-title">Data Source</div>
+            <div class="field-row"><div class="field">Protocol <select><option>OPC-UA</option></select></div></div>
+            <div class="field-row"><div class="field">Update Interval <select><option>1 Sec</option></select></div></div>
+            <button class="btn-primary">Save Changes</button>
+            <button class="btn-secondary">View History</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- CHARTS ROW -->
+      <div class="chart-row">
+        <div class="card chart-card">
+          <div class="chart-head"><span class="chart-title">Temperature (°C)</span><span class="chart-select">12 Hours</span></div>
+          <canvas id="chartTemp"></canvas>
+        </div>
+        <div class="card chart-card">
+          <div class="chart-head"><span class="chart-title">Vibration (mm/s)</span><span class="chart-select">12 Hours</span></div>
+          <canvas id="chartVib"></canvas>
+        </div>
+        <div class="card chart-card">
+          <div class="chart-head"><span class="chart-title">Energy Consumption (kW)</span><span class="chart-select">Today</span></div>
+          <canvas id="chartEnergy"></canvas>
+        </div>
+      </div>
+
+      <!-- BOTTOM ROW -->
+      <div class="bottom-row">
+        <div class="card donut-card">
+          <span class="chart-title">Asset Status</span>
+          <div class="donut-wrap"><canvas id="donutAssets"></canvas><div class="donut-label"><span class="num">148</span><span class="cap">Total</span></div></div>
+          <ul class="legend-list">
+            <li><span class="lbl"><span class="legend-dot" style="background:var(--green)"></span>Online</span><span>126 (85%)</span></li>
+            <li><span class="lbl"><span class="legend-dot" style="background:var(--red)"></span>Offline</span><span>12 (8%)</span></li>
+            <li><span class="lbl"><span class="legend-dot" style="background:var(--amber)"></span>Maintenance</span><span>10 (7%)</span></li>
+          </ul>
+        </div>
+
+        <div class="card donut-card">
+          <span class="chart-title">Alerts Summary</span>
+          <div class="donut-wrap"><canvas id="donutAlerts"></canvas><div class="donut-label"><span class="num">7</span><span class="cap">Total</span></div></div>
+          <ul class="legend-list">
+            <li><span class="lbl"><span class="legend-dot" style="background:var(--red)"></span>Critical</span><span>2</span></li>
+            <li><span class="lbl"><span class="legend-dot" style="background:var(--amber)"></span>Warning</span><span>5</span></li>
+            <li><span class="lbl"><span class="legend-dot" style="background:var(--blue)"></span>Info</span><span>0</span></li>
+          </ul>
+        </div>
+
+        <div class="card">
+          <span class="chart-title">Top 5 Assets by Energy</span>
+          <div class="bar-list" style="margin-top:10px;">
+            <div class="bar-item"><div class="top"><span>CNC-01</span><span>324 kW</span></div><div class="bar-track"><div class="bar-fill" style="width:100%"></div></div></div>
+            <div class="bar-item"><div class="top"><span>CNC-02</span><span>298 kW</span></div><div class="bar-track"><div class="bar-fill" style="width:92%"></div></div></div>
+            <div class="bar-item"><div class="top"><span>CNC-03</span><span>276 kW</span></div><div class="bar-track"><div class="bar-fill" style="width:85%"></div></div></div>
+            <div class="bar-item"><div class="top"><span>Conveyor-01</span><span>198 kW</span></div><div class="bar-track"><div class="bar-fill" style="width:61%"></div></div></div>
+            <div class="bar-item"><div class="top"><span>Compressor-01</span><span>154 kW</span></div><div class="bar-track"><div class="bar-fill" style="width:47%"></div></div></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="chart-head"><span class="chart-title">OEE Trend</span><span class="chart-select">7 Days</span></div>
+          <canvas id="chartOee"></canvas>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- FOOTER -->
+    <footer>
+      <div class="foot-left"><span>Last sync: 13 Aug 2026, 4:02 PM</span></div>
+      <div class="foot-right">
+        <div class="status-item"><span class="status-dot ok"></span>MQTT Connected</div>
+        <div class="foot-divider"></div>
+        <div class="status-item"><span class="status-dot ok"></span>OPC-UA Healthy</div>
+        <div class="foot-divider"></div>
+        <div class="status-item"><span class="status-dot warn"></span>2 Critical Alerts</div>
+        <div class="foot-divider"></div>
+        <span>© 2026 YASH Technologies</span>
+        <span>v1.0.0</span>
+      </div>
+    </footer>
+
+  </div>
+</div>
+
+<script>
+  // dropdown
+  const sel = document.getElementById('plantSelect');
+  document.getElementById('plantBtn').addEventListener('click', e=>{e.stopPropagation();sel.classList.toggle('open');});
+  document.addEventListener('click', ()=> sel.classList.remove('open'));
+  document.querySelectorAll('.tree-row').forEach(row=>{
+    row.addEventListener('click', e=>{
+      e.stopPropagation();
+      document.querySelectorAll('.tree-row').forEach(r=>r.classList.remove('active'));
+      row.classList.add('active');
+      document.getElementById('plantBtnLabel').textContent = row.querySelector('.node-name').textContent;
+      sel.classList.remove('open');
+    });
+  });
+  document.querySelectorAll('.view-toggle button').forEach(b=>{
+    b.addEventListener('click', ()=>{
+      document.querySelectorAll('.view-toggle button').forEach(x=>x.classList.remove('active'));
+      b.classList.add('active');
+    });
+  });
+
+  Chart.defaults.font.family = "-apple-system,'Segoe UI',Roboto,Arial,sans-serif";
+  Chart.defaults.font.size = 10;
+  const noAxis = {x:{display:false},y:{display:false}};
+
+  new Chart('kpiOee', {type:'line',data:{labels:[1,2,3,4,5,6],datasets:[{data:[88,89,90,91,90,92],borderColor:'#005ba1',borderWidth:2,pointRadius:0,tension:.4}]},options:{scales:noAxis,plugins:{legend:{display:false}},responsive:false}});
+  new Chart('kpiEnergy', {type:'line',data:{labels:[1,2,3,4,5,6],datasets:[{data:[1.0,1.05,1.1,1.15,1.2,1.24],borderColor:'#f0a020',borderWidth:2,pointRadius:0,tension:.4}]},options:{scales:noAxis,plugins:{legend:{display:false}},responsive:false}});
+  new Chart('kpiAlerts', {type:'bar',data:{labels:[1,2,3,4,5,6,7],datasets:[{data:[3,4,2,5,3,6,7],backgroundColor:'#e23827'}]},options:{scales:noAxis,plugins:{legend:{display:false}},responsive:false}});
+
+  function ring(id, pct, color){
+    new Chart(id, {type:'doughnut',data:{datasets:[{data:[pct,100-pct],backgroundColor:[color,'#eef1f4'],borderWidth:0}]},options:{cutout:'72%',plugins:{legend:{display:false},tooltip:{enabled:false}},responsive:false}});
+  }
+  ring('kpiAssetsRing', 92, '#005ba1');
+  ring('cncRing', 82, '#1e9e5a');
+
+  function lineChart(id, labels, series){
+    new Chart(id, {
+      type:'line',
+      data:{labels, datasets: series.map(s=>({label:s.label,data:s.data,borderColor:s.color,backgroundColor:s.color,borderWidth:2,pointRadius:0,tension:.35}))},
+      options:{plugins:{legend:{display:true,position:'top',align:'end',labels:{boxWidth:7,boxHeight:7,usePointStyle:true}}},
+        scales:{x:{grid:{display:false}},y:{grid:{color:'#f2f4f6'}}}}
+    });
+  }
+  const hrs = ['00:00','04:00','08:00','12:00','16:00','20:00'];
+  lineChart('chartTemp', hrs, [
+    {label:'CNC-01',data:[75,78,80,79,78,78],color:'#005ba1'},
+    {label:'CNC-02',data:[70,71,72,72,71,72],color:'#f0a020'},
+    {label:'CNC-03',data:[64,65,66,65,66,66],color:'#1e9e5a'}
+  ]);
+  lineChart('chartVib', hrs, [
+    {label:'CNC-01',data:[2,2.4,2.8,2.5,2.9,3.0],color:'#005ba1'},
+    {label:'CNC-02',data:[1.8,2.0,2.2,2.1,2.3,2.2],color:'#f0a020'},
+    {label:'CNC-03',data:[1.2,1.3,1.5,1.4,1.6,1.5],color:'#1e9e5a'}
+  ]);
+
+  new Chart('chartEnergy', {
+    type:'bar',
+    data:{labels:['00:00','06:00','12:00','18:00','24:00'],datasets:[{data:[300,420,700,650,500],backgroundColor:'#005ba1',borderRadius:3}]},
+    options:{plugins:{legend:{display:false}},scales:{x:{grid:{display:false}},y:{grid:{color:'#f2f4f6'}}}}
+  });
+
+  new Chart('chartOee', {
+    type:'line',
+    data:{labels:['7 May','8 May','9 May','10 May','11 May','12 May','13 May'],datasets:[{data:[88,90,87,91,93,90,92],borderColor:'#005ba1',backgroundColor:'rgba(0,91,161,.08)',fill:true,pointRadius:3,pointBackgroundColor:'#005ba1',tension:.35}]},
+    options:{plugins:{legend:{display:false}},scales:{x:{grid:{display:false}},y:{grid:{color:'#f2f4f6'}}}}
+  });
+
+  new Chart('donutAssets', {type:'doughnut',data:{datasets:[{data:[85,8,7],backgroundColor:['#1e9e5a','#e23827','#f0a020'],borderWidth:0}]},options:{cutout:'70%',plugins:{legend:{display:false}}}});
+  new Chart('donutAlerts', {type:'doughnut',data:{datasets:[{data:[2,5,0.001],backgroundColor:['#e23827','#f0a020','#005ba1'],borderWidth:0}]},options:{cutout:'70%',plugins:{legend:{display:false}}}});
+</script>
+
+</body>
+</html>

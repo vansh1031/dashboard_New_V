@@ -1,0 +1,22 @@
+# Node.js dependencies
+node_modules/
+
+# Environment variables
+.env
+.env.*
+!.env.example
+
+# Build output
+dist/
+build/
+
+# Logs
+*.log
+
+# SQLite temporary files
+*.db-shm
+*.db-wal
+
+
+# SQLite databases (local data, can grow very large)
+*.db

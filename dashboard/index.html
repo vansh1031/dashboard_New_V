@@ -1,0 +1,670 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>EdgeAI Platform</title>
+  <script>
+    /* Apply the saved (or OS) theme before first paint so the page never flashes the wrong colours */
+    (function () {
+      var t = null;
+      try { t = localStorage.getItem("dash_theme"); } catch (e) {}
+      if (t !== "light" && t !== "dark") {
+        t = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+      }
+      document.documentElement.setAttribute("data-theme", t);
+    })();
+  </script>
+  <style>
+    /* Fully offline: no web fonts are downloaded. IBM Plex Sans is used if it is installed on the machine,
+       otherwise the system font is used. */
+    :root {
+      --brand: #0E2A47;      /* bars, tile edge, floating button */
+      --on-brand: #FFFFFF;   /* text on --brand */
+      --text: #0E2A47;
+      --steel: #5B6B7C;      /* secondary text */
+      --bg: #EEF1F4;
+      --tile: #FFFFFF;
+      --line: #D5DCE3;
+      --accent: #0078C8;
+      --ok: #1F9D55;
+      --off: #B0B8C1;
+      --bad: #C0392B;
+      --hover: #EEF1F4;
+      --btn-light-hover: #E3EAF1;
+      --shadow: rgba(14, 42, 71, .35);
+      --logo-bg: transparent;
+      --font: "IBM Plex Sans", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      color-scheme: light;
+    }
+
+    :root[data-theme="dark"] {
+      --brand: #0A1826;
+      --on-brand: #E3E9EF;
+      --text: #E3E9EF;
+      --steel: #98A6B5;
+      --bg: #10171F;
+      --tile: #18222D;
+      --line: #2A3745;
+      --accent: #4DA8F0;
+      --ok: #3DBE73;
+      --off: #556270;
+      --bad: #F0766A;
+      --hover: #223040;
+      --btn-light-hover: #C9D5E1;
+      --shadow: rgba(0, 0, 0, .5);
+      --logo-bg: #FFFFFF;
+      color-scheme: dark;
+    }
+    :root[data-theme="dark"] .tile { border-left-color: #4A7BAE; }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body { height: 100%; }
+
+    body {
+      font-family: var(--font);
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+      min-height: 100dvh;
+      overflow-x: hidden;
+      -webkit-user-select: none; user-select: none;
+      -webkit-touch-callout: none;
+      touch-action: manipulation;
+    }
+
+    /* ---------- HEADER ---------- */
+    .header {
+      display: flex;
+      align-items: center;
+      gap: 24px;
+      padding: 18px 40px;
+      background: var(--tile);
+      border-bottom: 1px solid var(--line);
+    }
+    .header .logo { height: 38px; background: var(--logo-bg); border-radius: 6px; }
+    :root[data-theme="dark"] .header .logo { height: 42px; padding: 4px 10px; }
+    .header .divider { width: 1px; height: 30px; background: var(--line); }
+    .header h1 { font-size: 22px; font-weight: 600; letter-spacing: 0.2px; }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      border: 1px solid var(--line);
+      background: transparent;
+      color: var(--text);
+      font: inherit;
+      font-size: 14px;
+      padding: 8px 14px;
+      border-radius: 6px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .btn:hover { background: var(--hover); }
+    .btn:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+    .btn:disabled { opacity: .6; cursor: default; }
+    .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+    .btn.primary:hover { filter: brightness(1.08); }
+    .btn svg { width: 16px; height: 16px; flex: none; }
+
+    .theme-toggle { margin-left: auto; }
+    .theme-toggle .icon-sun { display: none; }
+    :root[data-theme="dark"] .theme-toggle .icon-sun { display: block; }
+    :root[data-theme="dark"] .theme-toggle .icon-moon { display: none; }
+
+    /* ---------- MAIN ---------- */
+    main {
+      flex: 1;
+      width: 100%;
+      max-width: none;
+      margin: 0 auto;
+      padding: 40px clamp(24px, 4vw, 72px) 28px;
+    }
+    .intro {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin-bottom: 32px;
+    }
+    .intro h2 { font-size: 30px; font-weight: 600; line-height: 1.2; }
+    .intro p { margin-top: 8px; color: var(--steel); font-size: 15px; }
+    .status-bar { display: flex; align-items: center; gap: 14px; font-size: 13px; color: var(--steel); }
+
+    /* ---------- TILES ---------- */
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 24px;
+    }
+
+    .tile {
+      position: relative;
+      background: var(--tile);
+      border: 1px solid var(--line);
+      border-left: 4px solid var(--brand);
+      border-radius: 6px;
+      padding: 28px 26px;
+      min-height: 190px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      cursor: pointer;
+      text-align: left;
+      font: inherit;
+      color: inherit;
+      transition: border-color .15s, transform .15s;
+    }
+    .tile:hover, :root[data-theme="dark"] .tile:hover { border-left-color: var(--accent); transform: translateY(-2px); }
+    .tile:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+
+    .tile h3 { font-size: 20px; font-weight: 600; padding-right: 96px; }
+    .tile p { margin-top: 6px; color: var(--steel); font-size: 14px; line-height: 1.5; }
+
+    .tile-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 24px;
+      font-size: 13px;
+      color: var(--steel);
+    }
+    .status { display: inline-flex; align-items: center; gap: 8px; }
+    .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--off); }
+    .dot.ok { background: var(--ok); }
+    .dot.local { background: var(--accent); }
+    .launch { color: var(--accent); font-weight: 600; }
+
+    .edit {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      border: none;
+      background: transparent;
+      color: var(--steel);
+      font: inherit;
+      font-size: 13px;
+      padding: 4px 8px;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+    .edit:hover { background: var(--hover); color: var(--text); }
+    .edit:focus-visible { outline: 2px solid var(--accent); }
+
+    /* ---------- FOOTER ---------- */
+    .footer {
+      text-align: center;
+      padding: 18px;
+      font-size: 13px;
+      color: var(--steel);
+      border-top: 1px solid var(--line);
+      background: var(--tile);
+    }
+
+    /* ---------- IFRAME OVERLAY ---------- */
+    .overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 1000;
+      background: var(--tile);
+      display: none;
+      flex-direction: column;
+    }
+    .overlay.open { display: flex; animation: rise .2s ease-out; }
+    @keyframes rise { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+
+    .overlay-bar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 16px;
+      background: var(--brand);
+      color: var(--on-brand);
+      min-height: 48px;
+      border-bottom: 1px solid var(--line);
+    }
+    .overlay-bar .title { font-size: 16px; font-weight: 600; flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .overlay-bar .url { font-size: 12px; opacity: .65; font-weight: 400; margin-left: 10px; }
+
+    .bar-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      border: 1px solid rgba(255,255,255,.35);
+      background: transparent;
+      color: var(--on-brand);
+      font: inherit;
+      font-size: 13px;
+      padding: 6px 12px;
+      border-radius: 5px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .bar-btn svg { width: 14px; height: 14px; }
+    .bar-btn:hover { background: rgba(255,255,255,.12); }
+    .bar-btn:focus-visible { outline: 2px solid var(--on-brand); outline-offset: 2px; }
+
+    .frame-wrap { position: relative; flex: 1; background: var(--bg); }
+    /* Embedded apps keep their own look; light scheme so apps without a background render as designed */
+    .frame-wrap iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: #fff; color-scheme: light; }
+
+    .loader, .error {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      color: var(--steel);
+      font-size: 14px;
+      background: var(--bg);
+      z-index: 2;
+      padding: 24px;
+      text-align: center;
+    }
+    .loader.hidden, .error.hidden { display: none; }
+    .spinner {
+      width: 34px; height: 34px;
+      border: 3px solid var(--line);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin .8s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .error svg { width: 40px; height: 40px; color: var(--bad); }
+    .error h3 { color: var(--text); font-size: 20px; font-weight: 600; }
+    .error p { max-width: 460px; line-height: 1.5; }
+    .error code { font-family: Consolas, "SF Mono", Menlo, monospace; font-size: 13px; color: var(--text); background: var(--tile); border: 1px solid var(--line); padding: 1px 6px; border-radius: 4px; word-break: break-all; }
+    .err-actions { display: flex; gap: 10px; margin-top: 6px; flex-wrap: wrap; justify-content: center; }
+
+    /* Floating back button — stays on top of the iframe content */
+    .float-back {
+      position: absolute;
+      left: 18px;
+      bottom: 18px;
+      z-index: 3;
+      border: 1px solid rgba(255,255,255,.15);
+      background: var(--brand);
+      color: var(--on-brand);
+      font: inherit;
+      font-size: 14px;
+      font-weight: 600;
+      padding: 11px 18px;
+      border-radius: 24px;
+      cursor: pointer;
+      box-shadow: 0 4px 14px var(--shadow);
+    }
+    .float-back:hover { background: var(--accent); color: #fff; }
+    .float-back:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+    /* ---------- RESPONSIVE ---------- */
+    @media (max-width: 900px) {
+    }
+    @media (max-width: 600px) {
+      .header, main { padding-left: 20px; padding-right: 20px; }
+      .header { gap: 14px; }
+      .theme-toggle .label { display: none; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      * { animation: none !important; transition: none !important; }
+    }
+
+    /* Apps fill the whole screen; only a small Back button floats on top */
+    .float-back { left: 14px; bottom: 14px; padding: 8px 14px; font-size: 13px; opacity: .45; transition: opacity .2s; }
+    .float-back:hover, .float-back:focus-visible { opacity: 1; }
+    /* Scale the dashboard up on large / high-resolution screens */
+    @media (min-width: 1900px) { header, main, footer { zoom: 1.25; } }
+    @media (min-width: 2500px) { header, main, footer { zoom: 1.7; } }
+    @media (min-width: 3400px) { header, main, footer { zoom: 2.3; } }
+  </style>
+</head>
+<body>
+
+  <!-- HEADER -->
+  <header class="header">
+    <img src="YASH LOGO.svg" class="logo" alt="Yash Technologies">
+    <span class="divider"></span>
+    <h1>EdgeAI</h1>
+    <button class="btn theme-toggle" id="themeBtn" type="button" onclick="toggleTheme()">
+      <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+      <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+      <span class="label" id="themeLabel">Dark mode</span>
+    </button>
+  </header>
+
+  <!-- TILES -->
+  <main>
+    <div class="intro">
+      <div>
+        <h2>Applications</h2>
+        <p>Tap an application to open it full screen. Use Back to return here.</p>
+      </div>
+      <div class="status-bar">
+        <span id="summary"></span>
+        <button class="btn" id="refreshBtn" type="button" onclick="checkAll()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v6h-6"/></svg>
+          <span id="refreshLabel">Refresh status</span>
+        </button>
+      </div>
+    </div>
+    <div class="grid" id="grid"></div>
+  </main>
+
+  <!-- FOOTER -->
+  <footer class="footer">© 2026 Yash Technologies, EdgeAI Platform</footer>
+
+  <!-- IFRAME OVERLAY -->
+  <div class="overlay" id="overlay" role="dialog" aria-modal="true" aria-label="Application">
+    <div class="frame-wrap">
+      <div class="loader" id="loader">
+        <div class="spinner"></div>
+        <span id="loaderText">Loading…</span>
+      </div>
+      <div class="error hidden" id="errorPanel" role="alert">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 7v6M12 17h.01"/></svg>
+        <h3 id="errTitle">Application not reachable</h3>
+        <p id="errText"></p>
+        <div class="err-actions">
+          <button class="btn primary" type="button" onclick="reloadApp()">Retry</button>
+          <button class="btn" type="button" onclick="closeApp()">Back to applications</button>
+        </div>
+      </div>
+      <iframe id="appFrame" title="Application" allow="fullscreen; camera; microphone; clipboard-read; clipboard-write"></iframe>
+      <button class="float-back" id="floatBack" type="button" onclick="closeApp()">⬅ Back</button>
+    </div>
+  </div>
+
+<script>
+/* ============================================================
+   APPLICATIONS — edit URLs here
+   ============================================================ */
+const APPS = [
+  {
+    key: "digital_twin",
+    name: "Digital Twin",
+    desc: "Interactive 3D factory dashboard",
+    url: "http://localhost:3007/"          // port of the Digital Twin backend
+  },
+  {
+    key: "edge_ai",
+    name: "EDGE AI",
+    desc: "Machine interactive dashboard",
+    url: "http://localhost:8080/"          // port run.py listens on
+  },
+  {
+    key: "hazard_zone",
+    name: "Hazard Zone Detection",
+    desc: "Live camera monitoring that flags people and objects entering unsafe zones",
+    url: "http://127.0.0.1:8765/start"     // port used by start.sh
+  },
+  {
+    key: "predictive_maintenance",
+    name: "Predictive Maintenance",
+    desc: "Machine health monitoring with remaining-useful-life forecasts",
+    url: "http://localhost:5000/"          // predictive-maintenance (run.py)
+  },
+  {
+    key: "drone_inspector",
+    name: "Drone Inspector",
+    desc: "Drone-based visual inspection with AI classification",
+    url: "http://localhost:8000/"          // drone-inspector (run.sh)
+  },
+  {
+    key: "oee_agent",
+    name: "OEE Agent",
+    desc: "Shopfloor OEE intelligence",
+    url: "oee-copilot.html"
+  },
+  {
+    key: "wheel_assembly",
+    name: "Wheel Assembly Monitor",
+    desc: "Wheel quality monitoring",
+    url: "wheel-assembly-monitor.html"
+  }
+];
+
+const THEME_KEY = "dash_theme";
+const PROBE_TIMEOUT = 1500;     // ms to wait for an app before calling it unreachable
+const STATUS_TEXT = { ok: "Online", down: "Not reachable", local: "Local page" };
+
+let currentApp = null;
+let loadTimer = null;
+let openToken = 0;         // cancels an in-flight open when the user closes or opens another app
+let returnFocus = null;
+let checking = false;
+const appStatus = {};      // key -> "ok" | "down" | "local"
+
+/* ============================================================
+   THEME (light / dark) — saved choice wins, otherwise follows the OS
+   ============================================================ */
+function savedTheme() {
+  try {
+    const t = localStorage.getItem(THEME_KEY);
+    return t === "light" || t === "dark" ? t : null;
+  } catch (e) {
+    return null;
+  }
+}
+
+function applyTheme(theme) {
+  document.documentElement.setAttribute("data-theme", theme);
+  const next = theme === "dark" ? "Light mode" : "Dark mode";
+  document.getElementById("themeLabel").textContent = next;
+  document.getElementById("themeBtn").setAttribute("aria-label", "Switch to " + next.toLowerCase());
+}
+
+function toggleTheme() {
+  const theme = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+  applyTheme(theme);
+  try { localStorage.setItem(THEME_KEY, theme); } catch (e) {}
+}
+
+if (window.matchMedia) {
+  const mq = window.matchMedia("(prefers-color-scheme: dark)");
+  const onOsChange = e => { if (!savedTheme()) applyTheme(e.matches ? "dark" : "light"); };
+  if (mq.addEventListener) mq.addEventListener("change", onOsChange);
+  else if (mq.addListener) mq.addListener(onOsChange);
+}
+
+/* ============================================================
+   URL HELPERS (saved override wins over default)
+   ============================================================ */
+function getUrl(app) {
+  return app.url;
+}
+
+/* Relative pages (e.g. oee-copilot.html) can't be probed when the dashboard is opened as a file */
+function isLocalFile(url) {
+  try {
+    return new URL(url, location.href).protocol === "file:";
+  } catch (e) {
+    return false;
+  }
+}
+
+/* ============================================================
+   RENDER TILES
+   ============================================================ */
+function renderTiles() {
+  const grid = document.getElementById("grid");
+  grid.innerHTML = APPS.map(app => `
+    <div class="tile" role="button" tabindex="0"
+         onclick="openApp('${app.key}')"
+         onkeydown="if(event.target===this&&(event.key==='Enter'||event.key===' ')){event.preventDefault();openApp('${app.key}')}">
+      <div>
+        <h3>${app.name}</h3>
+        <p>${app.desc}</p>
+      </div>
+      <div class="tile-foot">
+        <span class="status"><span class="dot" id="dot-${app.key}"></span><span id="st-${app.key}">Checking…</span></span>
+        <span class="launch">Open</span>
+      </div>
+    </div>
+  `).join("");
+  checkAll();
+}
+
+/* ============================================================
+   STATUS CHECK (online / offline indicator on each tile)
+   ============================================================ */
+async function probe(url) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), PROBE_TIMEOUT);
+  try {
+    await fetch(url, { mode: "no-cors", signal: controller.signal, cache: "no-store" });
+    return true;
+  } catch (e) {
+    return false;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+function setTileStatus(app, state) {
+  const dot = document.getElementById("dot-" + app.key);
+  const txt = document.getElementById("st-" + app.key);
+  if (!dot) return;
+  dot.className = "dot" + (state ? " " + state : "");
+  txt.textContent = state ? STATUS_TEXT[state] : "Checking…";
+}
+
+async function checkStatus(app) {
+  const url = getUrl(app);
+  const state = isLocalFile(url) ? "local" : (await probe(url)) ? "ok" : "down";
+  if (url !== getUrl(app)) return;  // URL was edited while checking; a newer check is running
+  appStatus[app.key] = state;
+  setTileStatus(app, state);
+}
+
+function updateSummary() {
+  const states = APPS.map(a => appStatus[a.key]).filter(Boolean);
+  const down = states.filter(s => s === "down").length;
+  const time = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  document.getElementById("summary").textContent =
+    `${states.length - down} of ${APPS.length} available · checked ${time}`;
+}
+
+async function checkAll() {
+  if (checking) return;
+  checking = true;
+  const btn = document.getElementById("refreshBtn");
+  btn.disabled = true;
+  document.getElementById("refreshLabel").textContent = "Checking…";
+  await Promise.all(APPS.map(checkStatus));
+  updateSummary();
+  btn.disabled = false;
+  document.getElementById("refreshLabel").textContent = "Refresh status";
+  checking = false;
+}
+
+/* ============================================================
+   OPEN / CLOSE IFRAME OVERLAY
+   ============================================================ */
+async function openApp(key) {
+  const app = APPS.find(a => a.key === key);
+  const url = getUrl(app);
+  const token = ++openToken;
+  const overlay = document.getElementById("overlay");
+
+  if (!overlay.classList.contains("open")) returnFocus = document.activeElement;
+  currentApp = app;
+  clearTimeout(loadTimer);
+
+  document.getElementById("errorPanel").classList.add("hidden");
+  document.getElementById("appFrame").src = "about:blank";
+  showLoader("Connecting to " + app.name + "…");
+
+  overlay.classList.add("open");
+  document.body.style.overflow = "hidden";
+  document.getElementById("floatBack").focus();
+
+  // Check the service is up first, instead of showing the browser's error page inside the frame
+  if (!isLocalFile(url)) {
+    const up = await probe(url);
+    if (token !== openToken) return;
+    appStatus[app.key] = up ? "ok" : "down";
+    setTileStatus(app, appStatus[app.key]);
+    if (!up) {
+      showError(app, url);
+      return;
+    }
+  }
+
+  showLoader("Loading " + app.name + "…");
+  document.getElementById("appFrame").src = url;
+
+  // If the app is slow or blocks embedding, offer a hint
+  loadTimer = setTimeout(() => {
+    document.getElementById("loaderText").textContent =
+      "Still loading. Apps can take a minute to start after power-on.";
+  }, 8000);
+}
+
+function closeApp() {
+  openToken++;
+  const frame = document.getElementById("appFrame");
+  frame.src = "about:blank";
+  document.getElementById("overlay").classList.remove("open");
+  document.getElementById("errorPanel").classList.add("hidden");
+  document.body.style.overflow = "";
+  clearTimeout(loadTimer);
+  currentApp = null;
+  if (returnFocus && returnFocus.focus) returnFocus.focus();
+  returnFocus = null;
+  checkAll();
+}
+
+function reloadApp() {
+  if (currentApp) openApp(currentApp.key);
+}
+
+function showLoader(text) {
+  document.getElementById("loaderText").textContent = text;
+  document.getElementById("loader").classList.remove("hidden");
+}
+
+function showError(app, url) {
+  document.getElementById("loader").classList.add("hidden");
+  document.getElementById("errTitle").textContent = app.name + " is not reachable";
+  const text = document.getElementById("errText");
+  text.textContent = "Nothing answered at ";
+  const code = document.createElement("code");
+  code.textContent = url;
+  text.append(code, ". The application may still be starting after power-on. Wait a moment, then press Retry.");
+  document.getElementById("errorPanel").classList.remove("hidden");
+}
+
+document.getElementById("appFrame").addEventListener("load", () => {
+  if (!currentApp || document.getElementById("appFrame").src === "about:blank") return;
+  clearTimeout(loadTimer);
+  document.getElementById("loader").classList.add("hidden");
+});
+
+/* Esc closes the overlay (works while focus is on the dashboard, not inside the embedded app) */
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape" && currentApp) closeApp();
+});
+
+/* ---------- KIOSK LOCK-DOWN: clicks only ---------- */
+document.addEventListener("contextmenu", e => e.preventDefault());
+document.addEventListener("dragstart", e => e.preventDefault());
+document.addEventListener("selectstart", e => e.preventDefault());
+document.addEventListener("wheel", e => { if (e.ctrlKey) e.preventDefault(); }, { passive: false });
+document.addEventListener("keydown", e => {
+  if (e.ctrlKey || e.metaKey || e.altKey || /^F(5|11|12)$/.test(e.key)) e.preventDefault();
+});
+/* Apps start at boot and may take a while: keep the status dots fresh */
+setInterval(() => { if (!currentApp) checkAll(); }, 10000);
+
+applyTheme(document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light");
+renderTiles();
+</script>
+</body>
+</html>
