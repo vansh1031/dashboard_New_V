@@ -195,6 +195,8 @@
     { selector: ".toolbar", place: "float", text: "Zone: OpenCV point-in-polygon on normalised coordinates", style: { left: "0", bottom: "-26px" } },
     { selector: ".machine-card", place: "inside", text: "Arduino buzzer over USB serial (pyserial) · SVG machine animation" },
     { selector: ".detect-grid", place: "after", text: "Detections at the detection rate; video streamed separately (MJPEG)" },
-    { selector: ".log-card", place: "inside", text: "Live state via Server-Sent Events (Flask)" },
+    { selector: "#logBtn", place: "float", text: "Live state via Server-Sent Events (Flask)", style: { right: "-7px", top: "-7px" } },
   ]);
+  // Header: just before the Camera / Simulator switch.
+  window.EdgeAITech.mountToggle(document.getElementById("sourceSwitch"), "beforebegin", { className: "hz-techtoggle" });
 })();

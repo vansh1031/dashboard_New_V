@@ -539,3 +539,28 @@ html[data-theme="light"] .toast.success { color: #15803d; }
 html[data-theme="light"] .drawer-backdrop { background: rgba(15, 27, 45, .3); }
 html[data-theme="light"] .drawer { box-shadow: -20px 0 60px rgba(15, 27, 45, .2); }
 html[data-theme="light"] .topbar { background: rgba(255, 255, 255, .78); }
+
+/* ─── Event log: wide button + pop-up ─────────────────── */
+.log-btn { position: relative; display: flex; align-items: center; gap: 12px; width: 100%; min-height: 54px; padding: 0 16px;
+  border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel); color: var(--text);
+  font: inherit; cursor: pointer; text-align: left; transition: border-color .15s, background .15s; }
+.log-btn:hover { border-color: var(--line-2); background: var(--panel-2); }
+.log-btn:focus-visible { outline: 2px solid var(--info, #3b82f6); outline-offset: 2px; }
+.log-btn svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; flex: none; }
+.log-btn-ico { color: var(--muted); }
+.log-btn-title { font-size: 13px; text-transform: uppercase; letter-spacing: .09em; color: var(--muted); font-weight: 600; flex: none; }
+.log-btn-count { min-width: 26px; padding: 2px 8px; border-radius: 10px; background: var(--line); font-size: 12px; text-align: center; flex: none; }
+.log-btn-last { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); font-size: 13px; }
+.log-btn-chev { color: var(--muted); }
+.log-btn.has-alarm { border-color: color-mix(in srgb, var(--alarm) 55%, var(--line)); }
+.log-btn.has-alarm .log-btn-count { background: var(--alarm); color: #fff; }
+.modal-backdrop { position: fixed; inset: 0; z-index: 80; background: rgba(5, 8, 14, .55); backdrop-filter: blur(2px); }
+.modal { position: fixed; z-index: 81; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(720px, calc(100vw - 32px));
+  max-height: min(78vh, 720px); display: flex; flex-direction: column; background: var(--panel); border: 1px solid var(--line-2);
+  border-radius: var(--radius); box-shadow: 0 24px 60px rgba(0, 0, 0, .45); padding: 16px 18px; }
+.modal[hidden], .modal-backdrop[hidden] { display: none; }
+.modal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+.modal-head h2 { font-size: 15px; }
+.modal-actions { display: flex; align-items: center; gap: 8px; }
+.log-modal .log { flex: 1; min-height: 120px; overflow-y: auto; }
+.hz-techtoggle { height: 36px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); color: var(--muted); font-weight: 600; font-size: 12.5px; }

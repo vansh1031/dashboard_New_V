@@ -246,10 +246,20 @@ function addLog(ev) {
   li.append(time, dot, msg);
   list.prepend(li);
   while (list.children.length > 120) list.lastChild.remove();
+  updateLogButton(ev);
+}
+
+function updateLogButton(ev) {
+  const n = $("#log").querySelectorAll("li:not(.log-empty)").length;
+  $("#logCount").textContent = n;
+  const last = $("#logLast");
+  last.textContent = ev ? `${fmtTime(ev.t)} · ${ev.msg}` : "No events yet";
+  $("#logBtn").classList.toggle("has-alarm", !!ev && ev.level === "alarm");
 }
 
 function emptyLog() {
   $("#log").innerHTML = '<li class="log-empty">No events yet</li>';
+  updateLogButton(null);
 }
 
 // ─── Overlay canvas ─────────────────────────────────────
@@ -604,12 +614,24 @@ async function engineAction(action) {
   } catch (err) { toast(err.message, "error"); }
 }
 
-$("#fullscreenBtn").addEventListener("click", () => {
-  if (document.fullscreenElement) document.exitFullscreen();
-  else document.documentElement.requestFullscreen?.();
-});
-
 $("#clearLogBtn").addEventListener("click", emptyLog);
+
+// Event-log pop-up
+function openLog() {
+  $("#logModal").hidden = false; $("#logBackdrop").hidden = false;
+  $("#logBtn").setAttribute("aria-expanded", "true");
+  $("#closeLogBtn").focus();
+}
+function closeLog() {
+  if ($("#logModal").hidden) return;
+  $("#logModal").hidden = true; $("#logBackdrop").hidden = true;
+  $("#logBtn").setAttribute("aria-expanded", "false");
+  $("#logBtn").focus();
+}
+$("#logBtn").addEventListener("click", openLog);
+$("#closeLogBtn").addEventListener("click", closeLog);
+$("#logBackdrop").addEventListener("click", closeLog);
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeLog(); });
 
 setInterval(() => {
   $("#clock").textContent = new Date().toLocaleTimeString([], { hour12: false });
