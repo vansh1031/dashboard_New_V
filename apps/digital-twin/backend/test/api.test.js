@@ -147,18 +147,26 @@ test('the page loads nothing from the internet (offline rule)', async () => {
   assert.doesNotMatch(css.text, /@import\s+url\(['"]?https?:/);
 });
 
-test('sites: all six sites are reported, HQ hosts the live machines', async () => {
+test('sites: all nine sites are reported, and every plant has its own live machines', async () => {
   const { status, json } = await api('GET', '/api/sites/live');
   assert.equal(status, 200);
-  assert.deepEqual(json.map((s) => s.siteKey).sort(), ['alpha', 'beta', 'delta', 'gamma', 'omega', 'sigma']);
+  assert.deepEqual(json.map((s) => s.siteKey).sort(),
+    ['alpha', 'beta', 'delta', 'eta', 'gamma', 'omega', 'sigma', 'theta', 'zeta']);
   for (const site of json) {
     assert.equal(site.assets.total, site.assets.running + site.assets.warning + site.assets.critical);
-    if (!site.live) {
-      assert.equal(site.assets.total, 0);
-      assert.equal(site.oee, null, 'sites without machines must not invent an OEE');
-    }
+    assert.ok(site.live && site.assets.total >= 4, `${site.siteKey} has its own machines`);
+    assert.ok(site.oeeTrend.length > 0, `${site.siteKey} has OEE history`);
   }
-  assert.ok(json.find((s) => s.siteKey === 'alpha').oeeTrend.length > 0, 'HQ has OEE history');
+  assert.deepEqual(json.filter((s) => s.country === 'UAE').map((s) => s.siteKey).sort(), ['eta', 'theta', 'zeta']);
+});
+
+test('retention: history never reaches back further than 5 days', async () => {
+  const { json: site } = await api('GET', '/api/sites/eta');
+  const machine = site.machines.find((m) => m.type === 'mill'); // whole-machine sensor
+  const { json: rows } = await api('GET', `/api/sensors/history/${machine.id}?range=7d`);
+  assert.ok(rows.length > 0, 'new machines get backfilled history');
+  const oldest = new Date(rows[0].recordedAt.replace(' ', 'T') + 'Z').getTime();
+  assert.ok(Date.now() - oldest <= 5 * 86400000 + 60000, 'nothing older than 5 days');
 });
 
 test('sites: detail endpoint returns alerts and machines; unknown site is 404', async () => {

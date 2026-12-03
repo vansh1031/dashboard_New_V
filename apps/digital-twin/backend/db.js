@@ -15,6 +15,7 @@ if (!fs.existsSync(UPLOADS_DIR)) fs.mkdirSync(UPLOADS_DIR, { recursive: true });
 const db = new DatabaseSync(DB_PATH);
 db.exec('PRAGMA journal_mode = WAL');
 db.exec('PRAGMA foreign_keys = ON');
+db.exec('PRAGMA journal_size_limit = 8388608'); // keep the -wal file small (8 MB) after big writes
 
 db.exec(`
   CREATE TABLE IF NOT EXISTS nodes (
@@ -359,6 +360,10 @@ const SITES = [
   ['delta', null, 'Delta Compute Center', 'Bengaluru', 'India', 12.9716, 77.5946, 'operational'],
   ['omega', 'Stuttgart', 'Omega Automated Facility', 'Stuttgart', 'Germany', 48.7758, 9.1829, 'operational'],
   ['sigma', 'Detroit', 'Sigma Robotics Hub', 'Detroit', 'USA', 42.3314, -83.0458, 'operational'],
+  // United Arab Emirates: three factories
+  ['zeta', null, 'Zeta Smart Factory', 'Dubai (Jebel Ali)', 'UAE', 25.0118, 55.1336, 'operational'],
+  ['eta', null, 'Eta Precision Works', 'Abu Dhabi (KIZAD)', 'UAE', 24.7660, 54.8070, 'operational'],
+  ['theta', null, 'Theta Assembly Hub', 'Sharjah', 'UAE', 25.3463, 55.4209, 'operational'],
 ];
 for (const [key, existingCity, name, city, country, lat, lng, status] of SITES) {
   if (db.prepare('SELECT 1 FROM plants WHERE site_key = ?').get(key)) continue;
@@ -669,6 +674,9 @@ if (nodesCount === 0) {
     console.warn('Default layout seed error:', e);
   }
 }
+
+// Give every site its own machines (once per site; see seed-sites.js).
+require('./seed-sites').seedSiteMachines(db);
 
 module.exports = db;
 module.exports.UPLOADS_DIR = UPLOADS_DIR;

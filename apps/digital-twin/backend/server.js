@@ -197,7 +197,13 @@ const stmts = {
     WHERE node_id = ? AND part_key = ? AND recorded_at >= ?
     ORDER BY recorded_at ASC
   `),
-  trimHistory: db.prepare("DELETE FROM sensor_history WHERE recorded_at < datetime('now', '-14 days')"),
+  // Retention: everything time-based is kept for RETENTION_DAYS only (see trimOldData)
+  trimHistory: db.prepare("DELETE FROM sensor_history WHERE recorded_at < datetime('now', ?)"),
+  trimAlerts: db.prepare("DELETE FROM alerts WHERE status = 'resolved' AND COALESCE(resolved_at, created_at) < datetime('now', ?)"),
+  trimOee: db.prepare("DELETE FROM oee_daily WHERE date < date('now', ?)"),
+  trimPlantOee: db.prepare("DELETE FROM plant_oee_daily WHERE date < date('now', ?)"),
+  olderHistoryCount: db.prepare("SELECT COUNT(*) AS n FROM sensor_history WHERE node_id = ? AND recorded_at < datetime('now', '-1 hour')"),
+  insertHistoryAt: db.prepare('INSERT INTO sensor_history (node_id, part_key, value, recorded_at) VALUES (?, ?, ?, ?)'),
 
   // -- Alerts -------------------------------------------------------------
   activeAlertForTarget: db.prepare("SELECT * FROM alerts WHERE node_id = ? AND (part_key IS ? ) AND status = 'active'"),
@@ -758,6 +764,91 @@ app.delete('/api/sensors/catalog/:type/:id', auth.requireAdmin, (req, res) => {
 const SIM_TICK_MS = 3000;
 const lastSimValue = {}; // `${nodeId}:${partKey}` -> last value, for a smooth random walk
 
+// ------------------------------------------------------------------
+// Storage limits. Live values change every SIM_TICK_MS but only the
+// "current value" tables are updated that often (one row per sensor).
+// The time series keeps one sample per sensor every HISTORY_SAMPLE_MS,
+// and everything older than RETENTION_DAYS is deleted every hour, so the
+// database stays the same size however long the twin runs.
+// ------------------------------------------------------------------
+const RETENTION_DAYS = Math.max(1, Number(process.env.RETENTION_DAYS) || 5);
+const HISTORY_SAMPLE_MS = Math.max(10000, Number(process.env.HISTORY_SAMPLE_MS) || 5 * 60 * 1000);
+const lastHistoryAt = {}; // `${nodeId}:${partKey}` -> time of the last stored sample
+
+// One simulator step: noise around a normal operating level (inside the
+// sensor's green zone) that pulls back towards it, plus rare spikes. Most machines stay
+// green; now and then one goes amber or red for a while, then recovers.
+function simStep(value, min, range, green) {
+  const band = Math.max((green ?? min + range * 0.6) - min, range * 0.05); // width of the green zone
+  const normal = min + band * 0.6;
+  value += (normal - value) * 0.05 + (Math.random() - 0.5) * band * 0.12;
+  if (Math.random() < 0.0015) value += band * (0.5 + Math.random() * 0.9); // occasional fault spike
+  return value;
+}
+
+function recordHistory(nodeId, partKey, value) {
+  const key = `${nodeId}:${partKey ?? ''}`;
+  const now = Date.now();
+  if (lastHistoryAt[key] && now - lastHistoryAt[key] < HISTORY_SAMPLE_MS) return;
+  lastHistoryAt[key] = now;
+  stmts.insertHistory.run({ node_id: nodeId, part_key: partKey ?? null, value });
+}
+
+function trimOldData() {
+  const age = `-${RETENTION_DAYS} days`;
+  // Freed pages are reused by new rows, so the file stops growing at about RETENTION_DAYS of data.
+  stmts.trimHistory.run(age);
+  stmts.trimAlerts.run(age);
+  stmts.trimOee.run(age);
+  stmts.trimPlantOee.run(age);
+}
+
+// One random-walk series of `count` points inside [min, max]
+function walk(count, min, max, green) {
+  const range = Math.max(max - min, 0.001);
+  let v = min + (green - min) * 0.6;
+  const out = [];
+  for (let i = 0; i < count; i += 1) {
+    // each stored sample stands for HISTORY_SAMPLE_MS of 3-second steps: take a few
+    for (let k = 0; k < 6; k += 1) v = Math.min(max, Math.max(min, simStep(v, min, range, green)));
+    out.push(Math.round(v * 100) / 100);
+  }
+  return out;
+}
+
+// Machines with no history yet (new database, newly seeded plant) get
+// RETENTION_DAYS of simulated history, so trends and the assistant have
+// data from the first minute.
+function backfillHistory() {
+  const points = Math.floor((RETENTION_DAYS * 86400000) / HISTORY_SAMPLE_MS);
+  const now = Date.now();
+  const stamp = (i) => new Date(now - (points - i + 1) * HISTORY_SAMPLE_MS).toISOString().slice(0, 19).replace('T', ' ');
+  let filled = 0;
+  db.exec('BEGIN');
+  try {
+    for (const node of stmts.allNodes.all()) {
+      if (stmts.olderHistoryCount.get(node.id).n > 0) continue; // already has past data
+      const parts = stmts.getPartsList.all({ assetType: node.type, nodeId: node.id }).filter((p) => p.sensorId != null);
+      const nodeCfg = stmts.getSensorConfig.get(node.type) || defaultSimRange();
+      const series = parts.length
+        ? parts.map((p) => [p.partKey, p.simMin, p.simMax, p.greenMax])
+        : [[null, nodeCfg.sim_min, nodeCfg.sim_max, nodeCfg.green_max]];
+      for (const [partKey, min, max, green] of series) {
+        walk(points, min, max, green).forEach((v, i) => stmts.insertHistoryAt.run(node.id, partKey, v, stamp(i)));
+      }
+      filled += 1;
+    }
+    db.exec('COMMIT');
+  } catch (e) {
+    db.exec('ROLLBACK');
+    console.warn('History backfill failed:', e.message);
+  }
+  if (filled) {
+    db.exec('PRAGMA wal_checkpoint(TRUNCATE)');
+    console.log(`Backfilled ${RETENTION_DAYS} days of simulated history for ${filled} machine(s).`);
+  }
+}
+
 // Compares a reading to its green/yellow thresholds and opens, upgrades,
 // or resolves an alert accordingly. One active alert per (node, part).
 function evaluateAlert(node, partKey, partOrSensorName, value, greenMax, yellowMax) {
@@ -791,23 +882,22 @@ function tickPartSimulator() {
       const range = Math.max(cfg.simMax - cfg.simMin, 0.001);
       let value = lastSimValue[memoKey];
       if (typeof value !== 'number') {
-        value = cfg.simMin + range * 0.35; // start comfortably inside the green zone
+        value = cfg.simMin + (cfg.greenMax - cfg.simMin) * 0.6; // start comfortably inside the green zone
       }
       // Random walk with a small chance of a bigger jump, so values drift
       // instead of jittering, and occasionally cross into yellow/red to
       // show the tinting actually working — then settle back down.
-      const step = (Math.random() - 0.48) * range * 0.08;
-      value += step;
-      if (Math.random() < 0.04) value += (Math.random() - 0.5) * range * 0.5;
+      value = simStep(value, cfg.simMin, range, cfg.greenMax);
       value = Math.min(cfg.simMax, Math.max(cfg.simMin, value));
       lastSimValue[memoKey] = value;
       const rounded = Math.round(value * 100) / 100;
       stmts.upsertPartReading.run({ node_id: node.id, part_key: cfg.partKey, value: rounded });
-      stmts.insertHistory.run({ node_id: node.id, part_key: cfg.partKey, value: rounded });
+      recordHistory(node.id, cfg.partKey, rounded);
       evaluateAlert(node, cfg.partKey, cfg.partName, rounded, cfg.greenMax, cfg.yellowMax);
     }
   }
 }
+backfillHistory(); // before the first tick, so new machines get past data
 setInterval(tickPartSimulator, SIM_TICK_MS);
 tickPartSimulator(); // seed immediately so first page load isn't empty
 // Same idea as tickPartSimulator, but for asset types with ONE whole-node
@@ -827,23 +917,22 @@ function tickNodeSimulator() {
     const cfg = cfgRow || defaultSimRange();
     const range = Math.max(cfg.sim_max - cfg.sim_min, 0.001);
     let value = lastNodeSimValue[node.id];
-    if (typeof value !== 'number') value = cfg.sim_min + range * 0.35;
-    const step = (Math.random() - 0.48) * range * 0.08;
-    value += step;
-    if (Math.random() < 0.04) value += (Math.random() - 0.5) * range * 0.5;
+    if (typeof value !== 'number') value = cfg.sim_min + (cfg.green_max - cfg.sim_min) * 0.6;
+    value = simStep(value, cfg.sim_min, range, cfg.green_max);
     value = Math.min(cfg.sim_max, Math.max(cfg.sim_min, value));
     lastNodeSimValue[node.id] = value;
     const rounded = Math.round(value * 100) / 100;
     stmts.upsertSensorReading.run({ node_id: node.id, value: rounded });
-    stmts.insertHistory.run({ node_id: node.id, part_key: null, value: rounded });
+    recordHistory(node.id, null, rounded);
     evaluateAlert(node, null, cfgRow ? cfgRow.sensor_name : 'Sensor', rounded, cfg.green_max, cfg.yellow_max);
   }
 }
 setInterval(tickNodeSimulator, SIM_TICK_MS);
 tickNodeSimulator();
 
-// Trim old history rows periodically so the table doesn't grow forever.
-setInterval(() => stmts.trimHistory.run(), 60 * 60 * 1000);
+// Keep only RETENTION_DAYS of time-based data (checked every hour).
+trimOldData();
+setInterval(trimOldData, 60 * 60 * 1000);
 
 // ------------------------------------------------------------------
 // OEE — recomputed once a minute for "today" from live signals: fewer

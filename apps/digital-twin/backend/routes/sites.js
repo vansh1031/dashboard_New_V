@@ -14,7 +14,7 @@ const express = require('express');
 const db = require('../db');
 
 const HQ_SITE_KEY = 'alpha';
-const TREND_DAYS = 7;
+const TREND_DAYS = Math.max(1, Number(process.env.RETENTION_DAYS) || 5); // matches the data retention
 
 const q = {
   sites: db.prepare(`
@@ -32,6 +32,11 @@ const q = {
   `),
   trend: db.prepare(`
     SELECT date, oee FROM plant_oee_daily WHERE plant_id = ? ORDER BY date DESC LIMIT ${TREND_DAYS}
+  `),
+  hasDay: db.prepare('SELECT 1 FROM plant_oee_daily WHERE plant_id = ? AND date = ?'),
+  insertOeeIfMissing: db.prepare(`
+    INSERT OR IGNORE INTO plant_oee_daily (date, plant_id, availability, performance, quality, oee)
+    VALUES (@date, @plantId, @availability, @performance, @quality, @oee)
   `),
   upsertOee: db.prepare(`
     INSERT INTO plant_oee_daily (date, plant_id, availability, performance, quality, oee, updated_at)
@@ -124,6 +129,21 @@ function tickSiteOee() {
     const quality = Math.max(0.8, Math.min(0.995, 0.98 - critical * 0.015));
     const oee = Math.round(availability * performance * quality * 10000) / 100;
     q.upsertOee.run({ date, plantId: site.id, availability, performance, quality, oee });
+    backfillSiteOee(site.id);
+  }
+}
+
+/** Fills missing earlier days of a site's OEE trend with simulated values (new sites). */
+function backfillSiteOee(plantId) {
+  if (q.trend.all(plantId).length >= TREND_DAYS) return;
+  for (let back = 1; back < TREND_DAYS; back += 1) {
+    const date = new Date(Date.now() - back * 86400000).toISOString().slice(0, 10);
+    if (q.hasDay.get(plantId, date)) continue;
+    const availability = 0.88 + Math.random() * 0.09;
+    const performance = 0.84 + Math.random() * 0.1;
+    const quality = 0.95 + Math.random() * 0.04;
+    const oee = Math.round(availability * performance * quality * 10000) / 100;
+    q.insertOeeIfMissing.run({ date, plantId, availability, performance, quality, oee });
   }
 }
 

@@ -8,7 +8,7 @@
  * Data
  *   - Reference figures (production, SEC, TSR, capacity…) come from
  *     plantConfig in script.js.
- *   - Live figures (machines, alerts, OEE + 7-day trend) come from
+ *   - Live figures (machines, alerts, OEE + 5-day trend) come from
  *     GET /api/sites/live and GET /api/sites/:key, refreshed every
  *     config.region.pollIntervalMs while the page is visible.
  *   Every value shows which of the two it is.
@@ -524,7 +524,7 @@
           ${kpiTile('sec', fmt(p.sec, 1, ' <small>kWh/t</small>'), compareLine(p.sec, avgOf('sec'), 'sec', 1), false)}
           ${kpiTile('tsr', fmt(p.tsr, 1, '%'), compareLine(p.tsr, avgOf('tsr'), 'tsr', 1), false)}
         </div>
-        <div class="rgn-sec"><span>OEE — last 7 days</span><span class="rgn-sec__aside">target ${CFG.oeeTarget}% ┄</span></div>
+        <div class="rgn-sec"><span>OEE — last ${p.trend && p.trend.length ? p.trend.length : 5} days</span><span class="rgn-sec__aside">target ${CFG.oeeTarget}% ┄</span></div>
         ${p.trend.length ? '<div class="rgn-chart"><canvas data-ref="chart" aria-label="OEE trend chart"></canvas></div>'
           : '<div class="rgn-note">No live OEE history for this site yet.</div>'}
         <div class="rgn-sec"><span>Active alerts</span>${nAlerts > 2 ? `<button type="button" class="rgn-link" data-tab="alerts">View all ${nAlerts} →</button>` : ''}</div>
@@ -557,7 +557,6 @@
       </div>
       <div class="rgn-panel__body">${body}</div>
       <div class="rgn-actions">
-        <button type="button" class="rgn-btn" data-act="compare">⇄ Compare</button>
         <button type="button" class="rgn-btn rgn-btn--primary" data-act="enter" data-plant="${p.key}">Enter 3D Showroom →</button>
       </div>`;
 

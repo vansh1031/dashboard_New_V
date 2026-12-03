@@ -2632,7 +2632,7 @@ let camTheta, camPhi, camDist;
   async function renderAnalyticsSection(){
     openSectionModal('Analytics');
     try{
-      const [summary, top5, trend] = await withTimeout(Promise.all([apiJson('/kpi/summary'), apiJson('/kpi/energy/top?limit=5'), apiJson('/kpi/oee/trend?days=7')]), 8000);
+      const [summary, top5, trend] = await withTimeout(Promise.all([apiJson('/kpi/summary'), apiJson('/kpi/energy/top?limit=5'), apiJson('/kpi/oee/trend?days=5')]), 8000);
       let html = '<div class="sm-kpis">'
         + '<div class="sm-kpi"><div class="k">OEE</div><div class="v">'+(summary.oeePercent!=null?summary.oeePercent+'%':'—')+'</div></div>'
         + '<div class="sm-kpi"><div class="k">Energy</div><div class="v">'+summary.totalEnergyMw+' MW</div></div>'
@@ -2643,7 +2643,7 @@ let camTheta, camPhi, camDist;
       html += top5.length ? '<table><thead><tr><th>Asset</th><th>Type</th><th>Energy</th></tr></thead><tbody>'
         + top5.map(t=>'<tr><td>'+escapeHtml(t.name)+'</td><td>'+escapeHtml(t.type)+'</td><td class="mono">'+Number(t.energyKw).toFixed(1)+' kW</td></tr>').join('')
         + '</tbody></table>' : '<div class="sm-empty">No assets placed yet.</div>';
-      html += '<h3>OEE trend (7 days)</h3>';
+      html += '<h3>OEE trend (5 days)</h3>';
       html += '<table><thead><tr><th>Date</th><th>OEE</th></tr></thead><tbody>'
         + trend.map(t=>'<tr><td>'+t.date+'</td><td class="mono">'+t.oee+'%</td></tr>').join('')
         + '</tbody></table>';
@@ -3157,7 +3157,8 @@ function switchHierarchyLevel(level, updateHash = true) {
 const countryConfig = {
   india: { key: 'india', name: 'India', flag: '🇮🇳', lat: 20.5937, lng: 78.9629, plants: ['alpha', 'beta', 'gamma', 'delta'], mapUrl: 'assets/maps/india.svg' },
   germany: { key: 'germany', name: 'Germany', flag: '🇩🇪', lat: 51.1657, lng: 10.4515, plants: ['omega'], mapUrl: 'assets/maps/germany.svg' },
-  usa: { key: 'usa', name: 'USA', flag: '🇺🇸', lat: 37.0902, lng: -95.7129, plants: ['sigma'], mapUrl: 'assets/maps/usa.svg' }
+  usa: { key: 'usa', name: 'USA', flag: '🇺🇸', lat: 37.0902, lng: -95.7129, plants: ['sigma'], mapUrl: 'assets/maps/usa.svg' },
+  uae: { key: 'uae', name: 'UAE', flag: '🇦🇪', lat: 24.4539, lng: 54.3773, plants: ['zeta', 'eta', 'theta'], mapUrl: 'assets/maps/uae.svg' }
 };
 
 const plantConfig = {
@@ -3166,7 +3167,10 @@ const plantConfig = {
   gamma: { id: 8, key: 'gamma', name: 'Gamma Sensor Network', flag: '🇮🇳', city: 'Hyderabad', country: 'India', lat: 17.3850, lng: 78.4867, oee: '76.2%', production: '38.5 Mt', sec: '75.4 kWh/t', tsr: '89.5%', capacity: '4.8 Mt/Year', commissioned: '2018', assets: '12 Online', power: '1.10 MW', status: 'Maintenance', statusClass: 'warn', color: 0x005BA1 },
   delta: { id: 5, key: 'delta', name: 'Delta Compute Center', flag: '🇮🇳', city: 'Bengaluru', country: 'India', lat: 12.9716, lng: 77.5946, oee: '91.0%', production: '62.1 Mt', sec: '65.2 kWh/t', tsr: '97.2%', capacity: '6.0 Mt/Year', commissioned: '2019', assets: '22 Online', power: '2.10 MW', status: 'Operational', statusClass: 'ok', color: 0x005BA1 },
   omega: { id: 2, key: 'omega', name: 'Omega Automated Facility', flag: '🇩🇪', city: 'Stuttgart', country: 'Germany', lat: 48.7758, lng: 9.1829, oee: '92.4%', production: '48.9 Mt', sec: '64.1 kWh/t', tsr: '95.1%', capacity: '5.0 Mt/Year', commissioned: '2014', assets: '18 Online', power: '1.86 MW', status: 'Operational', statusClass: 'ok', color: 0x005BA1 },
-  sigma: { id: 3, key: 'sigma', name: 'Sigma Robotics Hub', flag: '🇺🇸', city: 'Detroit', country: 'USA', lat: 42.3314, lng: -83.0458, oee: '87.1%', production: '55.4 Mt', sec: '70.5 kWh/t', tsr: '93.8%', capacity: '5.5 Mt/Year', commissioned: '2011', assets: '12 Online', power: '1.45 MW', status: 'Operational', statusClass: 'ok', color: 0x005BA1 }
+  sigma: { id: 3, key: 'sigma', name: 'Sigma Robotics Hub', flag: '🇺🇸', city: 'Detroit', country: 'USA', lat: 42.3314, lng: -83.0458, oee: '87.1%', production: '55.4 Mt', sec: '70.5 kWh/t', tsr: '93.8%', capacity: '5.5 Mt/Year', commissioned: '2011', assets: '12 Online', power: '1.45 MW', status: 'Operational', statusClass: 'ok', color: 0x005BA1 },
+  zeta: { id: 9, key: 'zeta', name: 'Zeta Smart Factory', flag: '🇦🇪', city: 'Dubai (Jebel Ali)', country: 'UAE', lat: 25.0118, lng: 55.1336, oee: '89.2%', production: '46.8 Mt', sec: '66.3 kWh/t', tsr: '94.6%', capacity: '5.0 Mt/Year', commissioned: '2021', assets: '4 Online', power: '1.32 MW', status: 'Operational', statusClass: 'ok', color: 0x005BA1 },
+  eta: { id: 10, key: 'eta', name: 'Eta Precision Works', flag: '🇦🇪', city: 'Abu Dhabi (KIZAD)', country: 'UAE', lat: 24.7660, lng: 54.8070, oee: '86.7%', production: '39.4 Mt', sec: '69.8 kWh/t', tsr: '92.9%', capacity: '4.4 Mt/Year', commissioned: '2022', assets: '5 Online', power: '1.18 MW', status: 'Operational', statusClass: 'ok', color: 0x005BA1 },
+  theta: { id: 11, key: 'theta', name: 'Theta Assembly Hub', flag: '🇦🇪', city: 'Sharjah', country: 'UAE', lat: 25.3463, lng: 55.4209, oee: '84.9%', production: '33.1 Mt', sec: '71.2 kWh/t', tsr: '91.4%', capacity: '3.8 Mt/Year', commissioned: '2023', assets: '5 Online', power: '0.96 MW', status: 'Operational', statusClass: 'ok', color: 0x005BA1 }
 };
 
 let currentActiveCountry = 'india';
