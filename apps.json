@@ -28,7 +28,7 @@
       "key": "hazard_zone",
       "name": "Hazard Zone Detection",
       "desc": "Live camera monitoring that stops the machine when a person enters the danger zone",
-      "tech": "OpenCV · MediaPipe Pose, Hands & Face",
+      "tech": "OpenCV · MediaPipe person detector (EfficientDet), Hands & Face",
       "url": "http://127.0.0.1:8765/start",
       "probe": "http://127.0.0.1:8765/api/state",
       "cwd": "apps/hazard-zone",
