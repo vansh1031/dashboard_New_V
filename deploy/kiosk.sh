@@ -9,9 +9,9 @@ sleep 3
 
 # Load dashboard configuration
 SCRIPT_DIR="$(dirname "$(readlink -f "$0")")"
-source "$SCRIPT_DIR/config.env"
+source "$SCRIPT_DIR/../config.env"
 
-URL="http://127.0.0.1:$DASH_PORT/index.html"
+URL="http://127.0.0.1:${EDGEAI_PORT:-8090}/"
 
 # Never let the screen sleep or lock
 gsettings set org.gnome.desktop.session idle-delay 0 2>/dev/null

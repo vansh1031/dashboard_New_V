@@ -166,6 +166,12 @@
     .tile h3 { font-size: 20px; font-weight: 600; padding-right: 96px; }
     .tile p { margin-top: 6px; color: var(--steel); font-size: 14px; line-height: 1.5; }
 
+    .tile .tech { margin-top: 10px; font-size: 12px; color: var(--accent); font-family: Consolas, "SF Mono", Menlo, monospace; }
+    .dot.starting { background: #E0A100; animation: pulse 1s ease-in-out infinite; }
+    .dot.idle { background: var(--steel); }
+    @keyframes pulse { 50% { opacity: .35; } }
+    .theme-note { font-size: 12px; color: var(--steel); margin-left: 4px; }
+
     .tile-foot {
       display: flex;
       align-items: center;
@@ -250,8 +256,8 @@
     .bar-btn:focus-visible { outline: 2px solid var(--on-brand); outline-offset: 2px; }
 
     .frame-wrap { position: relative; flex: 1; background: var(--bg); }
-    /* Embedded apps keep their own look; light scheme so apps without a background render as designed */
-    .frame-wrap iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: #fff; color-scheme: light; }
+    /* Embedded apps get the dashboard theme via ?theme= when they open */
+    .frame-wrap iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: var(--bg); }
 
     .loader, .error {
       position: absolute;
@@ -329,7 +335,7 @@
 
   <!-- HEADER -->
   <header class="header">
-    <img src="YASH LOGO.svg" class="logo" alt="Yash Technologies">
+    <img src="yash-logo.svg" class="logo" alt="Yash Technologies">
     <span class="divider"></span>
     <h1>EdgeAI</h1>
     <button class="btn theme-toggle" id="themeBtn" type="button" onclick="toggleTheme()">
@@ -344,7 +350,7 @@
     <div class="intro">
       <div>
         <h2>Applications</h2>
-        <p>Tap an application to open it full screen. Use Back to return here.</p>
+        <p>Tap an application to open it full screen. Use Back to return here. The theme you pick here is applied to every application when it opens.</p>
       </div>
       <div class="status-bar">
         <span id="summary"></span>
@@ -385,54 +391,21 @@
 /* ============================================================
    APPLICATIONS — edit URLs here
    ============================================================ */
-const APPS = [
-  {
-    key: "digital_twin",
-    name: "Digital Twin",
-    desc: "Interactive 3D factory dashboard",
-    url: "http://localhost:3007/"          // port of the Digital Twin backend
-  },
-  {
-    key: "edge_ai",
-    name: "EDGE AI",
-    desc: "Machine interactive dashboard",
-    url: "http://localhost:8080/"          // port run.py listens on
-  },
-  {
-    key: "hazard_zone",
-    name: "Hazard Zone Detection",
-    desc: "Live camera monitoring that flags people and objects entering unsafe zones",
-    url: "http://127.0.0.1:8765/start"     // port used by start.sh
-  },
-  {
-    key: "predictive_maintenance",
-    name: "Predictive Maintenance",
-    desc: "Machine health monitoring with remaining-useful-life forecasts",
-    url: "http://localhost:5000/"          // predictive-maintenance (run.py)
-  },
-  {
-    key: "drone_inspector",
-    name: "Drone Inspector",
-    desc: "Drone-based visual inspection with AI classification",
-    url: "http://localhost:8000/"          // drone-inspector (run.sh)
-  },
-  {
-    key: "oee_agent",
-    name: "OEE Agent",
-    desc: "Shopfloor OEE intelligence",
-    url: "oee-copilot.html"
-  },
-  {
-    key: "wheel_assembly",
-    name: "Wheel Assembly Monitor",
-    desc: "Wheel quality monitoring",
-    url: "wheel-assembly-monitor.html"
-  }
+/* Cards come from the launcher (apps.json). This list is only used if the
+   dashboard is opened without the launcher (e.g. straight from disk). */
+let APPS = [
+  { key: "digital_twin", name: "Digital Twin", desc: "Interactive 3D factory dashboard", url: "http://localhost:3007/" },
+  { key: "edge_ai", name: "EDGE AI", desc: "Machine interactive dashboard", url: "http://localhost:8080/" },
+  { key: "hazard_zone", name: "Hazard Zone Detection", desc: "Live camera hazard monitoring", url: "http://127.0.0.1:8765/start" },
+  { key: "oee_agent", name: "OEE Agent", desc: "Shopfloor OEE intelligence", url: "../apps/oee-agent/index.html" },
+  { key: "wheel_assembly", name: "Wheel Assembly Monitor", desc: "Wheel quality monitoring", url: "../apps/wheel-assembly/index.html" }
 ];
+let LAUNCHER = false;      // true when served by launcher/launcher.py
+const START_TIMEOUT = 180000;  // first start of an app (installing packages) can take a while
 
 const THEME_KEY = "dash_theme";
 const PROBE_TIMEOUT = 1500;     // ms to wait for an app before calling it unreachable
-const STATUS_TEXT = { ok: "Online", down: "Not reachable", local: "Local page" };
+const STATUS_TEXT = { ok: "Online", down: "Not reachable", local: "Local page", idle: "Starts when opened", starting: "Starting…" };
 
 let currentApp = null;
 let loadTimer = null;
@@ -480,6 +453,38 @@ function getUrl(app) {
   return app.url;
 }
 
+/* The dashboard theme is handed to every app when it opens. Inside the app the user
+   can still switch; the next time the app is opened it starts in the dashboard theme again. */
+function withTheme(url) {
+  const theme = document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light";
+  try {
+    const u = new URL(url, location.href);
+    u.searchParams.set("theme", theme);
+    return u.href;
+  } catch (e) {
+    return url + (url.includes("?") ? "&" : "?") + "theme=" + theme;
+  }
+}
+
+function esc(t) {
+  return String(t == null ? "" : t).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+
+/* Ask the launcher for the card list and statuses */
+async function loadApps() {
+  try {
+    const r = await fetch("/api/apps", { cache: "no-store" });
+    if (!r.ok) throw new Error(r.status);
+    const data = await r.json();
+    APPS = data.apps;
+    LAUNCHER = true;
+    return data.apps;
+  } catch (e) {
+    LAUNCHER = false;
+    return null;
+  }
+}
+
 /* Relative pages (e.g. oee-copilot.html) can't be probed when the dashboard is opened as a file */
 function isLocalFile(url) {
   try {
@@ -499,8 +504,9 @@ function renderTiles() {
          onclick="openApp('${app.key}')"
          onkeydown="if(event.target===this&&(event.key==='Enter'||event.key===' ')){event.preventDefault();openApp('${app.key}')}">
       <div>
-        <h3>${app.name}</h3>
-        <p>${app.desc}</p>
+        <h3>${esc(app.name)}</h3>
+        <p>${esc(app.desc)}</p>
+        ${app.tech ? `<p class="tech" title="Technology used">${esc(app.tech)}</p>` : ""}
       </div>
       <div class="tile-foot">
         <span class="status"><span class="dot" id="dot-${app.key}"></span><span id="st-${app.key}">Checking…</span></span>
@@ -546,10 +552,18 @@ async function checkStatus(app) {
 function updateSummary() {
   const states = APPS.map(a => appStatus[a.key]).filter(Boolean);
   const down = states.filter(s => s === "down").length;
+  if (LAUNCHER) {
+    const on = states.filter(s => s === "ok").length;
+    const time = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+    document.getElementById("summary").textContent = `${on} of ${APPS.length} running · checked ${time}`;
+    return;
+  }
   const time = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
   document.getElementById("summary").textContent =
     `${states.length - down} of ${APPS.length} available · checked ${time}`;
 }
+
+const LAUNCHER_STATE = { online: "ok", offline: "down", starting: "starting", stopped: "idle", crashed: "idle" };
 
 async function checkAll() {
   if (checking) return;
@@ -557,7 +571,12 @@ async function checkAll() {
   const btn = document.getElementById("refreshBtn");
   btn.disabled = true;
   document.getElementById("refreshLabel").textContent = "Checking…";
-  await Promise.all(APPS.map(checkStatus));
+  const list = LAUNCHER ? await loadApps() : null;
+  if (list) {
+    list.forEach(a => { appStatus[a.key] = LAUNCHER_STATE[a.status] || "idle"; setTileStatus(a, appStatus[a.key]); });
+  } else {
+    await Promise.all(APPS.map(checkStatus));
+  }
   updateSummary();
   btn.disabled = false;
   document.getElementById("refreshLabel").textContent = "Refresh status";
@@ -585,8 +604,13 @@ async function openApp(key) {
   document.body.style.overflow = "hidden";
   document.getElementById("floatBack").focus();
 
-  // Check the service is up first, instead of showing the browser's error page inside the frame
-  if (!isLocalFile(url)) {
+  if (LAUNCHER) {
+    // The launcher starts the app if needed; wait until it answers
+    const ok = await startAndWait(app, token);
+    if (token !== openToken) return;
+    if (!ok) { showError(app, url); return; }
+  } else if (!isLocalFile(url)) {
+    // Check the service is up first, instead of showing the browser's error page inside the frame
     const up = await probe(url);
     if (token !== openToken) return;
     appStatus[app.key] = up ? "ok" : "down";
@@ -598,13 +622,35 @@ async function openApp(key) {
   }
 
   showLoader("Loading " + app.name + "…");
-  document.getElementById("appFrame").src = url;
+  document.getElementById("appFrame").src = withTheme(url);
 
   // If the app is slow or blocks embedding, offer a hint
   loadTimer = setTimeout(() => {
     document.getElementById("loaderText").textContent =
       "Still loading. Apps can take a minute to start after power-on.";
   }, 8000);
+}
+
+async function startAndWait(app, token) {
+  const t0 = Date.now();
+  let first = true;
+  while (Date.now() - t0 < START_TIMEOUT) {
+    let st = "stopped";
+    try {
+      const r = await fetch(`/api/apps/${encodeURIComponent(app.key)}/${first ? "start" : "status"}`,
+                            { method: first ? "POST" : "GET", cache: "no-store" });
+      st = (await r.json()).status;
+    } catch (e) { /* launcher busy: try again */ }
+    if (token !== openToken) return false;
+    if (st === "online") return true;
+    if (st === "offline" || (st === "crashed" && !first)) return false;
+    first = false;
+    const secs = Math.round((Date.now() - t0) / 1000);
+    setTileStatus(app, "starting");
+    showLoader(`Starting ${app.name}… ${secs}s` + (secs > 15 ? " (the first start installs packages and can take a few minutes)" : ""));
+    await new Promise(r => setTimeout(r, 1000));
+  }
+  return false;
 }
 
 function closeApp() {
@@ -637,7 +683,9 @@ function showError(app, url) {
   text.textContent = "Nothing answered at ";
   const code = document.createElement("code");
   code.textContent = url;
-  text.append(code, ". The application may still be starting after power-on. Wait a moment, then press Retry.");
+  text.append(code, LAUNCHER
+    ? ". The launcher could not start it. Its log is in logs/" + app.key + ".log. Press Retry to try again."
+    : ". The application may still be starting after power-on. Wait a moment, then press Retry.");
   document.getElementById("errorPanel").classList.remove("hidden");
 }
 
@@ -664,7 +712,7 @@ document.addEventListener("keydown", e => {
 setInterval(() => { if (!currentApp) checkAll(); }, 10000);
 
 applyTheme(document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light");
-renderTiles();
+loadApps().then(renderTiles);
 </script>
 </body>
 </html>

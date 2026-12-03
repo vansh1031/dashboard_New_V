@@ -1,0 +1,69 @@
+{
+  "_help": "One entry per dashboard card. 'cmd' apps are started by the launcher the first time their card is opened. 'static' apps are served by the launcher itself. 'external' apps are only linked (they run as their own service). Paths in 'cwd' are relative to this file. {python} and {npm} are replaced by the interpreters set in config.env.",
+  "dashboard_port": 8090,
+  "apps": [
+    {
+      "key": "digital_twin",
+      "name": "Digital Twin",
+      "desc": "Interactive 3D globe, plants, factories and machines with live simulated data",
+      "tech": "Three.js · globe.gl · Node.js · SQLite",
+      "url": "http://localhost:3007/",
+      "probe": "http://127.0.0.1:3007/api/health",
+      "cwd": "apps/digital-twin/backend",
+      "cmd": ["{npm}", "start"],
+      "setup": ["{npm}", "install", "--no-audit", "--no-fund"],
+      "setup_marker": "node_modules"
+    },
+    {
+      "key": "edge_ai",
+      "name": "EDGE AI",
+      "desc": "Machine health, fault detection and remaining-useful-life forecasts",
+      "tech": "React · Flask · Isolation Forest · Random Forest",
+      "url": "http://localhost:8080/",
+      "probe": "http://127.0.0.1:8080/",
+      "cwd": "apps/edge-ai",
+      "cmd": ["{python}", "run.py"]
+    },
+    {
+      "key": "hazard_zone",
+      "name": "Hazard Zone Detection",
+      "desc": "Live camera monitoring that stops the machine when a person enters the danger zone",
+      "tech": "OpenCV · MediaPipe Pose, Hands & Face",
+      "url": "http://127.0.0.1:8765/start",
+      "probe": "http://127.0.0.1:8765/api/state",
+      "cwd": "apps/hazard-zone",
+      "cmd": ["./start.sh"],
+      "env": { "NO_BROWSER": "1" }
+    },
+    {
+      "key": "oee_agent",
+      "name": "OEE Agent",
+      "desc": "Shopfloor OEE intelligence, loss analysis and an OEE assistant",
+      "tech": "OEE = Availability × Performance × Quality",
+      "static": "apps/oee-agent"
+    },
+    {
+      "key": "wheel_assembly",
+      "name": "Wheel Assembly Monitor",
+      "desc": "Wheel quality monitoring",
+      "tech": "Vision quality inspection",
+      "static": "apps/wheel-assembly"
+    },
+    {
+      "key": "predictive_maintenance",
+      "name": "Predictive Maintenance",
+      "desc": "Machine health monitoring with remaining-useful-life forecasts",
+      "tech": "Runs as its own service",
+      "url": "http://localhost:5000/",
+      "external": true
+    },
+    {
+      "key": "drone_inspector",
+      "name": "Drone Inspector",
+      "desc": "Drone-based visual inspection with AI classification",
+      "tech": "Runs as its own service",
+      "url": "http://localhost:8000/",
+      "external": true
+    }
+  ]
+}

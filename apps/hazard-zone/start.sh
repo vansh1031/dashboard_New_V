@@ -11,5 +11,6 @@ if [ -z "$PYTHON" ]; then
   else PYTHON=python3
   fi
 fi
-[ -n "$DISPLAY" ] && [ -z "$INVOCATION_ID" ] && export OPEN_BROWSER=1   # not under systemd
+# not under systemd, and not when the EdgeAI launcher starts it (NO_BROWSER=1)
+[ -n "$DISPLAY" ] && [ -z "$INVOCATION_ID" ] && [ -z "$NO_BROWSER" ] && export OPEN_BROWSER=1
 exec "$PYTHON" hazard_server.py

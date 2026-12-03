@@ -60,6 +60,14 @@
 
   // ---- theme resolution ----------------------------------------------------
   function resolveInitialTheme() {
+    // Opened from the EdgeAI dashboard (?theme=dark|light): start in the dashboard theme.
+    // The user can still switch here; the next open from the dashboard resets it.
+    let fromDashboard = null;
+    try { fromDashboard = new URLSearchParams(location.search).get('theme'); } catch (e) {}
+    if (THEMES.includes(fromDashboard)) {
+      writeStore(STORAGE_THEME, fromDashboard);
+      return fromDashboard;
+    }
     const saved = readStore(STORAGE_THEME);
     if (THEMES.includes(saved)) return saved;
     const preferred = (config.theme && config.theme.default) || 'system';
@@ -100,8 +108,15 @@
     return (config.backgrounds || []).map((b) => b.id);
   }
 
+  // The globe keeps one look whatever the app theme is (config.globe.fixedTheme).
+  // Set fixedTheme to null in app-config.js to make it follow light/dark again.
+  function globeTheme(theme) {
+    const fixed = config.globe && config.globe.fixedTheme;
+    return THEMES.includes(fixed) ? fixed : (theme || current);
+  }
+
   function getBackground(theme) {
-    const t = theme || current;
+    const t = globeTheme(theme);
     const saved = readStore(STORAGE_BG_PREFIX + t);
     if (saved && backgroundIds().includes(saved)) return saved;
     const globeCfg = (config.globe && config.globe[t]) || {};
@@ -110,7 +125,7 @@
 
   function setBackground(id) {
     if (!backgroundIds().includes(id)) return;
-    writeStore(STORAGE_BG_PREFIX + current, id);
+    writeStore(STORAGE_BG_PREFIX + globeTheme(), id);
     listeners.forEach((fn) => {
       try { fn(current, { background: id }); } catch (e) { console.error('[theme] listener failed', e); }
     });
@@ -187,7 +202,8 @@
     setBackground,
     /** Reads a CSS custom property for the active theme, e.g. cssVar('--text'). */
     cssVar: (name) => getComputedStyle(root).getPropertyValue(name).trim(),
-    globe: (theme) => Object.assign({}, config.globe || {}, (config.globe || {})[theme || current] || {}),
+    globe: (theme) => Object.assign({}, config.globe || {}, (config.globe || {})[globeTheme(theme)] || {}),
+    globeTheme: () => globeTheme(),
     scene3d: (theme) => ((config.scene3d || {})[theme || current]) || {},
   };
 })();

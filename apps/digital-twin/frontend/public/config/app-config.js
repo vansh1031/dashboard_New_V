@@ -99,6 +99,10 @@ window.APP_CONFIG = {
 
   // Home page 3D globe (globe.gl). All textures are bundled in assets/globe/.
   globe: {
+    // The globe looks the same in light and dark mode ('light' = blue-marble earth on
+    // the daylight background). Only the rest of the app changes theme.
+    // Use 'dark' for the night-lights globe, or null to follow the app theme.
+    fixedTheme: 'light',
     autoRotate: true,
     autoRotateSpeed: 0.5,
     // Hovering a country pin or plant marker pauses the spin so it can be read.
