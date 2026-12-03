@@ -102,7 +102,7 @@ export interface PredictionData extends Partial<DataFreshness> {
   // ✅ MAIN FIELD (important)
   health_score: number;   // 0–100
   motor_off?: boolean;
-  fault_source?: 'ml' | 'rule' | null;   // rule = threshold rule, not the trained model
+  fault_source?: 'ml' | 'rule' | 'signature' | null;   // rule = threshold rule; signature = demo vibration signature
   severity?: 'normal' | 'warning' | 'fault';
 }
 

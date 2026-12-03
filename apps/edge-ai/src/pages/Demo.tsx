@@ -67,7 +67,7 @@ const Demo = () => {
 
       <main className="flex-1 min-h-0 p-4 grid grid-cols-1 xl:grid-cols-[20rem_minmax(0,1fr)_25rem] 2xl:grid-cols-[22.5rem_minmax(0,1fr)_28.75rem] gap-4">
         {/* ── Controls (scrolls on its own) ── */}
-        <div className="xl:min-h-0 xl:overflow-y-auto scrollbar-thin xl:pr-1 order-2 xl:order-1">
+        <div data-assist="demo-controls" className="relative xl:min-h-0 xl:overflow-y-auto scrollbar-thin xl:pr-1 order-2 xl:order-1">
           {info ? (
             <DemoControls info={info} tick={tick} onValues={onValues} onPreset={onPreset} onReset={onReset} />
           ) : (
@@ -76,7 +76,7 @@ const Demo = () => {
         </div>
 
         {/* ── 3D machine (always visible) ── */}
-        <div className="xl:min-h-0 h-[26rem] xl:h-auto order-1 xl:order-2">
+        <div data-assist="machine3d" className="relative xl:min-h-0 h-[26rem] xl:h-auto order-1 xl:order-2">
           <Suspense fallback={<div className="glow-card rounded-xl bg-card h-full" />}>
             <MachineView
               reading={tick?.reading ?? null}
@@ -91,17 +91,17 @@ const Demo = () => {
 
         {/* ── Results (scrolls on its own) ── */}
         <div className="xl:min-h-0 xl:overflow-y-auto scrollbar-thin xl:pr-1 space-y-4 order-3">
-          <StatusCards data={tick?.reading ?? null} anomaly={tick?.prediction ?? null} gridClassName={cardGrid} compact />
-          <PredictionCard data={tick?.prediction ?? null} isLoading={!tick && connected} gridClassName={cardGrid} compact />
-          <FaultDetection data={tick?.prediction ?? null} />
-          <DemoControlPanel control={tick?.control ?? null} onResume={onResume} />
-          <RecommendationPanel data={tick?.recommendations ?? []} />
+          <div data-assist="sensors"><StatusCards data={tick?.reading ?? null} anomaly={tick?.prediction ?? null} gridClassName={cardGrid} compact /></div>
+          <div data-assist="prediction"><PredictionCard data={tick?.prediction ?? null} isLoading={!tick && connected} gridClassName={cardGrid} compact /></div>
+          <div data-assist="demo-fault"><FaultDetection data={tick?.prediction ?? null} /></div>
+          <div data-assist="demo-control"><DemoControlPanel control={tick?.control ?? null} onResume={onResume} /></div>
+          <div data-assist="recommendations"><RecommendationPanel data={tick?.recommendations ?? []} /></div>
           <AlertPanel alerts={(tick?.alerts ?? []).map(toAlert)} readOnly />
-          <HealthTrend data={health} />
+          <div data-assist="demo-charts" className="relative space-y-4"><HealthTrend data={health} />
           <SensorChart data={history} title="Velocity RMS" lines={velocityLines} />
           <SensorChart data={history} title="Acceleration RMS" lines={accelLines} />
           <SensorChart data={history} title="Temperature" lines={tempLines} />
-          <SensorChart data={history} title="Acoustic RMS" lines={acousticLines} />
+          <SensorChart data={history} title="Acoustic RMS" lines={acousticLines} /></div>
         </div>
       </main>
     </div>

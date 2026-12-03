@@ -436,12 +436,14 @@ export class MachineScene {
     pos.needsUpdate = true;
 
     // misalignment → coupling half offsets + glows
-    const mis = (isMis ? 1 : 0) * motion;
+    // effect size follows the measured vibration, so equal values always look the same
+    const sev = 0.45 + 0.55 * clamp01((vmax - 2.8) / 6);
+    const mis = (isMis ? sev : 0) * motion;
     this.halfA.position.set(0, 0.07 * mis, 0.06 * mis); this.halfA.rotation.z = 0.12 * mis;
     this.glow(this.couplingMat, isMis ? col.crit : null, 0.5 + 0.5 * Math.abs(Math.sin(t * 6)));
 
     // imbalance → rotor wobble + heavy spot
-    const imb = Math.max(isImb ? 1 : 0, 0.15 * clamp01((vmax - 1.8) / 3)) * motion * this.rpm;
+    const imb = Math.max(isImb ? sev : 0, 0.15 * clamp01((vmax - 1.8) / 3)) * motion * this.rpm;
     this.rotorPivot.rotation.y = 0.09 * imb * Math.sin(this.angle); this.rotorPivot.rotation.z = 0.09 * imb * Math.cos(this.angle);
     this.glow(this.weightMat, isImb ? col.crit : null, 1.2);
     this.glow(this.rotorMat, isImb ? col.crit : null, 0.18 + 0.12 * Math.sin(t * 6));

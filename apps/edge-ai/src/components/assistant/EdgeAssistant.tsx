@@ -25,8 +25,8 @@ declare global {
 }
 
 const TECH_LABELS = [
-  { selector: '[data-assist="sensors"]', place: 'inside', text: 'Live MQTT sensor stream → Flask API → Server-Sent Events · ISO 10816 limits' },
-  { selector: '[data-assist="prediction"]', place: 'inside', text: 'Random Forest (severity + fault type) · Isolation Forest anomaly score · EMA health · RUL trend' },
+  { selector: '[data-assist="sensors"]', place: 'float', style: { right: '-7px', top: '-7px', zIndex: '2' }, text: 'Live MQTT sensor stream → Flask API → Server-Sent Events · ISO 10816 limits' },
+  { selector: '[data-assist="prediction"]', place: 'float', style: { right: '-7px', top: '-7px', zIndex: '2' }, text: 'Random Forest (severity + fault type) · Isolation Forest anomaly score · EMA health · RUL trend' },
   { selector: '[data-assist="machine3d"]', place: 'float', text: '3D: Three.js (WebGL) · parts coloured by live sensor levels', style: { left: '12px', bottom: '34px' } },
   { selector: '[data-assist="fault"]', place: 'inside', text: 'Fault classifier: scikit-learn Random Forest, rule fallback on thresholds' },
   { selector: '[data-assist="control"]', place: 'inside', text: 'Auto-shutdown: MQTT publish STOP (1) / RUN (0) with audit log in SQLite' },
@@ -34,6 +34,11 @@ const TECH_LABELS = [
   { selector: '[data-assist="charts"]', place: 'float', style: { right: '12px', top: '-14px', zIndex: '1' }, text: 'Recharts (SVG) · history from SQLite, live points appended' },
   { selector: '[data-assist="recommendations"]', place: 'inside', text: 'Rule engine: advice from fault type + severity' },
   { selector: '[data-assist="alerts"]', place: 'inside', text: 'Alerts stored in SQLite · operator acknowledgement' },
+  // Demo (what-if) page
+  { selector: '[data-assist="demo-controls"]', place: 'float', style: { right: '10px', top: '10px', zIndex: '2' }, text: 'What-if values sent to the Flask demo session · own SensorBuffer, never touches the live machine · values glide back after 10 s' },
+  { selector: '[data-assist="demo-fault"]', place: 'inside', text: 'Random Forest fault type · vibration signature (dominant axis, acceleration vs velocity) when only some values are changed' },
+  { selector: '[data-assist="demo-control"]', place: 'inside', text: 'Same shutdown rules as live · STOP / RUN only shown as "would send", never published on MQTT' },
+  { selector: '[data-assist="demo-charts"]', place: 'float', style: { right: '10px', top: '10px', zIndex: '2' }, text: 'Recharts (SVG) · EMA health index and sensor history of this demo session' },
 ];
 
 function scrollTo(target: string) {

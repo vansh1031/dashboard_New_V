@@ -207,3 +207,7 @@ html.light .recharts-default-tooltip { background: hsl(var(--card)) !important; 
 /* Section the Edge Assistant points to ("Go to alert panel") */
 @keyframes assist-flash { 0%, 100% { box-shadow: 0 0 0 0 hsl(var(--primary) / 0); } 30% { box-shadow: 0 0 0 4px hsl(var(--primary) / 0.55); } }
 .assist-flash { animation: assist-flash 1.6s ease-in-out; border-radius: 0.75rem; }
+
+/* "Tech labels" switch in the top bar (shared widget), styled like the theme button */
+.edge-techtoggle { height: 2.25rem; border-radius: 0.5rem; border: 1px solid hsl(var(--border)); background: hsl(var(--secondary)); color: hsl(var(--muted-foreground)); font-size: 0.75rem; font-weight: 600; }
+.edge-techtoggle:hover { color: hsl(var(--foreground)); }

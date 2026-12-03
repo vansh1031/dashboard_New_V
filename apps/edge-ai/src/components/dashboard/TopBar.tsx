@@ -1,7 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Wifi, WifiOff, Activity, Clock, FlaskConical, Sun, Moon, type LucideIcon } from 'lucide-react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import FullscreenButton from '@/components/dashboard/FullscreenButton';
 import { currentTheme, setTheme, Theme } from '@/lib/theme';
 
 import logo from '@/components/assets/YASH-LOGO.svg';
@@ -71,6 +70,8 @@ const TopBar = ({ isConnected, useMock }: TopBarProps) => {
           </nav>
         )}
 
+        <TechToggle />
+
         <time className="text-sm text-muted-foreground font-mono hidden sm:block">
           {dateTime.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })}
           {' · '}
@@ -105,12 +106,22 @@ const TopBar = ({ isConnected, useMock }: TopBarProps) => {
           {theme === 'light' ? <Moon size={16} /> : <Sun size={16} />}
         </button>
 
-        <FullscreenButton />
-
       </div>
     </header>
   );
 };
+
+/** "Tech labels" switch from the shared EdgeAI widget (public/edgeai/edgeai-assistant.js). */
+function TechToggle() {
+  const host = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    const lib = (window as unknown as { EdgeAITech?: { mountToggle?(el: Element, where: string, o: object): HTMLElement | null } }).EdgeAITech;
+    if (!host.current || !lib?.mountToggle) return;
+    const btn = lib.mountToggle(host.current, 'beforeend', { className: 'edge-techtoggle' });
+    return () => { btn?.remove(); };
+  }, []);
+  return <span ref={host} className="contents" />;
+}
 
 function NavItem({ to, icon: Icon, label }: { to: string; icon: LucideIcon; label: string }) {
   const location = useLocation();

@@ -44,6 +44,34 @@ PRESETS = {
 }
 
 
+def vibration_signature(reading: dict):
+    """Fault type from the values alone (classic vibration-analysis signatures).
+
+    The demo uses it so that the same numbers always give the same fault and the
+    same 3D visuals, whether they come from a preset or from the sliders, and also
+    when only some sliders are moved (the ML model needs the full 8-value pattern).
+      overheating  : temperature high, vibration normal
+      bearing      : acceleration high compared with velocity (high-frequency energy)
+      imbalance    : velocity highest on the Z axis
+      misalignment : velocity highest on X / Y
+    Returns None while vibration and temperature are normal.
+    """
+    f = lambda k: float(reading.get(k, 0) or 0)
+    vx, vy, vz = f("vRMSx"), f("vRMSy"), f("vRMSz")
+    amax = max(f("aRMSx"), f("aRMSy"), f("aRMSz"))
+    vmax = max(vx, vy, vz)
+    v_warn = min(THRESHOLDS[k][0] for k in ("vRMSx", "vRMSy", "vRMSz"))
+    a_warn = min(THRESHOLDS[k][0] for k in ("aRMSx", "aRMSy", "aRMSz"))
+    vib_high = vmax >= v_warn or amax >= a_warn
+    if not vib_high:
+        return "overheating" if f("temperature") >= THRESHOLDS["temperature"][0] else None
+    if amax / max(vmax, 0.1) >= 0.2:
+        return "bearing fault"
+    if vz >= max(vx, vy):
+        return "imbalance"
+    return "misalignment"
+
+
 def _clamp(field, value):
     r = RANGES[field]
     return max(r["min"], min(r["max"], float(value)))
@@ -119,6 +147,10 @@ class DemoSession:
             reading["demo"]      = True
 
             pred = predict(reading, buffer=self._buffer)
+            if not pred.get("motor_off"):
+                sig = vibration_signature(reading)
+                if sig and pred.get("status") != "normal" and pred.get("fault_type") != sig:
+                    pred["fault_type"], pred["fault_source"] = sig, "signature"
 
             ts = reading["timestamp"]
             for a in pred.get("alerts", []):

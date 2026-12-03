@@ -719,7 +719,7 @@ def recommendations_for(pred: dict) -> list:
     fault  = pred.get("fault_type", "none") if pred else "none"
     conf   = pred.get("confidence", 0)      if pred else 0
     status = pred.get("status", "normal")   if pred else "normal"
-    source = "Rule" if pred and pred.get("fault_source") == "rule" else "ML"
+    source = {"rule": "Rule", "signature": "Vibration signature"}.get((pred or {}).get("fault_source"), "ML")
 
     if pred and pred.get("motor_off"):
         recs = [RECOMMENDATIONS_NORMAL[0], {"id": "off1", "message": "Motor stopped — good window for inspection and lubrication", "priority": "low", "category": "maintenance"}]

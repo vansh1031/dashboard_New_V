@@ -50,7 +50,9 @@ const FaultDetection = ({ data }: FaultDetectionProps) => {
             <p className="text-xs text-muted-foreground">
               {!hasFault
                 ? 'System operating normally'
-                : data.fault_source === 'rule'
+                : data.fault_source === 'signature'
+                  ? 'Vibration signature of the values (which axis / acceleration dominates)'
+                  : data.fault_source === 'rule'
                   ? 'Detected by threshold rule (no training data for this fault yet)'
                   : 'Fault detected by AI model'}
             </p>
