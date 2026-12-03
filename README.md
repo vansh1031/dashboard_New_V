@@ -9,7 +9,9 @@ application (if it is not running yet) and opens it. Everything runs offline on 
 | EDGE AI | `apps/edge-ai` | Predictive maintenance: live vibration / temperature, ML fault + RUL | Edge Assistant |
 | Hazard Zone | `apps/hazard-zone` | Camera watches a danger zone; humans only, partial bodies too; buzzer via Arduino | Safety Assistant |
 | OEE Agent | `apps/oee-agent` | Shift OEE, loss analysis, what-if simulator, e-ANDON tickets | Shopfloor Copilot |
-| Wheel Assembly | `apps/wheel-assembly` | Vision quality inspection page | — |
+| Wheel Assembly | `apps/wheel-assembly` | Wheel quality monitor: speed, fault injection, anomaly score | — |
+| Predictive Maintenance | `apps/predictive-maintenance` | Arduino sensors (or simulator), health index, anomaly detection, RUL, ML Studio | Maintenance Assistant |
+| Drone Inspector | `apps/drone-inspector` | DJI Tello inspection missions (or simulator): live HUD, mission planner, findings, reports | Flight Assistant |
 
 The list of cards lives in **`apps.json`** (name, port, how to start it, technology label).
 
@@ -17,15 +19,34 @@ The list of cards lives in **`apps.json`** (name, port, how to start it, technol
 
 ```bash
 nano config.env              # Python path, Node folder (Node 22+), dashboard port, autologin
+./deploy/setup-apps.sh       # installs every app's libraries — the ONLY step that needs internet
 sudo ./deploy/install.sh     # one systemd service "edgeai" + full-screen kiosk at login
 ```
+
+`./deploy/setup-apps.sh --check` reports what is installed. The service does not wait for a network,
+so the Jetson boots straight into the dashboard with no internet and no LAN cable.
 
 The dashboard is then at **http://127.0.0.1:8090/** and opens by itself after boot.
 To run it by hand instead: `./start.sh`. Logs of each app: `logs/<app>.log`.
 `sudo systemctl restart edgeai` restarts the dashboard; stopping it also stops every app it started.
 
-The first time a card is opened, its app installs its own dependencies (npm / pip), which can take
-a few minutes; after that it starts in seconds. Apps listed in `EDGEAI_PRELOAD` start at boot.
+Apps listed in `EDGEAI_PRELOAD` start at boot; the rest start when their card is opened. While an app
+starts, the dashboard shows the YASH logo with a loading line; the faint **‹ Dashboard** button
+(bottom-right) goes back. Inside every app the YASH logo (top-right) returns to that app's home.
+
+## Offline
+
+Everything runs with no internet: fonts, maps, 3D models, Chart.js and the chat assistants are all
+local. Only these need internet, and only if you use them:
+
+| What | When |
+|---|---|
+| `deploy/setup-apps.sh` (pip / npm packages, MediaPipe) | once, at installation |
+| EDGE AI live MQTT data | only if `MQTT_BROKER` is a public internet broker (default `broker.emqx.io`); set a local broker in `apps/edge-ai/backend/.env`. Without it the app shows its built-in simulated data |
+| Drone Inspector `CLASSIFIER=clip` | download the CLIP model once with `apps/drone-inspector/scripts/setup_jetson.sh --clip`; it then loads from the local copy only. The default colour heuristic needs nothing |
+| Drone Inspector `CLASSIFIER=vlm` | needs Ollama with a vision model pulled once (`ollama pull …`) |
+
+The DJI Tello is reached over its own Wi-Fi (the Jetson joins the drone's network), not the internet.
 
 ## Theme
 
@@ -36,7 +57,7 @@ both themes.
 
 ## Chat assistants
 
-All four assistants are **rule-based**: the question is matched to an intent with typo-tolerant
+All the assistants are **rule-based**: the question is matched to an intent with typo-tolerant
 word matching and answered from the app's live data, with tables, small charts and buttons that
 navigate or act. No AI model, no API key and no internet — they work on the Jetson offline and
 always give the same answer to the same question. One shared chat panel
@@ -56,3 +77,7 @@ button; add `?labels=off` to a URL to hide them.
 | Digital Twin | `cd apps/digital-twin/backend && npm test` |
 | EDGE AI | `cd apps/edge-ai/backend && venv/bin/python -m pytest -q tests` · `cd apps/edge-ai && npm test && npm run build` |
 | Hazard Zone | `cd apps/hazard-zone && .venv/bin/python -m pytest -q tests` |
+| Drone Inspector | `cd apps/drone-inspector && .venv/bin/python -m pytest -q` |
+
+The dashboard background (`dashboard/bg-room-*.jpg`) is rendered from `tools/render-bg/room.html`
+with `node tools/render-bg/render.js`.

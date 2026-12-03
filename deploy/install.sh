@@ -11,7 +11,8 @@ HERE="$(cd "$(dirname "$0")/.." && pwd)"
 source "$HERE/config.env"
 RUN_USER="${SUDO_USER:-$USER}"
 UHOME="$(getent passwd "$RUN_USER" | cut -d: -f6)"
-chmod +x "$HERE/start.sh" "$HERE/deploy/kiosk.sh" "$HERE/apps/hazard-zone/start.sh"
+chmod +x "$HERE/start.sh" "$HERE"/deploy/*.sh "$HERE/apps/hazard-zone/start.sh" \
+  "$HERE/apps/predictive-maintenance/run.sh" "$HERE/apps/drone-inspector/run.sh"
 mkdir -p "$HERE/logs"; chown "$RUN_USER":"$RUN_USER" "$HERE/logs"
 
 # Remove the old one-service-per-app units, if an earlier version installed them
@@ -27,8 +28,8 @@ PATH_LINE="/usr/local/bin:/usr/bin:/bin"
 cat > /etc/systemd/system/edgeai.service <<UNIT
 [Unit]
 Description=EdgeAI platform (dashboard + on-demand applications)
-After=network-online.target
-Wants=network-online.target
+# No network dependency: the platform must start with no internet / no LAN.
+After=local-fs.target
 
 [Service]
 User=$RUN_USER
@@ -66,4 +67,5 @@ if [ "$AUTOLOGIN" = "yes" ] && [ -f /etc/gdm3/custom.conf ]; then
 fi
 
 echo "Done. Dashboard: http://127.0.0.1:${EDGEAI_PORT:-8090}/   Reboot to test the kiosk: sudo reboot"
+echo "Libraries for the apps: run  ./deploy/setup-apps.sh  once (as your user, needs internet once)."
 echo "Logs: journalctl -u edgeai -f    (each app: $HERE/logs/<app>.log)"

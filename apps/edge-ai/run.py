@@ -136,10 +136,20 @@ def main():
     backend  = args.backend or both
     frontend = args.frontend or both
 
+    # With no internet, a failed install must not stop an app that is already
+    # installed: report it and start with what is there.
+    def guarded(step, installed):
+        try:
+            step()
+        except (subprocess.CalledProcessError, OSError) as e:
+            if args.setup or not installed:
+                raise
+            say(f"Could not update packages ({e}) — no internet? Starting with the installed ones.")
+
     if backend:
-        setup_backend()
+        guarded(setup_backend, os.path.isfile(VENV_PY))
     if frontend:
-        setup_frontend()
+        guarded(setup_frontend, os.path.isdir(os.path.join(ROOT, "node_modules")))
     if not args.setup:
         start(backend, frontend)
 

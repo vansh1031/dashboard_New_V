@@ -4,8 +4,15 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Wheel Assembly — Predictive Maintenance Monitor</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>/* bundled fonts: works offline (headings use Space Grotesk in place of Rajdhani) */
+@font-face{font-family:'Space Grotesk';font-weight:600;font-display:swap;src:url('fonts/space-grotesk-latin-600-normal.woff2') format('woff2')}
+@font-face{font-family:'Space Grotesk';font-weight:700;font-display:swap;src:url('fonts/space-grotesk-latin-700-normal.woff2') format('woff2')}
+@font-face{font-family:'Inter';font-style:normal;font-weight:300 400;font-display:swap;src:url('fonts/inter-latin-400-normal.woff2') format('woff2')}
+@font-face{font-family:'Inter';font-style:normal;font-weight:500;font-display:swap;src:url('fonts/inter-latin-500-normal.woff2') format('woff2')}
+@font-face{font-family:'Inter';font-style:normal;font-weight:600 900;font-display:swap;src:url('fonts/inter-latin-600-normal.woff2') format('woff2')}
+@font-face{font-family:'JetBrains Mono';font-style:normal;font-weight:400;font-display:swap;src:url('fonts/jetbrains-mono-latin-400-normal.woff2') format('woff2')}
+@font-face{font-family:'JetBrains Mono';font-style:normal;font-weight:500 700;font-display:swap;src:url('fonts/jetbrains-mono-latin-500-normal.woff2') format('woff2')}
+</style>
 <style>
   :root{
     --bg-void:#0A0E14;
@@ -42,7 +49,7 @@
     color:var(--text-muted);
     text-transform:uppercase;
   }
-  h1,h2,h3{font-family:'Rajdhani',sans-serif;margin:0;font-weight:700;}
+  h1,h2,h3{font-family:'Rajdhani','Space Grotesk',sans-serif;margin:0;font-weight:700;}
 
   /* ===== HEADER ===== */
   header{
@@ -280,7 +287,7 @@
   .alert-inner.stopped{background:rgba(239,68,68,.14);border-color:var(--red);}
   .alert-icon{font-size:30px;flex-shrink:0;}
   .alert-body{flex:1;min-width:220px;}
-  .alert-title{font-family:'Rajdhani',sans-serif;font-weight:700;font-size:18px;text-transform:uppercase;letter-spacing:.03em;margin-bottom:4px;}
+  .alert-title{font-family:'Rajdhani','Space Grotesk',sans-serif;font-weight:700;font-size:18px;text-transform:uppercase;letter-spacing:.03em;margin-bottom:4px;}
   .alert-msg{font-size:13.5px;color:var(--text-primary);line-height:1.5;opacity:.9;}
   .alert-rul{
     font-family:'JetBrains Mono',monospace;font-size:12.5px;color:var(--text-muted);margin-top:6px;

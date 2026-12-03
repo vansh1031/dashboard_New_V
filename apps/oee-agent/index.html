@@ -1040,6 +1040,9 @@ function copilotAnswer(qRaw){
   }
 
   // 9) greeting / help / fallback
+  if(has('oee','status','how is','how are','score','current','now','today','this shift','overall')){
+    return `**${c.l.name}** — OEE this shift is **${c.O.toFixed(1)}%** (${statusOf(c.O/100).k}).\nA ${c.A.toFixed(1)}% × P ${c.P.toFixed(1)}% × Q ${c.Q.toFixed(1)}%. World-class is 85%.\n\nBiggest drag: **${c.worst.k}** (−${c.worst.loss.toFixed(1)} pts). Ask "why is OEE low" for the full diagnosis.`;
+  }
   return `I read this line's live shift data. I can:\n• Diagnose **why OEE is low** and rank the losses\n• Break down **Availability, Performance, Quality**\n• Explain any **downtime reason** or **defect**\n• Show the **OEE math** and suggest **improvements**\n\nTry: "why is OEE low", "biggest loss", "break down quality", or tap a chip.`;
 }
 
