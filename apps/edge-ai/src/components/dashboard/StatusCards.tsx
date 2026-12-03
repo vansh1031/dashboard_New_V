@@ -12,17 +12,17 @@ interface StatusCardsProps {
 }
 
 function statusColor(status: CardStatus) {
-  if (status === 'critical') return 'text-red-500';
-  if (status === 'warning') return 'text-yellow-400';
+  if (status === 'critical') return 'text-status-critical';
+  if (status === 'warning') return 'text-status-warning';
   if (status === 'unknown') return 'text-muted-foreground';
-  return 'text-green-400';
+  return 'text-status-normal';
 }
 
 function statusBg(status: CardStatus) {
-  if (status === 'critical') return 'bg-red-500/20';
-  if (status === 'warning') return 'bg-yellow-400/20';
+  if (status === 'critical') return 'bg-status-critical/20';
+  if (status === 'warning') return 'bg-status-warning/20';
   if (status === 'unknown') return 'bg-muted';
-  return 'bg-green-400/20';
+  return 'bg-status-normal/20';
 }
 
 function statusText(status: CardStatus) {

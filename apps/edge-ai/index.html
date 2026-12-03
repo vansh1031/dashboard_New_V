@@ -11,12 +11,27 @@
     <meta property="og:description" content="Industrial AI dashboard for predictive maintenance with real-time sensor monitoring" />
     <meta property="og:type" content="website" />
 
+    <!-- Theme before first paint: ?theme= from the EdgeAI launcher wins, then the saved choice (src/lib/theme.ts) -->
+    <script>
+      (function () {
+        var t = new URLSearchParams(location.search).get('theme');
+        if (t !== 'light' && t !== 'dark') { try { t = localStorage.getItem('edgeai.edge.theme'); } catch (e) {} }
+        if (t !== 'light') t = 'dark';
+        try { localStorage.setItem('edgeai.edge.theme', t); } catch (e) {}
+        document.documentElement.classList.add(t);
+        document.documentElement.style.colorScheme = t;
+      })();
+    </script>
+
     <!-- Loading screen: inline so it shows before the app's JavaScript has loaded.
          src/lib/splash.ts hides it once the first live data arrives. -->
     <style>
       .splash { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; background: #0e1117;
                 color: #e6ebf2; font-family: Inter, system-ui, "Segoe UI", sans-serif;
                 transition: opacity .6s cubic-bezier(.2, .8, .2, 1), visibility .6s; }
+      html.light .splash { background: #f3f6fa; color: #0e2a47; }
+      html.light .splash-bar { background: #d9e0e7; }
+      html.light .splash-sub { color: #5b6b7c; }
       body:not(.booting) .splash { opacity: 0; visibility: hidden; }
       .splash-inner { text-align: center; animation: splash-rise .8s cubic-bezier(.2, .8, .2, 1) both; }
       .splash-logo { width: 190px; max-width: 50vw; height: auto; }
@@ -45,6 +60,8 @@
       </div>
     </div>
     <div id="root"></div>
+    <!-- Shared EdgeAI chat panel + pitch-mode tech labels (copied from shared/ by tools/sync-shared.sh) -->
+    <script src="/edgeai/edgeai-assistant.js"></script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

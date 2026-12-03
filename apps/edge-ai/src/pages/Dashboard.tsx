@@ -137,29 +137,29 @@ const Dashboard = () => {
         {/* ── 8 cards (left) + 3D machine (right) ── */}
         <div className="grid grid-cols-1 xl:grid-cols-2 gap-6 items-stretch">
           <div className="flex flex-col gap-4">
-            <StatusCards data={data} anomaly={prediction} isLoading={isLoading} gridClassName="grid grid-cols-2 md:grid-cols-4 xl:grid-cols-2 gap-4" compact />
-            <PredictionCard data={prediction} isLoading={isLoading} gridClassName="grid grid-cols-2 md:grid-cols-4 xl:grid-cols-2 gap-4" compact />
+            <div data-assist="sensors"><StatusCards data={data} anomaly={prediction} isLoading={isLoading} gridClassName="grid grid-cols-2 md:grid-cols-4 xl:grid-cols-2 gap-4" compact /></div>
+            <div data-assist="prediction"><PredictionCard data={prediction} isLoading={isLoading} gridClassName="grid grid-cols-2 md:grid-cols-4 xl:grid-cols-2 gap-4" compact /></div>
           </div>
-          <Suspense fallback={<div className="glow-card rounded-xl bg-card min-h-[26rem]" />}>
+          <div data-assist="machine3d" className="relative flex"><Suspense fallback={<div className="glow-card rounded-xl bg-card min-h-[26rem] w-full" />}>
             <MachineView
               reading={data}
               status={prediction?.status ?? null}
               faultType={prediction?.fault_type ?? null}
               motorOff={Boolean(prediction?.motor_off)}
               limits={thresholds as Record<string, { warning: number; critical: number }>}
-              className="min-h-[26rem] h-full"
+              className="min-h-[26rem] h-full w-full"
             />
-          </Suspense>
+          </Suspense></div>
         </div>
 
         {/* ── Fault detection | Machine control ── */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          <FaultDetection data={prediction} />
-          <ControlPanel control={control} onChanged={setControl} />
+          <div data-assist="fault"><FaultDetection data={prediction} /></div>
+          <div data-assist="control"><ControlPanel control={control} onChanged={setControl} /></div>
         </div>
 
         {/* ── Forecast + Health Trend ── */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div data-assist="forecast" className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
 
           <ForecastChart
             data={forecast?.vRMSy || []}
@@ -184,7 +184,7 @@ const Dashboard = () => {
         <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
 
           <div className="lg:col-span-3 space-y-6">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div data-assist="charts" className="grid grid-cols-1 md:grid-cols-2 gap-6">
 
               <SensorChart data={history} title="Velocity RMS" lines={velocityLines} />
               <SensorChart data={history} title="Acceleration RMS" lines={accelLines} />
@@ -197,8 +197,8 @@ const Dashboard = () => {
           </div>
 
           <div className="lg:col-span-1 lg:self-start space-y-6">
-            <RecommendationPanel data={recommendations} />
-            <AlertPanel alerts={alerts} onAcknowledged={updateAlert} />
+            <div data-assist="recommendations"><RecommendationPanel data={recommendations} /></div>
+            <div data-assist="alerts"><AlertPanel alerts={alerts} onAcknowledged={updateAlert} /></div>
           </div>
 
         </div>

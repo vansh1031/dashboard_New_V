@@ -63,6 +63,39 @@
   }
 }
 
+/* Light theme: same tokens, light values (html.light — set from ?theme= or the top-bar switch) */
+@layer base {
+  html.light {
+    --background: 214 30% 96%;
+    --foreground: 215 45% 14%;
+    --card: 0 0% 100%;
+    --card-foreground: 215 45% 14%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 215 45% 14%;
+    --primary: 205 100% 40%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 214 25% 92%;
+    --secondary-foreground: 215 35% 22%;
+    --muted: 214 25% 92%;
+    --muted-foreground: 215 15% 40%;
+    --accent: 205 100% 40%;
+    --accent-foreground: 0 0% 100%;
+    --success: 142 70% 32%;
+    --warning: 32 95% 40%;
+    --status-normal: 142 70% 32%;
+    --status-warning: 32 95% 40%;
+    --status-critical: 0 72% 45%;
+    --neon-blue: 205 100% 40%;
+    --neon-glow: 205 100% 40%;
+    --border: 214 22% 84%;
+    --input: 214 22% 84%;
+    --ring: 205 100% 40%;
+    --sidebar-background: 214 30% 96%;
+    --sidebar-foreground: 215 45% 14%;
+    --sidebar-border: 214 22% 84%;
+  }
+}
+
 @layer base {
   * {
     @apply border-border;
@@ -95,6 +128,16 @@
     border-color: hsl(205 100% 55% / 0.2);
   }
 
+  html.light .glow-card {
+    box-shadow: 0 1px 2px hsl(215 40% 20% / 0.06), 0 6px 18px -6px hsl(215 40% 20% / 0.14);
+    border: 1px solid hsl(var(--border));
+  }
+  html.light .glow-card:hover {
+    box-shadow: 0 2px 4px hsl(215 40% 20% / 0.08), 0 10px 26px -8px hsl(205 100% 40% / 0.25);
+    border-color: hsl(205 100% 40% / 0.35);
+  }
+  html.light .glow-text { text-shadow: none; }
+
   .glow-text {
     text-shadow: 0 0 20px hsl(205 100% 55% / 0.5);
   }
@@ -120,11 +163,11 @@
   }
 
   .scrollbar-thin::-webkit-scrollbar-track {
-    background: hsl(220 18% 10%);
+    background: hsl(var(--card));
   }
 
   .scrollbar-thin::-webkit-scrollbar-thumb {
-    background: hsl(220 14% 22%);
+    background: hsl(var(--border));
     border-radius: 3px;
   }
 }
@@ -148,3 +191,14 @@
 @keyframes topbar-enter { from { opacity: 0; transform: translateY(-12px); } }
 .topbar-enter { animation: topbar-enter .6s cubic-bezier(.2, .8, .2, 1) both .15s; }
 @media (prefers-reduced-motion: reduce) { .topbar-enter { animation: none; } }
+
+/* Recharts draws its grid / axes with fixed dark colours; follow the theme instead */
+.recharts-cartesian-grid line { stroke: hsl(var(--border)); }
+.recharts-cartesian-axis-line, .recharts-cartesian-axis-tick-line { stroke: hsl(var(--border)); }
+.recharts-cartesian-axis-tick-value, .recharts-cartesian-axis-tick text { fill: hsl(var(--muted-foreground)); }
+.recharts-brush > rect { fill: hsl(var(--muted)); stroke: hsl(var(--border)); }
+html.light .recharts-default-tooltip { background: hsl(var(--card)) !important; border-color: hsl(var(--border)) !important; }
+
+/* Section the Edge Assistant points to ("Go to alert panel") */
+@keyframes assist-flash { 0%, 100% { box-shadow: 0 0 0 0 hsl(var(--primary) / 0); } 30% { box-shadow: 0 0 0 4px hsl(var(--primary) / 0.55); } }
+.assist-flash { animation: assist-flash 1.6s ease-in-out; border-radius: 0.75rem; }

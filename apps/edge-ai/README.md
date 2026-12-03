@@ -26,7 +26,12 @@
 - 💡 AI Recommendations system
 - 📋 Live data table
 - 📱 Fullscreen interactive charts (tap to expand)
-- 🌙 Dark industrial UI theme
+- 🌗 Dark and light theme (sun/moon button; the EdgeAI launcher passes `?theme=light|dark`)
+- 💬 **Edge Assistant** chat (bottom-right): answers from the live data — status, fault, risk / RUL,
+  sensor trends with charts, alerts, recommendations, machine control, limits and "which algorithms
+  are used". Rule-based (`backend/assistant.py`, `POST /api/assistant`), no AI model, works offline.
+- ⚙ **Tech labels** for presentations: each panel names the algorithm / library behind it
+  (toggle with the "Tech labels" button, or open with `?labels=off`)
 
 ---
 

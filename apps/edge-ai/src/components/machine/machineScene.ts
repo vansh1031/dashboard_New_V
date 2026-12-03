@@ -116,6 +116,7 @@ export class MachineScene {
     this.controls.update();
 
     this.buildScene();
+    this.watchTheme();
     this.watchVisibility();
     for (const f of FIELDS) this.shown[f] = 0;
   }
@@ -175,6 +176,27 @@ export class MachineScene {
     this.tags.forEach(t => t.el.remove());
   }
 
+  // ── Light / dark theme (follows the <html class="light"> switch) ──
+  private floor?: THREE.Mesh;
+  private grid?: THREE.GridHelper;
+  private applyTheme() {
+    const light = document.documentElement.classList.contains('light');
+    const bg = new THREE.Color(light ? '#e6ebf1' : COLORS.panel);
+    this.renderer.setClearColor(bg);
+    (this.scene.fog as THREE.Fog).color.copy(bg);
+    if (this.floor) (this.floor.material as THREE.MeshStandardMaterial).color.set(light ? 0xcfd7e1 : 0x121821);
+    if (this.grid) {
+      const mats = (Array.isArray(this.grid.material) ? this.grid.material : [this.grid.material]) as THREE.LineBasicMaterial[];
+      mats.forEach(m => { m.vertexColors = false; m.color.set(light ? 0xa9b6c6 : 0x24324a); m.needsUpdate = true; });
+    }
+  }
+  private watchTheme() {
+    this.applyTheme();
+    const mo = new MutationObserver(() => this.applyTheme());
+    mo.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+    this.disposers.push(() => mo.disconnect());
+  }
+
   // ── Build ────────────────────────────────────────────────
   private M(color: number, opts: THREE.MeshStandardMaterialParameters = {}) {
     return new THREE.MeshStandardMaterial({ color, roughness: 0.55, metalness: 0.55, ...opts });
@@ -215,6 +237,7 @@ export class MachineScene {
     const floor = new THREE.Mesh(new THREE.CircleGeometry(12, 64), new THREE.MeshStandardMaterial({ color: 0x121821, roughness: 0.95 }));
     floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
     const grid = new THREE.GridHelper(24, 48, 0x24324a, 0x1a2333); grid.position.y = 0.002; scene.add(grid);
+    this.floor = floor; this.grid = grid;
 
     const { machine, motor, bearing, sensor, halfA, halfB, rotorPivot, rotor } = this;
     scene.add(machine);

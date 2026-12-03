@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
-import { Wifi, WifiOff, LayoutDashboard, Clock, FlaskConical } from 'lucide-react';
+import { Wifi, WifiOff, Activity, Clock, FlaskConical, Sun, Moon, type LucideIcon } from 'lucide-react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import FullscreenButton from '@/components/dashboard/FullscreenButton';
+import { currentTheme, setTheme, Theme } from '@/lib/theme';
 
-// ✅ Sahi path — tera logo yahan hai
 import logo from '@/components/assets/YASH-LOGO.svg';
 
 interface TopBarProps {
@@ -16,6 +16,13 @@ const TopBar = ({ isConnected, useMock }: TopBarProps) => {
   const location = useLocation();
   const navigate = useNavigate();
   const isDemo = location.pathname === '/demo';
+  const isHistory = location.pathname === '/history';
+  const [theme, setThemeState] = useState<Theme>(currentTheme);
+  const toggleTheme = () => {
+    const next: Theme = theme === 'light' ? 'dark' : 'light';
+    setTheme(next);
+    setThemeState(next);
+  };
 
   useEffect(() => {
     const timer = setInterval(() => setDateTime(new Date()), 1000);
@@ -23,30 +30,22 @@ const TopBar = ({ isConnected, useMock }: TopBarProps) => {
   }, []);
 
   return (
-    <header className="topbar-enter flex flex-wrap items-center justify-between gap-3 px-4 sm:px-6 py-3 border-b border-border bg-card/50 backdrop-blur-sm">
-      <div className="flex items-center gap-4">
+    // Three columns: title | YASH logo (centred) | controls
+    <header className="topbar-enter flex flex-wrap lg:grid lg:grid-cols-[1fr_auto_1fr] items-center justify-between gap-3 px-4 sm:px-6 py-3 border-b border-border bg-card/50 backdrop-blur-sm">
+      <h1 className="text-lg font-bold tracking-tight min-w-0 lg:justify-self-start">
+        <span className="text-primary glow-text">EDGE AI</span>
+        <span className="text-muted-foreground font-normal ml-2 hidden md:inline">
+          Predictive Maintenance Dashboard
+        </span>
+      </h1>
 
-        <div className="flex items-center gap-2">
-          {/* ✅ Logo image — YT text ki jagah */}
-          <img
-            src={logo}
-            alt="Yash Technology Logo"
-            className="h-8 w-auto object-contain"
-          />
-        </div>
+      <img
+        src={logo}
+        alt="YASH Technologies"
+        className="h-9 w-auto object-contain order-first lg:order-none mx-auto lg:justify-self-center"
+      />
 
-        <div className="h-6 w-px bg-border" />
-
-        <h1 className="text-lg font-bold tracking-tight">
-          <span className="text-primary glow-text">EDGE AI</span>
-          <span className="text-muted-foreground font-normal ml-2 hidden md:inline">
-            Predictive Maintenance Dashboard
-          </span>
-        </h1>
-
-      </div>
-
-      <div className="flex flex-wrap items-center gap-3 sm:gap-4">
+      <div className="flex flex-wrap items-center gap-3 sm:gap-4 lg:justify-self-end">
         {/* Normal = live machine, Demo = what-if page (never affects Normal) */}
         <label className="flex items-center gap-1.5 text-xs text-muted-foreground">
           <span className="hidden lg:inline">Mode</span>
@@ -63,10 +62,12 @@ const TopBar = ({ isConnected, useMock }: TopBarProps) => {
           </select>
         </label>
 
+        {/* Only the page you can go to: History from live, Live from History */}
         {!isDemo && (
           <nav className="flex items-center gap-1 mr-2">
-            <NavItem to="/"        icon={LayoutDashboard} label="Dashboard" />
-            <NavItem to="/history" icon={Clock}           label="History"   />
+            {isHistory
+              ? <NavItem to="/"        icon={Activity} label="Live view" />
+              : <NavItem to="/history" icon={Clock}    label="History"   />}
           </nav>
         )}
 
@@ -94,13 +95,23 @@ const TopBar = ({ isConnected, useMock }: TopBarProps) => {
           )}
         </div>
 
+        <button
+          type="button"
+          onClick={toggleTheme}
+          title={theme === 'light' ? 'Switch to dark mode' : 'Switch to light mode'}
+          aria-label={theme === 'light' ? 'Switch to dark mode' : 'Switch to light mode'}
+          className="grid place-items-center w-9 h-9 rounded-lg border border-border bg-secondary text-muted-foreground hover:text-foreground hover:bg-secondary/80 active:scale-95 transition"
+        >
+          {theme === 'light' ? <Moon size={16} /> : <Sun size={16} />}
+        </button>
+
         <FullscreenButton />
       </div>
     </header>
   );
 };
 
-function NavItem({ to, icon: Icon, label }: { to: string; icon: any; label: string }) {
+function NavItem({ to, icon: Icon, label }: { to: string; icon: LucideIcon; label: string }) {
   const location = useLocation();
   const active   = location.pathname === to;
 

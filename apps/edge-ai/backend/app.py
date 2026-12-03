@@ -61,6 +61,7 @@ def _env_bool(name, default):
     return os.environ.get(name, str(default)).strip().lower() in ("1", "true", "yes", "on")
 
 # ✅ Real ML engine
+import assistant
 from predict import predict, predict_anomaly, MODELS_LOADED, check_thresholds, THRESHOLDS
 
 app = Flask(__name__)
@@ -804,6 +805,32 @@ def control_resume():
     if not controller.resume(f"MANUAL-RUN by {who}"):
         return jsonify({"error": "Could not publish RUN — MQTT not connected"}), 503
     return jsonify({"ok": True, "control": control_payload()})
+
+
+@app.route("/api/assistant", methods=["POST"])
+def assistant_route():
+    """Edge Assistant chat. Body: {"q": "question"} → reply (see assistant.py)."""
+    q = str((request.get_json(silent=True) or {}).get("q", ""))[:300]
+    with _lock:
+        rows = list(recent_rows)[-1800:]
+        snap = {
+            "reading":         dict(latest_data),
+            "prediction":      dict(latest_pred),
+            "thresholds":      dict(THRESHOLDS),
+            "rows":            rows,
+            "simulated":       bool(latest_data.get("simulated")),
+        }
+    snap.update({
+        "alerts":          store.alerts(50),
+        "recommendations": recommendations_for(latest_pred),
+        "control":         control_payload(),
+        "models_loaded":   MODELS_LOADED,
+    })
+    try:
+        return jsonify(assistant.answer(q, snap))
+    except Exception as e:   # never break the chat panel
+        log.error(f"ASSISTANT error: {e}")
+        return jsonify({"text": "Sorry, something went wrong while reading the machine data."})
 
 
 @app.route("/api/health-check")
