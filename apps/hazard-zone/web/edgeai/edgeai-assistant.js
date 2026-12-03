@@ -447,15 +447,16 @@
         if (!host || host.querySelector(`:scope > .eai-tip[data-rule="${r.id}"]`)) return;
         const b = document.createElement('button');
         b.type = 'button';
-        b.className = 'eai-tip' + (r.dark ? ' eai-tip-dark' : '') + (r.light ? ' eai-tip-light' : '');
+        b.className = 'eai-tip' + (r.place === 'inline' ? ' eai-tip-inline' : '') + (r.dark ? ' eai-tip-dark' : '') + (r.light ? ' eai-tip-light' : '');
         b.dataset.rule = r.id;
         b.textContent = 'i';
         b.setAttribute('aria-label', 'Technology used here: ' + r.text);
         b.setAttribute('aria-expanded', 'false');
-        // 'float' rules keep their own position; the rest sit in the top-right corner
+        // 'float' rules keep their own position, 'inline' ones follow the text (e.g. a heading);
+        // the rest sit in the top-right corner
         if (r.place === 'float' && r.style) Object.assign(b.style, { top: 'auto', right: 'auto', bottom: 'auto', left: 'auto' }, r.style);
         if (r.tipStyle) Object.assign(b.style, r.tipStyle);
-        if (getComputedStyle(host).position === 'static') host.style.position = 'relative';
+        if (r.place !== 'inline' && getComputedStyle(host).position === 'static') host.style.position = 'relative';
         b.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); showPop(b, r.text); });
         host.appendChild(b);
       });
