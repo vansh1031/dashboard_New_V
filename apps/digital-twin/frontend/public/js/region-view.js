@@ -269,14 +269,14 @@
     const ok = plants.filter((p) => p.statusClass === 'ok').length;
     const maint = plants.length - ok;
     const alerts = sum(plants.map((p) => (p.alerts ? p.alerts.total : 0)));
-    ref('flag').textContent = c.flag;
+    ref('flag').innerHTML = window.Flags ? Flags.html(c.flag, 'flag-lg') : c.flag;
     ref('cname').textContent = c.name;
     ref('cmeta').innerHTML =
       `<span><i class="rgn-dot is-good"></i>${ok} operational</span>`
       + (maint ? `<span><i class="rgn-dot is-warn"></i>${maint} maintenance</span>` : '')
       + (alerts ? `<span class="rgn-txt-bad">⚠ ${alerts} active alert${alerts === 1 ? '' : 's'}</span>` : '<span>No active alerts</span>');
     const crumb = document.getElementById('rvCountryName');
-    if (crumb) crumb.textContent = `${c.flag} ${c.name}`;
+    if (crumb) Flags.fill(crumb, c.flag, c.name);
   }
 
   function renderChips() {
@@ -631,7 +631,7 @@
     const b = keys.find((k) => k !== a && state.country.plants.includes(k)) || keys.find((k) => k !== a);
     const options = (sel) => keys.map((k) => {
       const p = state.deps.plantConfig[k];
-      return `<option value="${k}"${k === sel ? ' selected' : ''}>${esc(p.flag)} ${esc(p.name)}</option>`;
+      return `<option value="${k}"${k === sel ? ' selected' : ''}>${esc(p.name)}</option>`;
     }).join('');
     const modal = ref('modal');
     modal.innerHTML = `

@@ -13,6 +13,7 @@
 <!-- UI config first, then the theme runtime (applies theme before first paint). -->
 <script src="config/app-config.js?v=69"></script>
 <script src="js/theme.js?v=69"></script>
+<script src="js/flags.js?v=72"></script>
 <script src="js/splash.js?v=69"></script>
 </head>
 <body>
@@ -59,21 +60,6 @@
         <button id="hdrView2dBtn" class="hdr-toggle-btn" type="button" title="2D Top-Down View">2D</button>
       </div>
 
-      <div class="live-badge"><span class="live-dot"></span>Live</div>
-
-      <div class="plant-select" id="plantSelect">
-        <button class="plant-btn" id="plantBtn" type="button" title="Select Plant / Hierarchy">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/></svg>
-          <span id="plantBtnLabel">🇮🇳 Alpha IoT Hub</span>
-          <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M6 9l6 6 6-6"/></svg>
-        </button>
-        <div class="plant-menu">
-          <div class="menu-label">Global Facilities &amp; Plants</div>
-          <!-- Built from the plant list by renderPlantMenu() in script.js (live machine counts). -->
-          <ul class="tree" id="plantHierarchyTree"></ul>
-        </div>
-      </div>
-
       <div id="authWidget">
         <button id="signInBtn" class="auth-btn">Sign in</button>
         <div id="userChip" class="user-chip hidden">
@@ -113,9 +99,8 @@
   <div id="body-row">
 
     <div id="navRail">
-      <div class="nav-item active" id="navGlobalMap" title="Enterprise Map (Level 1)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 014 10 15.3 15.3 0 01-4 10 15.3 15.3 0 01-4-10 15.3 15.3 0 014-10z"/></svg></div>
-      <div class="nav-sep"></div>
-      <div class="nav-item" id="navOverview" title="Factory Showroom (Level 2)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/></svg></div>
+      <div class="nav-item" id="navGlobalMap" hidden style="display:none" title="Enterprise Map (Level 1)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 014 10 15.3 15.3 0 01-4 10 15.3 15.3 0 01-4-10 15.3 15.3 0 014-10z"/></svg></div>
+      <div class="nav-item active" id="navOverview" title="Factory Showroom (Level 2)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/></svg></div>
       <div class="nav-item" id="navAssets" title="Assets"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg></div>
       <div class="nav-item" id="navSensors" title="Sensors"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v4M12 18v4M4.9 4.9l2.8 2.8M16.3 16.3l2.8 2.8M2 12h4M18 12h4M4.9 19.1l2.8-2.8M16.3 7.7l2.8-2.8"/><circle cx="12" cy="12" r="3"/></svg></div>
       <div class="nav-item" id="navAlerts" title="Alerts"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><path d="M12 9v4M12 17h.01"/></svg><span class="nav-badge hidden" id="navAlertsBadge">0</span></div>
@@ -155,10 +140,10 @@
         <div class="globe-credit" id="globeCredit" hidden>Milky Way: ESA/Gaia/DPAC · Kevinmloch · CC BY-SA 4.0</div>
         <!-- Bottom Quick Country Selector Bar -->
         <div class="globe-quick-bar" id="globeQuickBar">
-          <button class="gqb-btn active" data-country="india" type="button">🇮🇳 India</button>
-          <button class="gqb-btn" data-country="germany" type="button">🇩🇪 Germany</button>
-          <button class="gqb-btn" data-country="usa" type="button">🇺🇸 USA</button>
-          <button class="gqb-btn" data-country="uae" type="button">🇦🇪 UAE</button>
+          <button class="gqb-btn active" data-country="india" type="button"><img class="flag-img" src="assets/flags/in.svg" alt=""> India</button>
+          <button class="gqb-btn" data-country="germany" type="button"><img class="flag-img" src="assets/flags/de.svg" alt=""> Germany</button>
+          <button class="gqb-btn" data-country="usa" type="button"><img class="flag-img" src="assets/flags/us.svg" alt=""> USA</button>
+          <button class="gqb-btn" data-country="uae" type="button"><img class="flag-img" src="assets/flags/ae.svg" alt=""> UAE</button>
         </div>
       </div>
     </div>
@@ -171,7 +156,7 @@
       <div id="rgnRoot"></div>
     </div>
 
-    <div id="palette">
+    <div id="palette" class="collapsed">
       <h2>Factory Assets</h2>
 
       <div id="paletteLibraryPane" class="tab-pane">
@@ -384,17 +369,6 @@
 
   </div> <!-- end body-row -->
 
-  <!-- ============ FOOTER ============ -->
-  <div id="footer">
-    <div class="foot-status">
-      <span>© 2026 YASH Technologies</span>
-      <span class="foot-divider"></span>
-      <span>v1.0.0 Enterprise</span>
-    </div>
-    <div class="foot-right">
-      <span class="status-item" id="footLiveTelemetry">● Realtime Telemetry Feed</span>
-    </div>
-  </div>
 
   <div id="labelLayer" style="position:absolute;inset:0;pointer-events:none;z-index:8;"></div>
 

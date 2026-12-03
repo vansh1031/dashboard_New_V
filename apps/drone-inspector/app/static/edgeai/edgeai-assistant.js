@@ -453,7 +453,7 @@
         b.setAttribute('aria-label', 'Technology used here: ' + r.text);
         b.setAttribute('aria-expanded', 'false');
         // 'float' rules keep their own position; the rest sit in the top-right corner
-        if (r.place === 'float' && r.style) Object.assign(b.style, r.style, { right: r.style.right || 'auto' });
+        if (r.place === 'float' && r.style) Object.assign(b.style, { top: 'auto', right: 'auto', bottom: 'auto', left: 'auto' }, r.style);
         if (r.tipStyle) Object.assign(b.style, r.tipStyle);
         if (getComputedStyle(host).position === 'static') host.style.position = 'relative';
         b.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); showPop(b, r.text); });

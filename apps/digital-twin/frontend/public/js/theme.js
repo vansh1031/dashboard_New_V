@@ -15,7 +15,7 @@
   'use strict';
 
   const STORAGE_THEME = 'twinops.theme';
-  const STORAGE_BG_PREFIX = 'twinops.globeBg.';
+  const STORAGE_BG_PREFIX = 'twinops.globeBg2.';  // v2: new default (deep-sky photo)
   const THEMES = ['light', 'dark'];
 
   const config = window.APP_CONFIG || {};

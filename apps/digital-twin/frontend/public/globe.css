@@ -185,6 +185,14 @@
 /* Real night sky: bright stars only (images are local, see assets/globe/CREDITS.md). */
 :root { --stars-img: url('assets/globe/night-sky.png?v=2'); }
 
+/* 0. Deep sky — the photographed star field (assets/space-bg.jpg), default. */
+.globe-stage.globe-bg--deep-sky {
+  --globe-halo: rgba(90, 150, 255, 0.16);
+  background:
+    radial-gradient(ellipse at 50% 50%, transparent 55%, rgba(0, 0, 0, 0.45) 100%),
+    #010206 url('assets/space-bg.jpg') center / cover no-repeat;
+}
+
 /* 1. Milky Way — real Gaia galaxy panorama, tilted, over the starfield. */
 .globe-stage.globe-bg--milky-way {
   --globe-halo: rgba(90, 140, 255, 0.16);

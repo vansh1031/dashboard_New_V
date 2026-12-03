@@ -91,11 +91,13 @@
   // ---- technology labels (toggle with the "Tech labels" button)
   window.EdgeAITech.register([
     { selector: '#globeStage', place: 'float', text: '3D globe: globe.gl on Three.js / WebGL · NASA Blue Marble texture', light: true, style: { left: '16px', top: '16px' } },
-    { selector: '#globeQuickBar', place: 'float', text: 'Live plant status from Node.js API', light: true, style: { left: '50%', bottom: 'calc(100% + 6px)', transform: 'translateX(-50%)' } },
+    { selector: '#globeQuickBar', place: 'float', text: 'Live plant status from Node.js API', light: true, style: { right: '-6px', top: '-6px' } },
     { selector: '.rgn-map__box', place: 'float', text: 'Map: Natural Earth (India official boundary) · SVG Mercator projection', style: { left: '12px', bottom: '84px' } },
     { selector: '.rgn-chart', place: 'before', text: 'Chart.js · 5-day OEE from SQLite (A × P × Q)' },
     { selector: '.rgn-strip', place: 'float', text: 'KPIs refresh every 10 s from the Express REST API', style: { right: '12px', top: '-12px' } },
     { selector: '#viewport-wrap', place: 'float', text: '3D: Three.js r128 · glTF + Draco models · parts tinted by live sensor values', style: { left: '50%', top: '10px', transform: 'translateX(-50%)' } },
     { selector: '#dashTop', place: 'float', text: 'OEE = Availability × Performance × Quality · recomputed every minute', style: { right: '8px', top: '-10px' } },
   ]);
+  // Header: between the 3D/2D switch and the theme button.
+  window.EdgeAITech.mountToggle(document.getElementById('headerViewToggle'), 'afterend', { className: 'twin-techtoggle' });
 })();

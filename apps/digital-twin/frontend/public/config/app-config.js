@@ -126,7 +126,7 @@ window.APP_CONFIG = {
       atmosphere: '#7CC4FF',
       arcColor: ['rgba(0, 91, 161, 0.9)', 'rgba(13, 148, 136, 0.9)'],
       ringColor: '0, 91, 161', // r, g, b
-      background: 'daylight', // id from `backgrounds` below
+      background: 'deep-sky', // id from `backgrounds` below
     },
     dark: {
       texture: 'assets/globe/earth-night.jpg', // city lights; alt: assets/globe/earth-dark.jpg
@@ -134,13 +134,14 @@ window.APP_CONFIG = {
       atmosphere: '#3A8DFF',
       arcColor: ['rgba(61, 155, 233, 0.95)', 'rgba(45, 212, 191, 0.95)'],
       ringColor: '61, 155, 233',
-      background: 'milky-way',
+      background: 'deep-sky',
     },
   },
 
   // Backgrounds offered by the picker on the globe page. Remove an entry to
   // hide it. Styles live in globe.css under `.globe-bg--<id>`.
   backgrounds: [
+    { id: 'deep-sky', label: 'Deep sky' },
     { id: 'milky-way', label: 'Milky Way' },
     { id: 'starfield', label: 'Starfield' },
     { id: 'deep-space', label: 'Deep space' },

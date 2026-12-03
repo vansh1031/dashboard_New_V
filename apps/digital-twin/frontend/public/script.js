@@ -2772,7 +2772,7 @@ let camTheta, camPhi, camDist;
 
   const paletteEl = document.getElementById('palette');
   if(navItems.navOverview) navItems.navOverview.addEventListener('click', ()=>{ setActiveNav('navOverview'); closeSectionModal(); paletteEl.classList.add('collapsed'); });
-  if(navItems.navAssets) navItems.navAssets.addEventListener('click', ()=>{ setActiveNav('navAssets'); closeSectionModal(); paletteEl.classList.remove('collapsed'); });
+  if(navItems.navAssets) navItems.navAssets.addEventListener('click', ()=>{ closeSectionModal(); const open = paletteEl.classList.toggle('collapsed') === false; setActiveNav(open ? 'navAssets' : 'navOverview'); });
   if(navItems.navSensors) navItems.navSensors.addEventListener('click', ()=>{ setActiveNav('navSensors'); renderSensorsSection(); });
   if(navItems.navAlerts) navItems.navAlerts.addEventListener('click', ()=>{ setActiveNav('navAlerts'); renderAlertsSection(); });
   if(navItems.navAnalytics) navItems.navAnalytics.addEventListener('click', ()=>{ setActiveNav('navAnalytics'); renderAnalyticsSection(); });
@@ -3108,6 +3108,7 @@ function switchHierarchyLevel(level, updateHash = true) {
     if (mapEl) mapEl.classList.add('view-hidden');
     if (regionEl) regionEl.classList.add('view-hidden');
     if (paletteEl) paletteEl.classList.remove('view-hidden');
+    if (paletteEl) paletteEl.classList.add('collapsed');   // factory only; the Assets button opens the list
     if (dashboardGridEl) dashboardGridEl.classList.remove('view-hidden');
     if (sideEl) sideEl.classList.remove('view-hidden');
     if (labelLayerEl) labelLayerEl.classList.remove('view-hidden');
@@ -3123,9 +3124,9 @@ function switchHierarchyLevel(level, updateHash = true) {
     if (navOverview) navOverview.classList.add('active');
 
     const currentPlantInfo = plantConfig[currentActivePlant] || plantConfig.alpha;
-    if (breadcrumbPlantName) breadcrumbPlantName.textContent = `${currentPlantInfo.flag} ${currentPlantInfo.name}`;
+    if (breadcrumbPlantName) Flags.fill(breadcrumbPlantName, currentPlantInfo.flag, currentPlantInfo.name);
     const plantBtnLabel = document.getElementById('plantBtnLabel');
-    if (plantBtnLabel) plantBtnLabel.textContent = `${currentPlantInfo.flag} ${currentPlantInfo.name}`;
+    if (plantBtnLabel) Flags.fill(plantBtnLabel, currentPlantInfo.flag, currentPlantInfo.name);
     const hdrView3d = document.getElementById('hdrView3dBtn');
     const hdrView2d = document.getElementById('hdrView2dBtn');
     if (hdrView3d) hdrView3d.classList.toggle('active', typeof is2D !== 'undefined' ? !is2D : true);
@@ -3224,8 +3225,8 @@ function selectPlantAndEnter(plantKey) {
 
   const breadcrumbPlantName = document.getElementById('breadcrumbPlantName');
   const plantBtnLabel = document.getElementById('plantBtnLabel');
-  if (breadcrumbPlantName) breadcrumbPlantName.textContent = `${p.flag} ${p.name}`;
-  if (plantBtnLabel) plantBtnLabel.textContent = `${p.flag} ${p.name}`;
+  if (breadcrumbPlantName) Flags.fill(breadcrumbPlantName, p.flag, p.name);
+  if (plantBtnLabel) Flags.fill(plantBtnLabel, p.flag, p.name);
 
   // Update tree active states
   document.querySelectorAll('#plantHierarchyTree .tree-row').forEach(r => {
@@ -3289,7 +3290,7 @@ function buildGlobePin(country) {
   const label = document.createElement('div');
   label.className = 'globe-pin__label';
   const flag = document.createElement('span');
-  flag.textContent = country.flag;
+  flag.innerHTML = window.Flags ? Flags.html(country.flag) : country.flag;
   const name = document.createElement('span');
   name.textContent = country.name;
   label.append(flag, name);
@@ -3401,7 +3402,7 @@ function escapeGlobeText(value) {
 /** Hover card for a plant marker. */
 function plantTooltip(plant) {
   return '<div class="globe-plant-tip">'
-    + '<div class="globe-plant-tip__name">' + escapeGlobeText(plant.flag + ' ' + plant.name) + '</div>'
+    + '<div class="globe-plant-tip__name">' + Flags.html(plant.flag) + ' ' + escapeGlobeText(plant.name) + '</div>'
     + '<div class="globe-plant-tip__status"><span class="globe-plant-tip__dot" style="background:' + plantStatusColor(plant) + '"></span>'
     + escapeGlobeText(plant.status) + '</div>'
     + '<div class="globe-plant-tip__grid">'
@@ -3660,7 +3661,7 @@ function renderPlantMenu(live) {
       <button class="tree-enter-btn" data-plant-enter="all" type="button" title="View Global 3D Globe">3D Globe</button></div></li>`;
   Object.values(countryConfig).forEach((c) => {
     html += `<li class="tree-country"><div class="tree-row tree-row--country" data-country="${plantMenuEsc(c.key)}">
-        <span class="node-name">${plantMenuEsc(c.flag + ' ' + c.name)}</span><span class="node-count">${c.plants.length} plant${c.plants.length === 1 ? '' : 's'}</span></div><ul>`;
+        <span class="node-name">${Flags.html(c.flag)} ${plantMenuEsc(c.name)}</span><span class="node-count">${c.plants.length} plant${c.plants.length === 1 ? '' : 's'}</span></div><ul>`;
     c.plants.forEach((key) => {
       const p = plantConfig[key];
       if (!p) return;
