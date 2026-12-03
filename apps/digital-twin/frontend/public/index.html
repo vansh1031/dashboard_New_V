@@ -6,7 +6,7 @@
 <title>YASH TwinOps — Digital Twin Platform</title>
 <!-- Everything below is served locally so the app works without internet. -->
 <link rel="stylesheet" href="vendor/fonts/fonts.css">
-<link rel="stylesheet" href="style.css?v=69">
+<link rel="stylesheet" href="style.css?v=71">
 <link rel="stylesheet" href="globe.css?v=69">
 <link rel="stylesheet" href="splash.css?v=69">
 <link rel="stylesheet" href="region.css?v=69">
@@ -273,8 +273,8 @@
           </div>
         </div>
         <div class="pfc-actions">
-          <button id="pfcBtnEdit" class="pfc-btn">Edit Threshold</button>
-          <button id="pfcBtnConfig" class="pfc-btn">Configure Sensors</button>
+          <button id="pfcBtnEdit" class="pfc-btn">Edit limits</button>
+          <button id="pfcBtnConfig" class="pfc-btn">Map sensor</button>
         </div>
       </div>
 
@@ -327,8 +327,8 @@
         </div>
         <div class="adc-tabs" id="adcTabs">
           <button class="adc-tab active" data-tab="info" type="button">Info</button>
-          <button class="adc-tab" data-tab="sensors" type="button">Sensors</button>
-          <button class="adc-tab" data-tab="thresholds" type="button">Thresholds</button>
+          <button class="adc-tab" data-tab="thresholds" type="button" title="Step 1 — define sensors and their limits">Sensors</button>
+          <button class="adc-tab" data-tab="sensors" type="button" title="Step 2 — map each part to its sensor">Parts</button>
           <button class="adc-tab" data-tab="events" type="button">Events</button>
         </div>
 
@@ -487,9 +487,9 @@
 <script src="vendor/three/GLTFLoader.js"></script>
 <script src="assets/maps/projections.js?v=69"></script>
 <script src="js/region-view.js?v=69"></script>
-<script src="script.js?v=69"></script>
+<script src="script.js?v=71"></script>
 <!-- Twin Assistant + tech labels (shared EdgeAI component, copied by tools/sync-shared.sh) -->
 <script src="vendor/edgeai/edgeai-assistant.js?v=70"></script>
-<script src="js/twin-assistant.js?v=70"></script>
+<script src="js/twin-assistant.js?v=71"></script>
 </body>
 </html>

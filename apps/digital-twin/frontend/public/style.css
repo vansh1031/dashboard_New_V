@@ -1557,3 +1557,18 @@ canvas{display:block;}
 #backToEdgeAI:hover {
   background:var(--surface-2);
 }
+/* Configuration: step guide + live limit preview */
+.cfg-steps{list-style:none;display:flex;gap:6px;margin:0 0 12px;padding:0;counter-reset:s}
+.cfg-steps li{flex:1;display:flex;align-items:center;justify-content:center;gap:5px;font-size:11px;white-space:nowrap;color:var(--slate-500);padding:5px 6px;border-radius:14px;background:rgba(127,127,127,.08)}
+.cfg-steps li span{flex:none;width:18px;height:18px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:10.5px;background:rgba(127,127,127,.2);color:inherit}
+.cfg-steps li.on{color:var(--slate-900,#0f172a);background:rgba(37,99,235,.10);font-weight:600}
+.cfg-steps li.on span{background:#2563eb;color:#fff}
+.cfg-steps li.done span{background:#10b981;color:#fff}
+:root[data-theme="dark"] .cfg-steps li.on{color:#e2e8f0;background:rgba(96,165,250,.16)}
+.cfg-band{margin:8px 0 4px}
+.cfg-band-bar{display:flex;height:10px;border-radius:5px;overflow:hidden;background:rgba(127,127,127,.15)}
+.cfg-band-bar i{display:block;height:100%;transition:width .2s}
+.cfg-band-bar .g{background:#10b981}.cfg-band-bar .y{background:#f59e0b}.cfg-band-bar .r{background:#ef4444}
+.cfg-band-text{margin-top:5px;font-size:11.5px;color:var(--slate-500)}
+.cfg-band-text b.g{color:#059669}.cfg-band-text b.y{color:#d97706}.cfg-band-text b.r{color:#dc2626}
+.cfg-band.bad .cfg-band-bar{opacity:.3}.cfg-band.bad .cfg-band-text{color:#dc2626}

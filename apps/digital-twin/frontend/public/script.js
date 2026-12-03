@@ -1926,7 +1926,8 @@ let camTheta, camPhi, camDist;
   }
 
   function paintAdcPartsList(node, asset, parts, sensors){
-    let html = '<div class="cfg-hint">Match each part to the sensor that actually reports on it — click a part to highlight it on every placed '+escapeHtml(asset.name)+'.</div>';
+    let html = configSteps(2)
+      + '<div class="cfg-hint">Pick, for each part, the sensor that measures it. Click a part name to light it up in the 3D view. New sensors are added on the <b>Sensors</b> tab.</div>';
     html += '<div class="cfg-section-title">Parts <span class="cfg-count">'+parts.length+'</span></div>';
     if(!parts.length){
       html += '<div class="details-empty">No parts defined yet for '+escapeHtml(asset.name)+'.</div>';
@@ -2000,7 +2001,7 @@ let camTheta, camPhi, camDist;
   }
 
   function paintAdcSensorCatalog(node, asset, parts, sensors){
-    let html = '<div class="cfg-section-title">Sensor catalog <span class="cfg-count">'+sensors.length+'</span></div>';
+    let html = configSteps(1) + '<div class="cfg-section-title">Sensor catalog <span class="cfg-count">'+sensors.length+'</span></div>';
     if(isAdmin()) html += '<button type="button" id="adcAddSensorBtn" class="cfg-add-sensor-btn">+ Add sensor</button>';
     if(!sensors.length){
       html += '<div class="details-empty">No sensors defined yet.'+(isAdmin() ? ' Click "+ Add sensor" to create one.' : '')+'</div>';
@@ -2058,13 +2059,14 @@ let camTheta, camPhi, camDist;
     let html = '<div class="cfg-hint">'+(existing?'Editing sensor':'New sensor')+'</div>'
       + '<label class="field-label">Sensor name</label><input class="field-input" id="adcSFName" value="'+escapeAttr(s.sensorName)+'">'
       + '<label class="field-label">Unit</label><input class="field-input" id="adcSFUnit" value="'+escapeAttr(s.unit)+'" placeholder="e.g. °C, %, Nm">'
-      + '<label class="field-label">Green max (below this = green)</label><input class="field-input" id="adcSFGreenMax" type="number" step="0.1" value="'+s.greenMax+'">'
-      + '<label class="field-label">Yellow max (below this = yellow, at/above = red)</label><input class="field-input" id="adcSFYellowMax" type="number" step="0.1" value="'+s.yellowMax+'">'
-      + '<label class="field-label">Simulator range</label>'
+      + '<label class="field-label">Normal (green) up to</label><input class="field-input" id="adcSFGreenMax" type="number" step="0.1" value="'+s.greenMax+'">'
+      + '<label class="field-label">Warning (yellow) up to — anything higher is critical (red)</label><input class="field-input" id="adcSFYellowMax" type="number" step="0.1" value="'+s.yellowMax+'">'
+      + '<label class="field-label">Simulated value range (used when no real sensor is connected)</label>'
       + '<div style="display:flex;gap:8px;"><input class="field-input" id="adcSFSimMin" type="number" step="0.1" value="'+s.simMin+'" placeholder="min"><input class="field-input" id="adcSFSimMax" type="number" step="0.1" value="'+s.simMax+'" placeholder="max"></div>'
       + '<div class="details-actions"><button type="button" id="adcSFSaveBtn" class="primary-btn">Save</button><button type="button" id="adcSFCancelBtn" class="secondary-btn">Cancel</button></div>'
       + '<div class="modal-error" id="adcSFError"></div>';
     adcThresholdsBody.innerHTML = html;
+    enhanceThresholdForm('adcSF');
 
     document.getElementById('adcSFCancelBtn').addEventListener('click', ()=> paintAdcSensorCatalog(node, asset, parts, sensors));
     document.getElementById('adcSFSaveBtn').addEventListener('click', async ()=>{
@@ -2077,7 +2079,7 @@ let camTheta, camPhi, camDist;
         simMax: parseFloat(document.getElementById('adcSFSimMax').value),
       };
       if(Number.isNaN(payload.greenMax) || Number.isNaN(payload.yellowMax) || payload.greenMax >= payload.yellowMax){
-        document.getElementById('adcSFError').textContent = 'Green max must be a number less than yellow max.';
+        document.getElementById('adcSFError').textContent = 'The normal limit must be a number below the warning limit.';
         return;
       }
       try{
@@ -2095,13 +2097,14 @@ let camTheta, camPhi, camDist;
     let html = ''
       + '<label class="field-label">Sensor name</label><input class="field-input" id="adcCfgSensorName" value="'+escapeAttr(cfg.sensorName)+'">'
       + '<label class="field-label">Unit</label><input class="field-input" id="adcCfgUnit" value="'+escapeAttr(cfg.unit)+'" placeholder="e.g. °C, %, Nm">'
-      + '<label class="field-label">Green max (below this = green)</label><input class="field-input" id="adcCfgGreenMax" type="number" step="0.1" value="'+cfg.greenMax+'">'
-      + '<label class="field-label">Yellow max (below this = yellow, at/above = red)</label><input class="field-input" id="adcCfgYellowMax" type="number" step="0.1" value="'+cfg.yellowMax+'">'
-      + '<label class="field-label">Simulator range</label>'
+      + '<label class="field-label">Normal (green) up to</label><input class="field-input" id="adcCfgGreenMax" type="number" step="0.1" value="'+cfg.greenMax+'">'
+      + '<label class="field-label">Warning (yellow) up to — anything higher is critical (red)</label><input class="field-input" id="adcCfgYellowMax" type="number" step="0.1" value="'+cfg.yellowMax+'">'
+      + '<label class="field-label">Simulated value range (used when no real sensor is connected)</label>'
       + '<div style="display:flex;gap:8px;"><input class="field-input" id="adcCfgSimMin" type="number" step="0.1" value="'+cfg.simMin+'" placeholder="min"><input class="field-input" id="adcCfgSimMax" type="number" step="0.1" value="'+cfg.simMax+'" placeholder="max"></div>'
       + (isAdmin() ? '<div class="details-actions"><button type="button" id="adcCfgSaveBtn" class="primary-btn">Save Changes</button></div>' : '')
       + '<div class="modal-error" id="adcCfgError"></div>';
     adcThresholdsBody.innerHTML = html;
+    enhanceThresholdForm('adcCfg');
     if(!isAdmin()){
       adcThresholdsBody.querySelectorAll('input').forEach(i=> i.disabled = true);
       return;
@@ -2116,7 +2119,7 @@ let camTheta, camPhi, camDist;
         simMax: parseFloat(document.getElementById('adcCfgSimMax').value),
       };
       if(Number.isNaN(payload.greenMax) || Number.isNaN(payload.yellowMax) || payload.greenMax >= payload.yellowMax){
-        document.getElementById('adcCfgError').textContent = 'Green max must be a number less than yellow max.';
+        document.getElementById('adcCfgError').textContent = 'The normal limit must be a number below the warning limit.';
         return;
       }
       const errEl = document.getElementById('adcCfgError');
@@ -2131,6 +2134,42 @@ let camTheta, camPhi, camDist;
         errEl.textContent = e.message;
       }
     });
+  }
+
+
+  // ---- Configuration helpers: step guide + live colour-band preview ----
+  // Step 1: define the sensors (name, unit, limits). Step 2: map each part of
+  // a machine to the sensor that measures it. Step 3: watch it live.
+  function configSteps(active){
+    const steps = ['Sensors', 'Parts', 'Live'];
+    return '<ol class="cfg-steps">' + steps.map((t,i)=>
+      '<li class="'+(i+1===active?'on':(i+1<active?'done':''))+'"><span>'+(i+1)+'</span>'+t+'</li>').join('') + '</ol>';
+  }
+  function enhanceThresholdForm(prefix){
+    const g = document.getElementById(prefix+'GreenMax'), y = document.getElementById(prefix+'YellowMax');
+    const lo = document.getElementById(prefix+'SimMin'), hi = document.getElementById(prefix+'SimMax');
+    const unitEl = document.getElementById(prefix+'Unit');
+    if(!g || !y || !lo || !hi) return;
+    const band = document.createElement('div');
+    band.className = 'cfg-band';
+    band.innerHTML = '<div class="cfg-band-bar"><i class="g"></i><i class="y"></i><i class="r"></i></div><div class="cfg-band-text"></div>';
+    y.insertAdjacentElement('afterend', band);
+    const paint = ()=>{
+      const gv = parseFloat(g.value), yv = parseFloat(y.value);
+      let a = parseFloat(lo.value), b = parseFloat(hi.value);
+      const u = unitEl ? (unitEl.value.trim() ? ' '+unitEl.value.trim() : '') : '';
+      const text = band.querySelector('.cfg-band-text');
+      const bad = Number.isNaN(gv) || Number.isNaN(yv) || gv >= yv;
+      band.classList.toggle('bad', bad);
+      if(bad){ text.textContent = 'The normal limit must be below the warning limit.'; return; }
+      if(Number.isNaN(a) || Number.isNaN(b) || a >= b){ a = Math.min(0, gv); b = yv + (yv - gv); }
+      const span = b - a, pct = v => Math.max(0, Math.min(100, (v - a) / span * 100));
+      const [eg, ey, er] = band.querySelectorAll('i');
+      eg.style.width = pct(gv)+'%'; ey.style.width = (pct(yv) - pct(gv))+'%'; er.style.width = (100 - pct(yv))+'%';
+      text.innerHTML = '<b class="g">Normal</b> up to '+gv+u+' · <b class="y">Warning</b> '+gv+'–'+yv+u+' · <b class="r">Critical</b> above '+yv+u;
+    };
+    [g, y, lo, hi, unitEl].forEach(el=> el && el.addEventListener('input', paint));
+    paint();
   }
 
   const configureModalBody = document.getElementById('configureModalBody');
@@ -2183,13 +2222,14 @@ let camTheta, camPhi, camDist;
     let html = ''
       + '<label class="field-label">Sensor name</label><input class="field-input" id="cfgSensorName" value="'+escapeAttr(cfg.sensorName)+'">'
       + '<label class="field-label">Unit</label><input class="field-input" id="cfgUnit" value="'+escapeAttr(cfg.unit)+'" placeholder="e.g. °C, %, Nm">'
-      + '<label class="field-label">Green max (below this = green)</label><input class="field-input" id="cfgGreenMax" type="number" step="0.1" value="'+cfg.greenMax+'">'
-      + '<label class="field-label">Yellow max (below this = yellow, at/above = red)</label><input class="field-input" id="cfgYellowMax" type="number" step="0.1" value="'+cfg.yellowMax+'">'
-      + '<label class="field-label">Simulator range</label>'
+      + '<label class="field-label">Normal (green) up to</label><input class="field-input" id="cfgGreenMax" type="number" step="0.1" value="'+cfg.greenMax+'">'
+      + '<label class="field-label">Warning (yellow) up to — anything higher is critical (red)</label><input class="field-input" id="cfgYellowMax" type="number" step="0.1" value="'+cfg.yellowMax+'">'
+      + '<label class="field-label">Simulated value range (used when no real sensor is connected)</label>'
       + '<div style="display:flex;gap:8px;"><input class="field-input" id="cfgSimMin" type="number" step="0.1" value="'+cfg.simMin+'" placeholder="min"><input class="field-input" id="cfgSimMax" type="number" step="0.1" value="'+cfg.simMax+'" placeholder="max"></div>'
       + '<div class="details-actions"><button type="button" id="cfgSaveBtn" class="primary-btn">Save</button><button type="button" id="cfgCancelBtn" class="secondary-btn">Cancel</button></div>'
       + '<div class="modal-error" id="cfgSaveError"></div>';
     configureModalBody.innerHTML = html;
+    enhanceThresholdForm('cfg');
 
     document.getElementById('cfgCancelBtn').addEventListener('click', ()=> paintAssetConfigureRead(asset, cfg));
     document.getElementById('cfgSaveBtn').addEventListener('click', async ()=>{
@@ -2202,7 +2242,7 @@ let camTheta, camPhi, camDist;
         simMax: parseFloat(document.getElementById('cfgSimMax').value),
       };
       if(Number.isNaN(payload.greenMax) || Number.isNaN(payload.yellowMax) || payload.greenMax >= payload.yellowMax){
-        document.getElementById('cfgSaveError').textContent = 'Green max must be a number less than yellow max.';
+        document.getElementById('cfgSaveError').textContent = 'The normal limit must be a number below the warning limit.';
         return;
       }
       try{
@@ -2241,7 +2281,7 @@ let camTheta, camPhi, camDist;
   }
 
   function paintPartsConfigureBody(asset, sensors){
-    let html = '<div class="cfg-hint">Sensor mapping is now configured per-machine. Select a machine in the 3D scene to map its parts to these sensors. Use this catalog to define the available sensors.</div>';
+    let html = configSteps(1);
 
     html += '<div class="cfg-section-title" style="margin-top:16px;">Sensor catalog <span class="cfg-count">'+sensors.length+'</span></div>';
     if(isAdmin()) html += '<button type="button" id="cfgAddSensorBtn" class="cfg-add-sensor-btn">+ Add sensor</button>';
@@ -2301,13 +2341,14 @@ let camTheta, camPhi, camDist;
     let html = '<div class="cfg-hint">'+(existing?'Editing sensor':'New sensor')+'</div>'
       + '<label class="field-label">Sensor name</label><input class="field-input" id="cfgSFName" value="'+escapeAttr(s.sensorName)+'">'
       + '<label class="field-label">Unit</label><input class="field-input" id="cfgSFUnit" value="'+escapeAttr(s.unit)+'" placeholder="e.g. °C, %, Nm">'
-      + '<label class="field-label">Green max (below this = green)</label><input class="field-input" id="cfgSFGreenMax" type="number" step="0.1" value="'+s.greenMax+'">'
-      + '<label class="field-label">Yellow max (below this = yellow, at/above = red)</label><input class="field-input" id="cfgSFYellowMax" type="number" step="0.1" value="'+s.yellowMax+'">'
-      + '<label class="field-label">Simulator range</label>'
+      + '<label class="field-label">Normal (green) up to</label><input class="field-input" id="cfgSFGreenMax" type="number" step="0.1" value="'+s.greenMax+'">'
+      + '<label class="field-label">Warning (yellow) up to — anything higher is critical (red)</label><input class="field-input" id="cfgSFYellowMax" type="number" step="0.1" value="'+s.yellowMax+'">'
+      + '<label class="field-label">Simulated value range (used when no real sensor is connected)</label>'
       + '<div style="display:flex;gap:8px;"><input class="field-input" id="cfgSFSimMin" type="number" step="0.1" value="'+s.simMin+'" placeholder="min"><input class="field-input" id="cfgSFSimMax" type="number" step="0.1" value="'+s.simMax+'" placeholder="max"></div>'
       + '<div class="details-actions"><button type="button" id="cfgSFSaveBtn" class="primary-btn">Save</button><button type="button" id="cfgSFCancelBtn" class="secondary-btn">Cancel</button></div>'
       + '<div class="modal-error" id="cfgSFError"></div>';
     configureModalBody.innerHTML = html;
+    enhanceThresholdForm('cfgSF');
 
     document.getElementById('cfgSFCancelBtn').addEventListener('click', ()=> paintPartsConfigureBody(asset, sensors));
     document.getElementById('cfgSFSaveBtn').addEventListener('click', async ()=>{
@@ -2320,7 +2361,7 @@ let camTheta, camPhi, camDist;
         simMax: parseFloat(document.getElementById('cfgSFSimMax').value),
       };
       if(Number.isNaN(payload.greenMax) || Number.isNaN(payload.yellowMax) || payload.greenMax >= payload.yellowMax){
-        document.getElementById('cfgSFError').textContent = 'Green max must be a number less than yellow max.';
+        document.getElementById('cfgSFError').textContent = 'The normal limit must be a number below the warning limit.';
         return;
       }
       try{
@@ -3724,6 +3765,25 @@ window.TwinNav = {
     }
     return false;
   },
+  /** Configuration state for the assistant: which machine is selected, can this user edit. */
+  configState() {
+    return { machine: selectedNodeName(), admin: isAdmin(), signedIn: !!currentUser, inPlant: currentHierarchyLevel === 'plant', site: currentActivePlant };
+  },
+  /** Opens a tab of the selected machine's panel: 'sensors' (Parts tab) or 'thresholds' (Sensors tab). */
+  openConfig(tab) {
+    const btn = document.querySelector('#adcTabs .adc-tab[data-tab="' + tab + '"]');
+    if (!btn || !selected) return false;
+    btn.click();
+    btn.scrollIntoView({ block: 'nearest' });
+    return true;
+  },
+  /** Selects the first machine in the current plant so its panel can be configured. */
+  selectFirstMachine() {
+    const node = nodes && nodes[0];
+    if (node) { selectNode(node, null); return true; }
+    return false;
+  },
+  signIn() { openAuthModal('signin'); },
 };
 
 function selectedNodeName() {
