@@ -55,7 +55,7 @@ kbd { margin: 0 1px; }
 .iconbtn:hover { color: var(--text); border-color: var(--line-2); }
 .iconbtn svg { width: 17px; height: 17px; }
 :root[data-theme="dark"] .iconbtn .moon, :root[data-theme="light"] .iconbtn .sun { display: none; }
-.yash { display: flex; align-items: center; height: 40px; padding-left: 8px; margin-left: 4px; border-left: 1px solid var(--line); }
+.yash { display: flex; align-items: center; height: 40px; padding-right: 12px; margin-right: 4px; border-right: 1px solid var(--line); }
 .yash img { height: 34px; width: auto; display: block; }
 :root[data-theme="dark"] .yash .lg-light, :root[data-theme="light"] .yash .lg-dark { display: none; }
 

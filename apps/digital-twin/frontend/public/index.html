@@ -35,6 +35,11 @@
   ← Back
 </button>-->
     <div class="brand">
+      <!-- YASH logo top-left; click returns to this app's home (enterprise map) -->
+      <button type="button" class="brand-home" id="brandHome" title="Home" onclick="var n=document.getElementById('navGlobalMap'); if(n) n.click();">
+        <img src="assets/yash-logo.svg" alt="YASH Technologies" class="brand-logo brand-logo--light">
+        <img src="assets/yash-logo-dark.svg" alt="YASH Technologies" class="brand-logo brand-logo--dark">
+      </button>
       <div class="brand-text" id="brandText">
         <h1>YASH TwinOps</h1>
         <span class="sub">Digital Twin Platform</span>
@@ -101,11 +106,6 @@
           </div>
         </div>
       </div>
-      <!-- YASH logo top-right; click returns to this app's home (enterprise map) -->
-      <button type="button" class="brand-home" id="brandHome" title="Home" onclick="var n=document.getElementById('navGlobalMap'); if(n) n.click();">
-        <img src="assets/yash-logo.svg" alt="YASH Technologies" class="brand-logo brand-logo--light">
-        <img src="assets/yash-logo-dark.svg" alt="YASH Technologies" class="brand-logo brand-logo--dark">
-      </button>
     </div>
   </div>
 

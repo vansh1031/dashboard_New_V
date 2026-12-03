@@ -30,14 +30,20 @@ const TopBar = ({ isConnected, useMock }: TopBarProps) => {
   }, []);
 
   return (
-    // title | controls | YASH logo (top-right, click = home)
+    // YASH logo (top-left, click = home) + title | controls
     <header className="topbar-enter flex flex-wrap items-center justify-between gap-3 px-4 sm:px-6 py-3 border-b border-border bg-card/50 backdrop-blur-sm">
+      <div className="flex items-center gap-3 min-w-0">
+        <button type="button" onClick={() => navigate('/')} title="Home" aria-label="Home" className="shrink-0 rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+          <img src={logo} alt="YASH Technologies" className="h-9 w-auto object-contain" />
+        </button>
+        <span className="h-8 w-px bg-border shrink-0" aria-hidden="true" />
       <h1 className="text-lg font-bold tracking-tight min-w-0">
         <span className="text-primary glow-text">EDGE AI</span>
         <span className="text-muted-foreground font-normal ml-2 hidden md:inline">
           Predictive Maintenance Dashboard
         </span>
       </h1>
+      </div>
 
       <div className="flex flex-wrap items-center gap-3 sm:gap-4 ml-auto">
         {/* Normal = live machine, Demo = what-if page (never affects Normal) */}
@@ -101,9 +107,6 @@ const TopBar = ({ isConnected, useMock }: TopBarProps) => {
 
         <FullscreenButton />
 
-        <button type="button" onClick={() => navigate('/')} title="Home" aria-label="Home" className="ml-1 rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-primary">
-          <img src={logo} alt="YASH Technologies" className="h-9 w-auto object-contain" />
-        </button>
       </div>
     </header>
   );

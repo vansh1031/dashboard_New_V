@@ -54,7 +54,7 @@ h3 { margin: 0; font-size: 14px; font-weight: 600; letter-spacing: .02em; }
 .iconbtn:hover { color: var(--text); }
 .iconbtn svg { width: 17px; height: 17px; }
 :root[data-theme="dark"] .iconbtn .moon, :root[data-theme="light"] .iconbtn .sun { display: none; }
-.yash { display: flex; align-items: center; height: 40px; padding-left: 10px; border-left: 1px solid var(--line); }
+.yash { display: flex; align-items: center; height: 40px; padding-right: 12px; margin-right: 4px; border-right: 1px solid var(--line); }
 .yash img { height: 34px; display: block; }
 :root[data-theme="dark"] .yash .lg-light, :root[data-theme="light"] .yash .lg-dark { display: none; }
 .title { font-weight: 700; }
