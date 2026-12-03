@@ -3,9 +3,10 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>EdgeAI Platform</title>
+  <title>EdgeAI Platform · YASH</title>
+  <link rel="icon" href="yash-logo-light.svg">
   <script>
-    /* Apply the saved (or OS) theme before first paint so the page never flashes the wrong colours */
+    /* Saved (or OS) theme before first paint so the page never flashes the wrong colours */
     (function () {
       var t = null;
       try { t = localStorage.getItem("dash_theme"); } catch (e) {}
@@ -16,362 +17,249 @@
     })();
   </script>
   <style>
-    /* Fully offline: no web fonts are downloaded. IBM Plex Sans is used if it is installed on the machine,
-       otherwise the system font is used. */
+    /* Fully offline: system fonts only, every image is in this folder. */
     :root {
-      --brand: #0E2A47;      /* bars, tile edge, floating button */
-      --on-brand: #FFFFFF;   /* text on --brand */
-      --text: #0E2A47;
-      --steel: #5B6B7C;      /* secondary text */
-      --bg: #EEF1F4;
-      --tile: #FFFFFF;
-      --line: #D5DCE3;
-      --accent: #0078C8;
-      --ok: #1F9D55;
-      --off: #B0B8C1;
-      --bad: #C0392B;
-      --hover: #EEF1F4;
-      --btn-light-hover: #E3EAF1;
-      --shadow: rgba(14, 42, 71, .35);
-      --logo-bg: transparent;
-      --font: "IBM Plex Sans", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      --text: #102536;
+      --steel: #4f6072;
+      --glass: rgba(255, 255, 255, .68);
+      --glass-strong: rgba(255, 255, 255, .86);
+      --glass-line: rgba(255, 255, 255, .75);
+      --edge: rgba(16, 37, 54, .08);
+      --accent: #0a6fc2;
+      --ok: #198a4f;
+      --off: #9aa6b2;
+      --bad: #c0392b;
+      --veil: linear-gradient(180deg, rgba(238, 242, 246, .55), rgba(238, 242, 246, .35) 40%, rgba(238, 242, 246, .7));
+      --shadow: 0 10px 30px rgba(16, 37, 54, .10), 0 1px 2px rgba(16, 37, 54, .06);
+      --shadow-hover: 0 18px 40px rgba(16, 37, 54, .16), 0 2px 4px rgba(16, 37, 54, .08);
+      --bg-img: url("bg-room-light.jpg");
+      --font: "IBM Plex Sans", "Inter", "Segoe UI", Roboto, Ubuntu, "Noto Sans", Arial, sans-serif;
+      --mono: ui-monospace, "SFMono-Regular", "DejaVu Sans Mono", Menlo, Consolas, monospace;
       color-scheme: light;
     }
-
     :root[data-theme="dark"] {
-      --brand: #0A1826;
-      --on-brand: #E3E9EF;
-      --text: #E3E9EF;
-      --steel: #98A6B5;
-      --bg: #10171F;
-      --tile: #18222D;
-      --line: #2A3745;
-      --accent: #4DA8F0;
-      --ok: #3DBE73;
-      --off: #556270;
-      --bad: #F0766A;
-      --hover: #223040;
-      --btn-light-hover: #C9D5E1;
-      --shadow: rgba(0, 0, 0, .5);
-      --logo-bg: #FFFFFF;
+      --text: #e7edf3;
+      --steel: #a3b1bf;
+      --glass: rgba(18, 26, 35, .62);
+      --glass-strong: rgba(18, 26, 35, .86);
+      --glass-line: rgba(255, 255, 255, .09);
+      --edge: rgba(0, 0, 0, .25);
+      --accent: #5bb2f5;
+      --ok: #45c47e;
+      --off: #5b6977;
+      --bad: #f07a6e;
+      --veil: linear-gradient(180deg, rgba(9, 13, 18, .55), rgba(9, 13, 18, .35) 40%, rgba(9, 13, 18, .72));
+      --shadow: 0 12px 30px rgba(0, 0, 0, .35);
+      --shadow-hover: 0 18px 44px rgba(0, 0, 0, .5);
+      --bg-img: url("bg-room-dark.jpg");
       color-scheme: dark;
     }
-    :root[data-theme="dark"] .tile { border-left-color: #4A7BAE; }
-
     * { box-sizing: border-box; margin: 0; padding: 0; }
-
     html, body { height: 100%; }
-
     body {
-      font-family: var(--font);
-      background: var(--bg);
-      color: var(--text);
-      display: flex;
-      flex-direction: column;
-      min-height: 100vh;
-      min-height: 100dvh;
-      overflow-x: hidden;
-      -webkit-user-select: none; user-select: none;
-      -webkit-touch-callout: none;
-      touch-action: manipulation;
+      font-family: var(--font); color: var(--text); background: #8a96a3;
+      display: flex; flex-direction: column; min-height: 100vh; min-height: 100dvh; overflow-x: hidden;
+      -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: manipulation;
     }
+    /* blurred factory hall behind everything */
+    .scene { position: fixed; inset: -24px; z-index: -2; background: var(--bg-img) center 40% / cover no-repeat; filter: blur(7px) saturate(1.05); transform: scale(1.03); }
+    .scene::after { content: ""; position: absolute; inset: 0; background: var(--veil); }
 
-    /* ---------- HEADER ---------- */
-    .header {
-      display: flex;
-      align-items: center;
-      gap: 24px;
-      padding: 18px 40px;
-      background: var(--tile);
-      border-bottom: 1px solid var(--line);
-    }
-    .header .logo { height: 38px; background: var(--logo-bg); border-radius: 6px; }
-    :root[data-theme="dark"] .header .logo { height: 42px; padding: 4px 10px; }
-    .header .divider { width: 1px; height: 30px; background: var(--line); }
-    .header h1 { font-size: 22px; font-weight: 600; letter-spacing: 0.2px; }
-
+    /* ---------- header ---------- */
+    .header { display: flex; align-items: center; gap: 18px; padding: 14px clamp(20px, 3.2vw, 56px); }
+    .wordmark { display: flex; align-items: baseline; gap: 12px; }
+    .wordmark h1 { font-size: 22px; font-weight: 650; letter-spacing: .2px; }
+    .wordmark span { font-size: 13px; color: var(--steel); }
+    .spacer { flex: 1; }
     .btn {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      border: 1px solid var(--line);
-      background: transparent;
-      color: var(--text);
-      font: inherit;
-      font-size: 14px;
-      padding: 8px 14px;
-      border-radius: 6px;
-      cursor: pointer;
-      white-space: nowrap;
+      display: inline-flex; align-items: center; gap: 8px; height: 38px; padding: 0 14px; border-radius: 19px;
+      border: 1px solid var(--glass-line); background: var(--glass); color: var(--text); font: inherit; font-size: 13.5px;
+      cursor: pointer; white-space: nowrap; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); box-shadow: var(--shadow);
     }
-    .btn:hover { background: var(--hover); }
+    .btn:hover { background: var(--glass-strong); }
     .btn:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
     .btn:disabled { opacity: .6; cursor: default; }
-    .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
-    .btn.primary:hover { filter: brightness(1.08); }
     .btn svg { width: 16px; height: 16px; flex: none; }
-
-    .theme-toggle { margin-left: auto; }
+    .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
     .theme-toggle .icon-sun { display: none; }
     :root[data-theme="dark"] .theme-toggle .icon-sun { display: block; }
     :root[data-theme="dark"] .theme-toggle .icon-moon { display: none; }
+    .summary { font-size: 13px; color: var(--steel); }
+    .brand { display: flex; align-items: center; height: 46px; padding: 6px 14px; border-radius: 12px; background: var(--glass); border: 1px solid var(--glass-line);
+      backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); box-shadow: var(--shadow); }
+    .brand img { height: 32px; display: block; }
+    :root[data-theme="dark"] .brand .lg-light, :root[data-theme="light"] .brand .lg-dark { display: none; }
 
-    /* ---------- MAIN ---------- */
-    main {
-      flex: 1;
-      width: 100%;
-      max-width: none;
-      margin: 0 auto;
-      padding: 40px clamp(24px, 4vw, 72px) 28px;
-    }
-    .intro {
-      display: flex;
-      align-items: flex-end;
-      justify-content: space-between;
-      gap: 16px;
-      flex-wrap: wrap;
-      margin-bottom: 32px;
-    }
-    .intro h2 { font-size: 30px; font-weight: 600; line-height: 1.2; }
-    .intro p { margin-top: 8px; color: var(--steel); font-size: 15px; }
-    .status-bar { display: flex; align-items: center; gap: 14px; font-size: 13px; color: var(--steel); }
-
-    /* ---------- TILES ---------- */
-    .grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-      gap: 24px;
-    }
-
+    /* ---------- cards ---------- */
+    main { flex: 1; width: 100%; padding: clamp(18px, 3vh, 40px) clamp(20px, 3.2vw, 56px) 24px; }
+    .intro { margin-bottom: 22px; }
+    .intro h2 { font-size: 28px; font-weight: 650; letter-spacing: -.2px; }
+    .intro p { margin-top: 6px; color: var(--steel); font-size: 14.5px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 20px; }
     .tile {
-      position: relative;
-      background: var(--tile);
-      border: 1px solid var(--line);
-      border-left: 4px solid var(--brand);
-      border-radius: 6px;
-      padding: 28px 26px;
-      min-height: 190px;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      cursor: pointer;
-      text-align: left;
-      font: inherit;
-      color: inherit;
-      transition: border-color .15s, transform .15s;
+      position: relative; overflow: hidden; min-height: 196px; padding: 24px 24px 20px; border-radius: 18px; cursor: pointer;
+      display: flex; flex-direction: column; justify-content: space-between; text-align: left; color: inherit; font: inherit;
+      background: var(--glass); border: 1px solid var(--glass-line); box-shadow: var(--shadow);
+      backdrop-filter: blur(16px) saturate(1.15); -webkit-backdrop-filter: blur(16px) saturate(1.15);
+      transition: transform .2s ease, box-shadow .2s ease, background .2s ease;
     }
-    .tile:hover, :root[data-theme="dark"] .tile:hover { border-left-color: var(--accent); transform: translateY(-2px); }
+    .tile::before { /* soft app-coloured glow in the corner, no lines */
+      content: ""; position: absolute; right: -60px; bottom: -70px; width: 220px; height: 220px; border-radius: 50%;
+      background: radial-gradient(closest-side, var(--hue), transparent); opacity: .22; pointer-events: none; transition: opacity .2s;
+    }
+    .tile:hover { transform: translateY(-3px); box-shadow: var(--shadow-hover); background: var(--glass-strong); }
+    .tile:hover::before { opacity: .34; }
     .tile:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
-
-    .tile h3 { font-size: 20px; font-weight: 600; padding-right: 96px; }
-    .tile p { margin-top: 6px; color: var(--steel); font-size: 14px; line-height: 1.5; }
-
-    .tile .tech { margin-top: 10px; font-size: 12px; color: var(--accent); font-family: Consolas, "SF Mono", Menlo, monospace; }
-    .dot.starting { background: #E0A100; animation: pulse 1s ease-in-out infinite; }
-    .dot.idle { background: var(--steel); }
-    @keyframes pulse { 50% { opacity: .35; } }
-    .theme-note { font-size: 12px; color: var(--steel); margin-left: 4px; }
-
-    .tile-foot {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      margin-top: 24px;
-      font-size: 13px;
-      color: var(--steel);
-    }
+    .tile h3 { font-size: 19px; font-weight: 650; padding-right: 70px; }
+    .tile p { margin-top: 6px; color: var(--steel); font-size: 14px; line-height: 1.5; padding-right: 70px; }
+    .tile .tech { margin-top: 10px; font-size: 11.5px; color: var(--steel); font-family: var(--mono); opacity: .9; }
+    .tile-foot { display: flex; align-items: center; gap: 14px; margin-top: 20px; font-size: 13px; color: var(--steel); padding-right: 78px; }
     .status { display: inline-flex; align-items: center; gap: 8px; }
-    .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--off); }
-    .dot.ok { background: var(--ok); }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--off); }
+    .dot.ok { background: var(--ok); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ok) 22%, transparent); }
     .dot.local { background: var(--accent); }
-    .launch { color: var(--accent); font-weight: 600; }
+    .dot.starting { background: #e0a100; animation: blink 1s ease-in-out infinite; }
+    .dot.idle { background: var(--off); }
+    .launch { margin-left: auto; color: var(--accent); font-weight: 600; }
+    @keyframes blink { 50% { opacity: .35; } }
 
-    .edit {
-      position: absolute;
-      top: 12px;
-      right: 12px;
-      border: none;
-      background: transparent;
-      color: var(--steel);
-      font: inherit;
-      font-size: 13px;
-      padding: 4px 8px;
-      border-radius: 4px;
-      cursor: pointer;
-    }
-    .edit:hover { background: var(--hover); color: var(--text); }
-    .edit:focus-visible { outline: 2px solid var(--accent); }
+    /* ---------- mascots: small animated characters, one per application ---------- */
+    .mascot { position: absolute; right: 16px; bottom: 12px; width: 76px; height: 76px; pointer-events: none; }
+    .mascot svg { width: 100%; height: 100%; overflow: visible; }
+    .m-eye { animation: m-blink 4.2s infinite; transform-box: fill-box; transform-origin: center; }
+    @keyframes m-blink { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(.1); } }
+    .m-shadow { fill: rgba(0, 0, 0, .18); transform-box: fill-box; transform-origin: center; }
+    /* digital twin: a cube that jumps (squash and stretch) */
+    .m-jump { animation: m-jump 1.6s cubic-bezier(.3, .0, .4, 1) infinite; transform-box: fill-box; transform-origin: 50% 100%; }
+    @keyframes m-jump { 0%, 100% { transform: translateY(0) scale(1.08, .9); } 12% { transform: translateY(0) scale(.94, 1.06); }
+      45% { transform: translateY(-22px) scale(1, 1); } 70% { transform: translateY(0) scale(1.02, .98); } 80% { transform: translateY(0) scale(1.1, .88); } }
+    .m-jump-shadow { animation: m-jump-sh 1.6s cubic-bezier(.3, .0, .4, 1) infinite; }
+    @keyframes m-jump-sh { 0%, 100%, 70% { transform: scaleX(1); opacity: .9; } 45% { transform: scaleX(.6); opacity: .45; } }
+    /* edge ai: chip with a pulsing antenna light and a gentle bob */
+    .m-bob { animation: m-bob 2.4s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+    @keyframes m-bob { 50% { transform: translateY(-4px); } }
+    .m-pulse { animation: m-pulse 1.2s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+    @keyframes m-pulse { 50% { opacity: .25; transform: scale(.7); } }
+    .m-wave { stroke-dasharray: 40; animation: m-wave 1.6s linear infinite; }
+    @keyframes m-wave { to { stroke-dashoffset: -80; } }
+    /* hazard: hard hat that looks left and right, beacon flashing */
+    .m-look { animation: m-look 3s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+    @keyframes m-look { 0%, 100% { transform: translateX(-3px); } 50% { transform: translateX(3px); } }
+    .m-beacon { animation: m-beacon .9s steps(2) infinite; }
+    @keyframes m-beacon { 50% { fill: #ffe08a; } }
+    /* oee: gauge needle sweeping */
+    .m-needle { animation: m-needle 2.6s ease-in-out infinite; transform-origin: 38px 46px; }
+    @keyframes m-needle { 0%, 100% { transform: rotate(-55deg); } 60% { transform: rotate(48deg); } 75% { transform: rotate(36deg); } }
+    /* wheel: rolling back and forth */
+    .m-slide { animation: m-slide 3.2s ease-in-out infinite; }
+    @keyframes m-slide { 0%, 100% { transform: translateX(-7px); } 50% { transform: translateX(7px); } }
+    .m-turn { animation: m-turn 3.2s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+    @keyframes m-turn { 0%, 100% { transform: rotate(-110deg); } 50% { transform: rotate(110deg); } }
+    /* predictive maintenance: gear turning, wrench tapping */
+    .m-spin { animation: m-spin 6s linear infinite; transform-box: fill-box; transform-origin: center; }
+    @keyframes m-spin { to { transform: rotate(360deg); } }
+    .m-tap { animation: m-tap 1.4s ease-in-out infinite; transform-origin: 60px 22px; }
+    @keyframes m-tap { 0%, 60%, 100% { transform: rotate(0); } 70% { transform: rotate(-22deg); } 80% { transform: rotate(4deg); } }
+    /* drone: hovering with spinning propellers */
+    .m-hover { animation: m-hover 2.2s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+    @keyframes m-hover { 0%, 100% { transform: translateY(0) rotate(-2deg); } 50% { transform: translateY(-6px) rotate(2deg); } }
+    .m-prop { animation: m-prop .18s linear infinite; transform-box: fill-box; transform-origin: center; }
+    @keyframes m-prop { 50% { transform: scaleX(.25); } }
+    .tile:hover .mascot { animation: m-hi .5s ease; }
+    @keyframes m-hi { 40% { transform: scale(1.12) rotate(-4deg); } }
+    body.app-open .mascot * { animation-play-state: paused; }
 
-    /* ---------- FOOTER ---------- */
-    .footer {
-      text-align: center;
-      padding: 18px;
-      font-size: 13px;
-      color: var(--steel);
-      border-top: 1px solid var(--line);
-      background: var(--tile);
-    }
+    /* ---------- footer ---------- */
+    .footer { text-align: center; padding: 14px; font-size: 12.5px; color: var(--steel); }
 
-    /* ---------- IFRAME OVERLAY ---------- */
-    .overlay {
-      position: fixed;
-      inset: 0;
-      z-index: 1000;
-      background: var(--tile);
-      display: none;
-      flex-direction: column;
-    }
-    .overlay.open { display: flex; animation: rise .2s ease-out; }
-    @keyframes rise { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
-
-    .overlay-bar {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      padding: 8px 16px;
-      background: var(--brand);
-      color: var(--on-brand);
-      min-height: 48px;
-      border-bottom: 1px solid var(--line);
-    }
-    .overlay-bar .title { font-size: 16px; font-weight: 600; flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .overlay-bar .url { font-size: 12px; opacity: .65; font-weight: 400; margin-left: 10px; }
-
-    .bar-btn {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      border: 1px solid rgba(255,255,255,.35);
-      background: transparent;
-      color: var(--on-brand);
-      font: inherit;
-      font-size: 13px;
-      padding: 6px 12px;
-      border-radius: 5px;
-      cursor: pointer;
-      white-space: nowrap;
-    }
-    .bar-btn svg { width: 14px; height: 14px; }
-    .bar-btn:hover { background: rgba(255,255,255,.12); }
-    .bar-btn:focus-visible { outline: 2px solid var(--on-brand); outline-offset: 2px; }
-
-    .frame-wrap { position: relative; flex: 1; background: var(--bg); }
-    /* Embedded apps get the dashboard theme via ?theme= when they open */
-    .frame-wrap iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: var(--bg); }
-
-    .loader, .error {
-      position: absolute;
-      inset: 0;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 14px;
-      color: var(--steel);
-      font-size: 14px;
-      background: var(--bg);
-      z-index: 2;
-      padding: 24px;
-      text-align: center;
-    }
-    .loader.hidden, .error.hidden { display: none; }
-    .spinner {
-      width: 34px; height: 34px;
-      border: 3px solid var(--line);
-      border-top-color: var(--accent);
-      border-radius: 50%;
-      animation: spin .8s linear infinite;
-    }
-    @keyframes spin { to { transform: rotate(360deg); } }
-
+    /* ---------- application overlay ---------- */
+    .overlay { position: fixed; inset: 0; z-index: 1000; display: none; flex-direction: column; background: #0b0f14; }
+    :root[data-theme="light"] .overlay { background: #eef1f4; }
+    .overlay.open { display: flex; }
+    .frame-wrap { position: relative; flex: 1; }
+    .frame-wrap iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: transparent; }
+    /* splash while an app starts: YASH logo with a loading line under it */
+    .loader { position: absolute; inset: 0; z-index: 4; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px;
+      background: var(--splash, #0b0f14); transition: opacity .35s ease; }
+    :root[data-theme="light"] .loader { --splash: #f3f5f8; }
+    .loader.hidden { opacity: 0; pointer-events: none; }
+    .loader.gone { display: none; }
+    .loader img { width: 210px; height: auto; }
+    :root[data-theme="dark"] .loader .lg-light, :root[data-theme="light"] .loader .lg-dark { display: none; }
+    .line { position: relative; width: 210px; height: 3px; border-radius: 2px; overflow: hidden; background: color-mix(in srgb, var(--accent) 18%, transparent); }
+    .line i { position: absolute; top: 0; bottom: 0; left: 0; width: 40%; border-radius: 2px; background: var(--accent); animation: slide 1.3s ease-in-out infinite alternate; }
+    @keyframes slide { from { transform: translateX(-30%); } to { transform: translateX(180%); } }
+    .loader-text { min-height: 18px; font-size: 13px; color: var(--steel); text-align: center; max-width: 520px; padding: 0 20px; }
+    .error { position: absolute; inset: 0; z-index: 5; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
+      color: var(--steel); font-size: 14px; background: var(--splash, #0b0f14); padding: 24px; text-align: center; }
+    :root[data-theme="light"] .error { --splash: #f3f5f8; }
+    .error.hidden { display: none; }
     .error svg { width: 40px; height: 40px; color: var(--bad); }
     .error h3 { color: var(--text); font-size: 20px; font-weight: 600; }
-    .error p { max-width: 460px; line-height: 1.5; }
-    .error code { font-family: Consolas, "SF Mono", Menlo, monospace; font-size: 13px; color: var(--text); background: var(--tile); border: 1px solid var(--line); padding: 1px 6px; border-radius: 4px; word-break: break-all; }
+    .error p { max-width: 480px; line-height: 1.5; }
+    .error code { font-family: var(--mono); font-size: 13px; color: var(--text); padding: 1px 6px; border-radius: 4px; background: rgba(127, 127, 127, .15); word-break: break-all; }
     .err-actions { display: flex; gap: 10px; margin-top: 6px; flex-wrap: wrap; justify-content: center; }
-
-    /* Floating back button — stays on top of the iframe content */
+    /* back to the dashboard: very translucent, bottom-right */
     .float-back {
-      position: absolute;
-      left: 18px;
-      bottom: 18px;
-      z-index: 3;
-      border: 1px solid rgba(255,255,255,.15);
-      background: var(--brand);
-      color: var(--on-brand);
-      font: inherit;
-      font-size: 14px;
-      font-weight: 600;
-      padding: 11px 18px;
-      border-radius: 24px;
-      cursor: pointer;
-      box-shadow: 0 4px 14px var(--shadow);
+      position: absolute; right: 16px; bottom: 16px; z-index: 6; display: inline-flex; align-items: center; gap: 6px;
+      height: 40px; padding: 0 14px 0 10px; border-radius: 20px; border: 1px solid rgba(255, 255, 255, .25);
+      background: rgba(20, 28, 38, .38); color: #fff; font: 600 13px var(--font); cursor: pointer;
+      backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); opacity: .32; transition: opacity .2s, background .2s;
     }
-    .float-back:hover { background: var(--accent); color: #fff; }
+    .float-back svg { width: 18px; height: 18px; }
+    .float-back:hover, .float-back:focus-visible { opacity: 1; background: rgba(20, 28, 38, .78); }
     .float-back:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 
-    /* ---------- RESPONSIVE ---------- */
-    @media (max-width: 900px) {
+    @media (max-width: 700px) {
+      .wordmark span, .summary { display: none; }
+      .grid { grid-template-columns: 1fr; }
     }
-    @media (max-width: 600px) {
-      .header, main { padding-left: 20px; padding-right: 20px; }
-      .header { gap: 14px; }
-      .theme-toggle .label { display: none; }
-    }
-    @media (prefers-reduced-motion: reduce) {
-      * { animation: none !important; transition: none !important; }
-    }
-
-    /* Apps fill the whole screen; only a small Back button floats on top */
-    .float-back { left: 14px; bottom: 14px; padding: 8px 14px; font-size: 13px; opacity: .45; transition: opacity .2s; }
-    .float-back:hover, .float-back:focus-visible { opacity: 1; }
-    /* Scale the dashboard up on large / high-resolution screens */
-    @media (min-width: 1900px) { header, main, footer { zoom: 1.25; } }
-    @media (min-width: 2500px) { header, main, footer { zoom: 1.7; } }
-    @media (min-width: 3400px) { header, main, footer { zoom: 2.3; } }
+    @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+    /* Scale up on large / high-resolution screens */
+    @media (min-width: 1900px) { .header, main, .footer { zoom: 1.2; } }
+    @media (min-width: 2500px) { .header, main, .footer { zoom: 1.6; } }
+    @media (min-width: 3400px) { .header, main, .footer { zoom: 2.2; } }
   </style>
 </head>
 <body>
+  <div class="scene" aria-hidden="true"></div>
 
-  <!-- HEADER -->
   <header class="header">
-    <img src="yash-logo.svg" class="logo" alt="Yash Technologies">
-    <span class="divider"></span>
-    <h1>EdgeAI</h1>
+    <div class="wordmark"><h1>EdgeAI</h1><span>Physical AI applications on the Jetson</span></div>
+    <span class="spacer"></span>
+    <span class="summary" id="summary"></span>
+    <button class="btn" id="refreshBtn" type="button" onclick="checkAll()" title="Refresh status">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v6h-6"/></svg>
+      <span id="refreshLabel">Refresh</span>
+    </button>
     <button class="btn theme-toggle" id="themeBtn" type="button" onclick="toggleTheme()">
       <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
       <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
-      <span class="label" id="themeLabel">Dark mode</span>
+      <span id="themeLabel">Dark</span>
     </button>
+    <a class="brand" href="#" onclick="event.preventDefault(); closeApp(); window.scrollTo(0, 0);" title="Home">
+      <img class="lg-light" src="yash-logo-light.svg" alt="YASH Technologies">
+      <img class="lg-dark" src="yash-logo-dark.svg" alt="YASH Technologies">
+    </a>
   </header>
 
-  <!-- TILES -->
   <main>
     <div class="intro">
-      <div>
-        <h2>Applications</h2>
-        <p>Tap an application to open it full screen. Use Back to return here. The theme you pick here is applied to every application when it opens.</p>
-      </div>
-      <div class="status-bar">
-        <span id="summary"></span>
-        <button class="btn" id="refreshBtn" type="button" onclick="checkAll()">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v6h-6"/></svg>
-          <span id="refreshLabel">Refresh status</span>
-        </button>
-      </div>
+      <h2>Applications</h2>
+      <p>Tap a card to open the application. The theme chosen here carries into every application.</p>
     </div>
     <div class="grid" id="grid"></div>
   </main>
 
-  <!-- FOOTER -->
-  <footer class="footer">© 2026 Yash Technologies, EdgeAI Platform</footer>
+  <footer class="footer">© 2026 YASH Technologies · EdgeAI Platform · runs fully offline</footer>
 
-  <!-- IFRAME OVERLAY -->
   <div class="overlay" id="overlay" role="dialog" aria-modal="true" aria-label="Application">
     <div class="frame-wrap">
-      <div class="loader" id="loader">
-        <div class="spinner"></div>
-        <span id="loaderText">Loading…</span>
+      <div class="loader gone" id="loader" aria-live="polite">
+        <img class="lg-light" src="yash-logo-light.svg" alt="YASH Technologies">
+        <img class="lg-dark" src="yash-logo-dark.svg" alt="YASH Technologies">
+        <div class="line"><i></i></div>
+        <div class="loader-text" id="loaderText"></div>
       </div>
       <div class="error hidden" id="errorPanel" role="alert">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 7v6M12 17h.01"/></svg>
@@ -383,124 +271,128 @@
         </div>
       </div>
       <iframe id="appFrame" title="Application" allow="fullscreen; camera; microphone; clipboard-read; clipboard-write"></iframe>
-      <button class="float-back" id="floatBack" type="button" onclick="closeApp()">⬅ Back</button>
+      <button class="float-back" id="floatBack" type="button" onclick="closeApp()" aria-label="Back to the dashboard">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>Dashboard
+      </button>
     </div>
   </div>
 
 <script>
-/* ============================================================
-   APPLICATIONS — edit URLs here
-   ============================================================ */
-/* Cards come from the launcher (apps.json). This list is only used if the
+/* Cards come from the launcher (apps.json). This list is only used when the
    dashboard is opened without the launcher (e.g. straight from disk). */
 let APPS = [
   { key: "digital_twin", name: "Digital Twin", desc: "Interactive 3D factory dashboard", url: "http://localhost:3007/" },
   { key: "edge_ai", name: "EDGE AI", desc: "Machine interactive dashboard", url: "http://localhost:8080/" },
   { key: "hazard_zone", name: "Hazard Zone Detection", desc: "Live camera hazard monitoring", url: "http://127.0.0.1:8765/start" },
   { key: "oee_agent", name: "OEE Agent", desc: "Shopfloor OEE intelligence", url: "../apps/oee-agent/index.html" },
-  { key: "wheel_assembly", name: "Wheel Assembly Monitor", desc: "Wheel quality monitoring", url: "../apps/wheel-assembly/index.html" }
+  { key: "wheel_assembly", name: "Wheel Assembly Monitor", desc: "Wheel quality monitoring", url: "../apps/wheel-assembly/index.html" },
+  { key: "predictive_maintenance", name: "Predictive Maintenance", desc: "Machine health and remaining useful life", url: "http://localhost:5000/" },
+  { key: "drone_inspector", name: "Drone Inspector", desc: "DJI Tello inspection missions", url: "http://localhost:8000/" }
 ];
-let LAUNCHER = false;      // true when served by launcher/launcher.py
-const START_TIMEOUT = 180000;  // first start of an app (installing packages) can take a while
-
+let LAUNCHER = false;            // true when served by launcher/launcher.py
+const START_TIMEOUT = 180000;    // first start of an app can take a while
 const THEME_KEY = "dash_theme";
-const PROBE_TIMEOUT = 1500;     // ms to wait for an app before calling it unreachable
-const STATUS_TEXT = { ok: "Online", down: "Not reachable", local: "Local page", idle: "Starts when opened", starting: "Starting…" };
+const PROBE_TIMEOUT = 1500;
+const STATUS_TEXT = { ok: "Running", down: "Not reachable", local: "Ready", idle: "Starts when opened", starting: "Starting…" };
 
-let currentApp = null;
-let loadTimer = null;
-let openToken = 0;         // cancels an in-flight open when the user closes or opens another app
-let returnFocus = null;
-let checking = false;
-const appStatus = {};      // key -> "ok" | "down" | "local"
-
-/* ============================================================
-   THEME (light / dark) — saved choice wins, otherwise follows the OS
-   ============================================================ */
-function savedTheme() {
-  try {
-    const t = localStorage.getItem(THEME_KEY);
-    return t === "light" || t === "dark" ? t : null;
-  } catch (e) {
-    return null;
+/* ---------- mascots: inline SVG, no emoji font needed ---------- */
+const EYES = (x1, x2, y, r = 3.2) => `<g fill="#14202b"><ellipse class="m-eye" cx="${x1}" cy="${y}" rx="${r}" ry="${r * 1.15}"/><ellipse class="m-eye" cx="${x2}" cy="${y}" rx="${r}" ry="${r * 1.15}"/></g>
+  <circle cx="${x1 + 1}" cy="${y - 1.2}" r="1" fill="#fff"/><circle cx="${x2 + 1}" cy="${y - 1.2}" r="1" fill="#fff"/>`;
+const SMILE = (x, y, w = 8) => `<path d="M${x - w / 2} ${y} q${w / 2} ${w * 0.55} ${w} 0" fill="none" stroke="#14202b" stroke-width="2" stroke-linecap="round"/>`;
+const CHEEKS = (x1, x2, y) => `<circle cx="${x1}" cy="${y}" r="2.6" fill="#ff8a8a" opacity=".55"/><circle cx="${x2}" cy="${y}" r="2.6" fill="#ff8a8a" opacity=".55"/>`;
+const MASCOTS = {
+  digital_twin: { hue: "#3b8bdb", svg: `<svg viewBox="0 0 76 76"><ellipse class="m-shadow m-jump-shadow" cx="38" cy="70" rx="17" ry="3.5" style="transform-origin:38px 70px"/>
+    <g class="m-jump"><path d="M38 14 L60 25 L60 51 L38 63 L16 51 L16 25 Z" fill="#4f9be6"/><path d="M38 14 L60 25 L38 36 L16 25 Z" fill="#8cc4f5"/><path d="M38 36 L60 25 L60 51 L38 63 Z" fill="#2f78c4"/>
+    <path d="M16 25 L38 36 L38 63 L16 51 Z" fill="#4f9be6"/>${EYES(23, 32, 44, 2.8)}${SMILE(27.5, 51, 7)}${CHEEKS(20, 35, 49)}</g></svg>` },
+  edge_ai: { hue: "#18a999", svg: `<svg viewBox="0 0 76 76"><ellipse class="m-shadow" cx="38" cy="70" rx="16" ry="3"/><g class="m-bob">
+    <line x1="38" y1="12" x2="38" y2="20" stroke="#5a6b7b" stroke-width="2"/><circle class="m-pulse" cx="38" cy="10" r="3.5" fill="#22d3b0"/>
+    <g stroke="#7d8d9c" stroke-width="2.4" stroke-linecap="round">${[28, 38, 48].map((x) => `<line x1="${x}" y1="20" x2="${x}" y2="17"/><line x1="${x}" y1="62" x2="${x}" y2="65"/>`).join("")}
+    ${[32, 41, 50].map((y) => `<line x1="15" y1="${y}" x2="12" y2="${y}"/><line x1="61" y1="${y}" x2="64" y2="${y}"/>`).join("")}</g>
+    <rect x="16" y="20" width="44" height="42" rx="9" fill="#1fbfa8"/><rect x="21" y="25" width="34" height="32" rx="6" fill="#8ff0dd"/>
+    ${EYES(32, 44, 38)}${SMILE(38, 46, 8)}<path class="m-wave" d="M22 54 h6 l3 -4 l3 7 l3 -3 h18" fill="none" stroke="#0e8f7d" stroke-width="1.6"/></g></svg>` },
+  hazard_zone: { hue: "#f2a516", svg: `<svg viewBox="0 0 76 76"><ellipse class="m-shadow" cx="38" cy="70" rx="17" ry="3"/>
+    <circle cx="38" cy="44" r="20" fill="#ffd9b0"/><path d="M15 36 Q16 16 38 15 Q60 16 61 36 Z" fill="#f5b316"/><rect x="11" y="34" width="54" height="6" rx="3" fill="#e19b0b"/>
+    <rect x="35" y="10" width="6" height="7" rx="2" class="m-beacon" fill="#ff5a3c"/><g class="m-look">${EYES(31, 45, 47)}${SMILE(38, 55, 8)}</g>${CHEEKS(26, 50, 52)}</svg>` },
+  oee_agent: { hue: "#6d6af0", svg: `<svg viewBox="0 0 76 76"><ellipse class="m-shadow" cx="38" cy="70" rx="17" ry="3"/>
+    <circle cx="38" cy="42" r="25" fill="#7b78f3"/><circle cx="38" cy="42" r="20" fill="#eef0ff"/>
+    <path d="M22 50 A17 17 0 0 1 54 50" fill="none" stroke="#c9ccff" stroke-width="4"/><path d="M22 50 A17 17 0 0 1 30 32" fill="none" stroke="#f07a6e" stroke-width="4"/>
+    <path d="M46 32 A17 17 0 0 1 54 50" fill="none" stroke="#45c47e" stroke-width="4"/>
+    <g class="m-needle"><line x1="38" y1="46" x2="38" y2="28" stroke="#2a2f6b" stroke-width="2.6" stroke-linecap="round"/></g><circle cx="38" cy="46" r="3" fill="#2a2f6b"/>
+    ${EYES(31, 45, 56, 2.2)}${SMILE(38, 60, 6)}</svg>` },
+  wheel_assembly: { hue: "#4a5d70", svg: `<svg viewBox="0 0 76 76"><ellipse class="m-shadow" cx="38" cy="71" rx="17" ry="3"/>
+    <g class="m-slide"><g class="m-turn"><circle cx="38" cy="44" r="25" fill="#2f3a45"/><circle cx="38" cy="44" r="19" fill="#c9d2da"/>
+    ${[0, 72, 144, 216, 288].map((a) => `<rect x="36.5" y="25" width="3" height="7" rx="1.5" fill="#8a97a3" transform="rotate(${a} 38 44)"/>`).join("")}</g>
+    <circle cx="38" cy="44" r="12" fill="#eef2f5"/>${EYES(33.5, 42.5, 42, 2.3)}${SMILE(38, 48, 6)}</g></svg>` },
+  predictive_maintenance: { hue: "#16a3b7", svg: `<svg viewBox="0 0 76 76"><ellipse class="m-shadow" cx="36" cy="70" rx="17" ry="3"/>
+    <g class="m-spin"><path fill="#1aa3b6" d="${gearPath(34, 44, 22, 17, 9)}"/></g><circle cx="34" cy="44" r="13" fill="#bfeff5"/>
+    ${EYES(29, 39, 42, 2.4)}${SMILE(34, 49, 6)}
+    <g class="m-tap"><path d="M52 34 L64 20" stroke="#6b7b8a" stroke-width="5" stroke-linecap="round"/><path d="M60 14 a6 6 0 1 0 8 8 l-3 -1 -1 -3 z" fill="#6b7b8a"/></g></svg>` },
+  drone_inspector: { hue: "#3d8bff", svg: `<svg viewBox="0 0 76 76"><ellipse class="m-shadow" cx="38" cy="71" rx="13" ry="2.6"/><g class="m-hover">
+    <line x1="18" y1="30" x2="58" y2="30" stroke="#55687a" stroke-width="3" stroke-linecap="round"/>
+    <rect x="13" y="26" width="10" height="3" rx="1.5" class="m-prop" fill="#9fb3c6"/><rect x="53" y="26" width="10" height="3" rx="1.5" class="m-prop" fill="#9fb3c6" style="animation-delay:-.09s"/>
+    <rect x="16" y="29" width="4" height="5" rx="1" fill="#55687a"/><rect x="56" y="29" width="4" height="5" rx="1" fill="#55687a"/>
+    <rect x="22" y="32" width="32" height="22" rx="10" fill="#3d8bff"/><rect x="27" y="36" width="22" height="12" rx="6" fill="#d8e8ff"/>
+    ${EYES(33, 43, 42, 2.3)}<circle cx="38" cy="57" r="3.4" fill="#22303d"/><circle cx="38" cy="57" r="1.4" fill="#7cc4ff"/></g></svg>` },
+};
+function gearPath(cx, cy, ro, ri, n) {
+  let d = "";
+  for (let i = 0; i < n * 2; i++) {
+    const r = i % 2 ? ri : ro, a1 = (i / (n * 2)) * Math.PI * 2, a2 = ((i + 1) / (n * 2)) * Math.PI * 2;
+    d += `${i ? "L" : "M"}${(cx + r * Math.cos(a1)).toFixed(1)} ${(cy + r * Math.sin(a1)).toFixed(1)} L${(cx + r * Math.cos(a2)).toFixed(1)} ${(cy + r * Math.sin(a2)).toFixed(1)} `;
   }
+  return d + "Z";
 }
+const DEFAULT_MASCOT = { hue: "#5b8bd6", svg: `<svg viewBox="0 0 76 76"><ellipse class="m-shadow" cx="38" cy="70" rx="16" ry="3"/><g class="m-bob"><rect x="16" y="22" width="44" height="40" rx="14" fill="#5b8bd6"/><rect x="22" y="30" width="32" height="22" rx="8" fill="#e3edfb"/>${EYES(32, 44, 40)}${SMILE(38, 46, 7)}</g></svg>` };
 
+let currentApp = null, loadTimer = null, openToken = 0, returnFocus = null, checking = false;
+const appStatus = {};
+
+/* ---------- theme ---------- */
+function savedTheme() {
+  try { const t = localStorage.getItem(THEME_KEY); return t === "light" || t === "dark" ? t : null; } catch (e) { return null; }
+}
 function applyTheme(theme) {
   document.documentElement.setAttribute("data-theme", theme);
-  const next = theme === "dark" ? "Light mode" : "Dark mode";
+  const next = theme === "dark" ? "Light" : "Dark";
   document.getElementById("themeLabel").textContent = next;
-  document.getElementById("themeBtn").setAttribute("aria-label", "Switch to " + next.toLowerCase());
+  document.getElementById("themeBtn").setAttribute("aria-label", "Switch to " + next.toLowerCase() + " theme");
 }
-
 function toggleTheme() {
   const theme = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
   applyTheme(theme);
   try { localStorage.setItem(THEME_KEY, theme); } catch (e) {}
 }
-
 if (window.matchMedia) {
   const mq = window.matchMedia("(prefers-color-scheme: dark)");
   const onOsChange = e => { if (!savedTheme()) applyTheme(e.matches ? "dark" : "light"); };
-  if (mq.addEventListener) mq.addEventListener("change", onOsChange);
-  else if (mq.addListener) mq.addListener(onOsChange);
+  if (mq.addEventListener) mq.addEventListener("change", onOsChange); else if (mq.addListener) mq.addListener(onOsChange);
 }
 
-/* ============================================================
-   URL HELPERS (saved override wins over default)
-   ============================================================ */
-function getUrl(app) {
-  return app.url;
-}
-
-/* The dashboard theme is handed to every app when it opens. Inside the app the user
-   can still switch; the next time the app is opened it starts in the dashboard theme again. */
+/* ---------- helpers ---------- */
+const getUrl = app => app.url;
+/* The dashboard theme is handed to every app when it opens. */
 function withTheme(url) {
   const theme = document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light";
-  try {
-    const u = new URL(url, location.href);
-    u.searchParams.set("theme", theme);
-    return u.href;
-  } catch (e) {
-    return url + (url.includes("?") ? "&" : "?") + "theme=" + theme;
-  }
+  try { const u = new URL(url, location.href); u.searchParams.set("theme", theme); return u.href; }
+  catch (e) { return url + (url.includes("?") ? "&" : "?") + "theme=" + theme; }
 }
-
-function esc(t) {
-  return String(t == null ? "" : t).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-}
-
-/* Ask the launcher for the card list and statuses */
+function esc(t) { return String(t == null ? "" : t).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
 async function loadApps() {
   try {
     const r = await fetch("/api/apps", { cache: "no-store" });
     if (!r.ok) throw new Error(r.status);
     const data = await r.json();
-    APPS = data.apps;
-    LAUNCHER = true;
-    return data.apps;
-  } catch (e) {
-    LAUNCHER = false;
-    return null;
-  }
+    APPS = data.apps; LAUNCHER = true; return data.apps;
+  } catch (e) { LAUNCHER = false; return null; }
 }
+function isLocalFile(url) { try { return new URL(url, location.href).protocol === "file:"; } catch (e) { return false; } }
 
-/* Relative pages (e.g. oee-copilot.html) can't be probed when the dashboard is opened as a file */
-function isLocalFile(url) {
-  try {
-    return new URL(url, location.href).protocol === "file:";
-  } catch (e) {
-    return false;
-  }
-}
-
-/* ============================================================
-   RENDER TILES
-   ============================================================ */
+/* ---------- cards ---------- */
 function renderTiles() {
-  const grid = document.getElementById("grid");
-  grid.innerHTML = APPS.map(app => `
-    <div class="tile" role="button" tabindex="0"
+  document.getElementById("grid").innerHTML = APPS.map(app => {
+    const m = MASCOTS[app.key] || DEFAULT_MASCOT;
+    return `
+    <div class="tile" role="button" tabindex="0" style="--hue:${m.hue}"
          onclick="openApp('${app.key}')"
          onkeydown="if(event.target===this&&(event.key==='Enter'||event.key===' ')){event.preventDefault();openApp('${app.key}')}">
       <div>
@@ -512,133 +404,89 @@ function renderTiles() {
         <span class="status"><span class="dot" id="dot-${app.key}"></span><span id="st-${app.key}">Checking…</span></span>
         <span class="launch">Open</span>
       </div>
-    </div>
-  `).join("");
+      <div class="mascot" aria-hidden="true">${m.svg}</div>
+    </div>`;
+  }).join("");
   checkAll();
 }
 
-/* ============================================================
-   STATUS CHECK (online / offline indicator on each tile)
-   ============================================================ */
+/* ---------- status ---------- */
 async function probe(url) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), PROBE_TIMEOUT);
-  try {
-    await fetch(url, { mode: "no-cors", signal: controller.signal, cache: "no-store" });
-    return true;
-  } catch (e) {
-    return false;
-  } finally {
-    clearTimeout(timer);
-  }
+  try { await fetch(url, { mode: "no-cors", signal: controller.signal, cache: "no-store" }); return true; }
+  catch (e) { return false; } finally { clearTimeout(timer); }
 }
-
 function setTileStatus(app, state) {
-  const dot = document.getElementById("dot-" + app.key);
-  const txt = document.getElementById("st-" + app.key);
+  const dot = document.getElementById("dot-" + app.key), txt = document.getElementById("st-" + app.key);
   if (!dot) return;
   dot.className = "dot" + (state ? " " + state : "");
   txt.textContent = state ? STATUS_TEXT[state] : "Checking…";
 }
-
 async function checkStatus(app) {
   const url = getUrl(app);
   const state = isLocalFile(url) ? "local" : (await probe(url)) ? "ok" : "down";
-  if (url !== getUrl(app)) return;  // URL was edited while checking; a newer check is running
-  appStatus[app.key] = state;
-  setTileStatus(app, state);
+  appStatus[app.key] = state; setTileStatus(app, state);
 }
-
 function updateSummary() {
   const states = APPS.map(a => appStatus[a.key]).filter(Boolean);
-  const down = states.filter(s => s === "down").length;
-  if (LAUNCHER) {
-    const on = states.filter(s => s === "ok").length;
-    const time = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-    document.getElementById("summary").textContent = `${on} of ${APPS.length} running · checked ${time}`;
-    return;
-  }
   const time = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-  document.getElementById("summary").textContent =
-    `${states.length - down} of ${APPS.length} available · checked ${time}`;
+  const on = states.filter(s => s === "ok" || s === "local").length;
+  document.getElementById("summary").textContent = `${on} of ${APPS.length} running · ${time}`;
 }
-
 const LAUNCHER_STATE = { online: "ok", offline: "down", starting: "starting", stopped: "idle", crashed: "idle" };
-
 async function checkAll() {
   if (checking) return;
   checking = true;
   const btn = document.getElementById("refreshBtn");
   btn.disabled = true;
-  document.getElementById("refreshLabel").textContent = "Checking…";
   const list = LAUNCHER ? await loadApps() : null;
-  if (list) {
-    list.forEach(a => { appStatus[a.key] = LAUNCHER_STATE[a.status] || "idle"; setTileStatus(a, appStatus[a.key]); });
-  } else {
-    await Promise.all(APPS.map(checkStatus));
-  }
+  if (list) list.forEach(a => { appStatus[a.key] = a.static ? "local" : (LAUNCHER_STATE[a.status] || "idle"); setTileStatus(a, appStatus[a.key]); });
+  else await Promise.all(APPS.map(checkStatus));
   updateSummary();
   btn.disabled = false;
-  document.getElementById("refreshLabel").textContent = "Refresh status";
   checking = false;
 }
 
-/* ============================================================
-   OPEN / CLOSE IFRAME OVERLAY
-   ============================================================ */
+/* ---------- open / close an application ---------- */
 async function openApp(key) {
   const app = APPS.find(a => a.key === key);
+  if (!app) return;
   const url = getUrl(app);
   const token = ++openToken;
   const overlay = document.getElementById("overlay");
-
   if (!overlay.classList.contains("open")) returnFocus = document.activeElement;
   currentApp = app;
   clearTimeout(loadTimer);
-
   document.getElementById("errorPanel").classList.add("hidden");
   document.getElementById("appFrame").src = "about:blank";
-  showLoader("Connecting to " + app.name + "…");
-
+  showLoader("");
   overlay.classList.add("open");
+  document.body.classList.add("app-open");
   document.body.style.overflow = "hidden";
   document.getElementById("floatBack").focus();
 
   if (LAUNCHER) {
-    // The launcher starts the app if needed; wait until it answers
     const ok = await startAndWait(app, token);
     if (token !== openToken) return;
     if (!ok) { showError(app, url); return; }
   } else if (!isLocalFile(url)) {
-    // Check the service is up first, instead of showing the browser's error page inside the frame
     const up = await probe(url);
     if (token !== openToken) return;
-    appStatus[app.key] = up ? "ok" : "down";
-    setTileStatus(app, appStatus[app.key]);
-    if (!up) {
-      showError(app, url);
-      return;
-    }
+    appStatus[app.key] = up ? "ok" : "down"; setTileStatus(app, appStatus[app.key]);
+    if (!up) { showError(app, url); return; }
   }
-
-  showLoader("Loading " + app.name + "…");
+  showLoader("");
   document.getElementById("appFrame").src = withTheme(url);
-
-  // If the app is slow or blocks embedding, offer a hint
-  loadTimer = setTimeout(() => {
-    document.getElementById("loaderText").textContent =
-      "Still loading. Apps can take a minute to start after power-on.";
-  }, 8000);
+  loadTimer = setTimeout(() => { document.getElementById("loaderText").textContent = "Still loading…"; }, 8000);
 }
-
 async function startAndWait(app, token) {
   const t0 = Date.now();
   let first = true;
   while (Date.now() - t0 < START_TIMEOUT) {
     let st = "stopped";
     try {
-      const r = await fetch(`/api/apps/${encodeURIComponent(app.key)}/${first ? "start" : "status"}`,
-                            { method: first ? "POST" : "GET", cache: "no-store" });
+      const r = await fetch(`/api/apps/${encodeURIComponent(app.key)}/${first ? "start" : "status"}`, { method: first ? "POST" : "GET", cache: "no-store" });
       st = (await r.json()).status;
     } catch (e) { /* launcher busy: try again */ }
     if (token !== openToken) return false;
@@ -647,68 +495,62 @@ async function startAndWait(app, token) {
     first = false;
     const secs = Math.round((Date.now() - t0) / 1000);
     setTileStatus(app, "starting");
-    showLoader(`Starting ${app.name}… ${secs}s` + (secs > 15 ? " (the first start installs packages and can take a few minutes)" : ""));
-    await new Promise(r => setTimeout(r, 1000));
+    showLoader(secs > 4 ? `Starting ${app.name}…` + (secs > 20 ? " the first start after power-on takes a little longer" : "") : "");
+    await new Promise(r => setTimeout(r, 800));
   }
   return false;
 }
-
 function closeApp() {
   openToken++;
-  const frame = document.getElementById("appFrame");
-  frame.src = "about:blank";
+  document.getElementById("appFrame").src = "about:blank";
   document.getElementById("overlay").classList.remove("open");
   document.getElementById("errorPanel").classList.add("hidden");
+  document.body.classList.remove("app-open");
   document.body.style.overflow = "";
   clearTimeout(loadTimer);
+  const wasOpen = !!currentApp;
   currentApp = null;
   if (returnFocus && returnFocus.focus) returnFocus.focus();
   returnFocus = null;
-  checkAll();
+  if (wasOpen) checkAll();
 }
-
-function reloadApp() {
-  if (currentApp) openApp(currentApp.key);
-}
-
+function reloadApp() { if (currentApp) openApp(currentApp.key); }
 function showLoader(text) {
+  const l = document.getElementById("loader");
   document.getElementById("loaderText").textContent = text;
-  document.getElementById("loader").classList.remove("hidden");
+  l.classList.remove("gone", "hidden");
 }
-
+function hideLoader() {
+  const l = document.getElementById("loader");
+  l.classList.add("hidden");
+  setTimeout(() => { if (l.classList.contains("hidden")) l.classList.add("gone"); }, 400);
+}
 function showError(app, url) {
-  document.getElementById("loader").classList.add("hidden");
+  hideLoader();
   document.getElementById("errTitle").textContent = app.name + " is not reachable";
   const text = document.getElementById("errText");
   text.textContent = "Nothing answered at ";
   const code = document.createElement("code");
   code.textContent = url;
   text.append(code, LAUNCHER
-    ? ". The launcher could not start it. Its log is in logs/" + app.key + ".log. Press Retry to try again."
+    ? ". The launcher could not start it; its log is logs/" + app.key + ".log. Press Retry to try again."
     : ". The application may still be starting after power-on. Wait a moment, then press Retry.");
   document.getElementById("errorPanel").classList.remove("hidden");
 }
-
 document.getElementById("appFrame").addEventListener("load", () => {
-  if (!currentApp || document.getElementById("appFrame").src === "about:blank") return;
+  const f = document.getElementById("appFrame");
+  if (!currentApp || f.src === "about:blank") return;
   clearTimeout(loadTimer);
-  document.getElementById("loader").classList.add("hidden");
+  setTimeout(hideLoader, 450);   // let the app paint its first screen under the splash
 });
+document.addEventListener("keydown", e => { if (e.key === "Escape" && currentApp) closeApp(); });
 
-/* Esc closes the overlay (works while focus is on the dashboard, not inside the embedded app) */
-document.addEventListener("keydown", e => {
-  if (e.key === "Escape" && currentApp) closeApp();
-});
-
-/* ---------- KIOSK LOCK-DOWN: clicks only ---------- */
+/* ---------- kiosk lock-down: clicks only ---------- */
 document.addEventListener("contextmenu", e => e.preventDefault());
 document.addEventListener("dragstart", e => e.preventDefault());
 document.addEventListener("selectstart", e => e.preventDefault());
 document.addEventListener("wheel", e => { if (e.ctrlKey) e.preventDefault(); }, { passive: false });
-document.addEventListener("keydown", e => {
-  if (e.ctrlKey || e.metaKey || e.altKey || /^F(5|11|12)$/.test(e.key)) e.preventDefault();
-});
-/* Apps start at boot and may take a while: keep the status dots fresh */
+document.addEventListener("keydown", e => { if (e.ctrlKey || e.metaKey || e.altKey || /^F(5|11|12)$/.test(e.key)) e.preventDefault(); });
 setInterval(() => { if (!currentApp) checkAll(); }, 10000);
 
 applyTheme(document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light");
