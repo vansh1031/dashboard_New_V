@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Predictive Maintenance · YASH</title>
+<link rel="icon" href="/static/img/yash-logo.svg">
+<script>
+  // theme before first paint: ?theme= from the dashboard, else the last choice, else dark
+  (function () {
+    var q = new URLSearchParams(location.search).get('theme');
+    var t = q === 'light' || q === 'dark' ? q : (localStorage.getItem('edgeai.pm.theme') || 'dark');
+    if (q) localStorage.setItem('edgeai.pm.theme', t);
+    document.documentElement.setAttribute('data-theme', t);
+  })();
+</script>
+<link rel="stylesheet" href="/static/style.css">
+<script src="/static/vendor/chart.umd.js"></script>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <svg class="glyph" viewBox="0 0 32 32" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="16" cy="16" r="5"/><path d="M16 3v4M16 25v4M3 16h4M25 16h4M6.8 6.8l2.9 2.9M22.3 22.3l2.9 2.9M6.8 25.2l2.9-2.9M22.3 9.7l2.9-2.9"/></g></svg>
+    <div>
+      <div class="title">Predictive Maintenance</div>
+      <div class="subtitle">Arduino sensor node · on-device ML</div>
+    </div>
+  </div>
+  <nav class="tabs" id="tabs">
+    <button data-tab="dashboard" class="active">Dashboard</button>
+    <button data-tab="ml">ML Studio</button>
+    <button data-tab="predict">Live Prediction</button>
+    <button data-tab="health">Health &amp; RUL</button>
+    <button data-tab="settings">Data Source</button>
+  </nav>
+  <div class="right">
+    <div class="conn" id="conn"><span class="dot"></span><span id="connText">connecting…</span></div>
+    <button class="iconbtn" id="themeBtn" title="Light / dark theme" aria-label="Toggle theme">
+      <svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+      <svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+    </button>
+    <a class="yash" href="#" id="homeLogo" title="Predictive Maintenance home">
+      <img class="lg-light" src="/static/img/yash-logo.svg" alt="YASH Technologies">
+      <img class="lg-dark" src="/static/img/yash-logo-dark.svg" alt="YASH Technologies">
+    </a>
+  </div>
+</header>
+
+<main>
+<!-- ============================== DASHBOARD ============================== -->
+<section id="tab-dashboard" class="tab active">
+  <div class="kpis">
+    <div class="panel kpi kpi-health">
+      <div class="kpi-label">Machine Health Index</div>
+      <div class="gauge-wrap">
+        <svg viewBox="0 0 120 70" class="gauge">
+          <path d="M10 62 A50 50 0 0 1 110 62" class="gauge-bg"/>
+          <path d="M10 62 A50 50 0 0 1 110 62" class="gauge-fg" id="gaugeArc"/>
+        </svg>
+        <div class="gauge-value"><span id="hiValue">--</span><small>/100</small></div>
+      </div>
+      <div class="state-pill" id="hiState">—</div>
+    </div>
+    <div class="panel kpi">
+      <div class="kpi-label">Remaining Useful Life</div>
+      <div class="kpi-big" id="rulValue">--</div>
+      <div class="kpi-sub" id="rulSub">collecting trend…</div>
+    </div>
+    <div class="panel kpi">
+      <div class="kpi-label">Anomaly Detector</div>
+      <div class="kpi-big" id="anomValue">off</div>
+      <div class="kpi-sub" id="anomSub">Learn a healthy baseline in Health &amp; RUL</div>
+    </div>
+    <div class="panel kpi">
+      <div class="kpi-label">Active ML Model</div>
+      <div class="kpi-big small" id="modelValue">none</div>
+      <div class="kpi-sub" id="modelSub">Train one in ML Studio</div>
+    </div>
+  </div>
+
+  <div class="sensor-grid" id="sensorCards"></div>
+
+  <div class="two-col">
+    <div class="panel">
+      <div class="panel-head">
+        <h3>Live sensor trend</h3>
+        <select id="trendSensor"></select>
+      </div>
+      <div class="chart-box"><canvas id="trendChart"></canvas></div>
+    </div>
+    <div class="panel">
+      <div class="panel-head"><h3>Maintenance advice</h3></div>
+      <ul class="recs" id="recsDash"></ul>
+      <div class="panel-head mt"><h3>Alert log</h3></div>
+      <ul class="alerts" id="alertList"><li class="muted">No alerts yet.</li></ul>
+    </div>
+  </div>
+</section>
+
+<!-- ============================== ML STUDIO ============================== -->
+<section id="tab-ml" class="tab">
+  <div class="two-col wide-left">
+    <div class="panel">
+      <div class="panel-head"><h3>Train a prediction model</h3></div>
+      <div class="form">
+        <label>Training data
+          <div class="row">
+            <select id="mlDataset"><option value="live">Live sensor log (Arduino)</option></select>
+            <label class="file-btn">Upload CSV<input type="file" id="mlUpload" accept=".csv"></label>
+          </div>
+          <span class="hint" id="datasetHint"></span>
+        </label>
+        <label>ML algorithm
+          <select id="mlAlgo"></select>
+          <span class="hint" id="algoHint"></span>
+        </label>
+        <label>Dependent parameter (what to predict)
+          <select id="mlTarget"></select>
+        </label>
+        <div>
+          <div class="label">Independent parameters (inputs)</div>
+          <div class="checks" id="mlFeatures"></div>
+        </div>
+        <div class="row">
+          <label>Time context (lags)
+            <input type="number" id="mlLags" min="0" max="30" value="3">
+            <span class="hint">past samples used per input</span>
+          </label>
+          <label>Forecast horizon
+            <input type="number" id="mlHorizon" min="0" max="600" value="0">
+            <span class="hint" id="horizonHint">0 = estimate now</span>
+          </label>
+        </div>
+        <label>Model name (optional)
+          <input type="text" id="mlName" placeholder="auto-generated">
+        </label>
+        <button class="btn primary" id="mlTrainBtn">Train &amp; activate</button>
+        <div class="msg" id="mlMsg"></div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head"><h3>Results on held-out test data</h3><span class="muted" id="mlResultName"></span></div>
+      <div class="metrics" id="mlMetrics">
+        <div class="metric"><span>R²</span><b>--</b></div>
+        <div class="metric"><span>MAE</span><b>--</b></div>
+        <div class="metric"><span>RMSE</span><b>--</b></div>
+        <div class="metric"><span>MAPE</span><b>--</b></div>
+      </div>
+      <div class="chart-box"><canvas id="mlTestChart"></canvas></div>
+      <div class="panel-head mt"><h3>Input importance</h3></div>
+      <div id="mlImportance" class="bars"><div class="muted">Available for tree and linear models.</div></div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-head"><h3>Model library</h3><button class="btn ghost" id="mlRefresh">Refresh</button></div>
+    <table class="table">
+      <thead><tr><th>Name</th><th>Algorithm</th><th>Target</th><th>Inputs</th><th>Lags / Horizon</th><th>R²</th><th>MAE</th><th>Created</th><th></th></tr></thead>
+      <tbody id="modelTable"></tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ============================== LIVE PREDICTION ============================== -->
+<section id="tab-predict" class="tab">
+  <div class="panel">
+    <div class="panel-head">
+      <h3>Select ML model for live inference</h3>
+      <div class="row">
+        <select id="predModel"></select>
+        <button class="btn primary" id="predActivate">Use model</button>
+        <button class="btn ghost" id="predStop">Stop</button>
+      </div>
+    </div>
+    <div class="kpis three">
+      <div class="kpi-mini"><span>Predicting</span><b id="predTarget">—</b></div>
+      <div class="kpi-mini"><span>Latest prediction</span><b id="predLatest">—</b></div>
+      <div class="kpi-mini"><span>Rolling error (MAE, last 100)</span><b id="predErr">—</b></div>
+    </div>
+    <div class="chart-box tall"><canvas id="predChart"></canvas></div>
+    <p class="muted small" id="predNote">With a horizon &gt; 0, the dashed line is drawn at the time it predicts, so it runs ahead of the measured line.</p>
+  </div>
+</section>
+
+<!-- ============================== HEALTH & RUL ============================== -->
+<section id="tab-health" class="tab">
+  <div class="two-col wide-left">
+    <div class="panel">
+      <div class="panel-head"><h3>Health index &amp; RUL projection</h3></div>
+      <div class="chart-box tall"><canvas id="hiChart"></canvas></div>
+      <div class="kpis three">
+        <div class="kpi-mini"><span>RUL</span><b id="rulBig">—</b></div>
+        <div class="kpi-mini"><span>Degradation model</span><b id="rulMethod">—</b></div>
+        <div class="kpi-mini"><span>Predicted failure at</span><b id="rulAt">—</b></div>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="panel-head"><h3>Sensor health scores</h3></div>
+      <div id="scoreBars" class="bars"></div>
+      <div class="panel-head mt"><h3>Anomaly baseline</h3></div>
+      <p class="muted small" id="baselineText">Not learned. Run the machine in a known-good condition, then learn a baseline to detect unusual combinations of readings.</p>
+      <div class="row">
+        <select id="baselineN">
+          <option value="120">last 120 samples</option>
+          <option value="300" selected>last 300 samples</option>
+          <option value="1000">last 1000 samples</option>
+        </select>
+        <button class="btn" id="baselineBtn">Learn healthy baseline</button>
+        <button class="btn ghost" id="baselineClear">Clear</button>
+      </div>
+      <div class="panel-head mt"><h3>Maintenance</h3></div>
+      <ul class="recs" id="recsHealth"></ul>
+      <button class="btn warn" id="maintBtn">Mark maintenance done (reset trend)</button>
+    </div>
+  </div>
+</section>
+
+<!-- ============================== SETTINGS ============================== -->
+<section id="tab-settings" class="tab">
+  <div class="two-col">
+    <div class="panel">
+      <div class="panel-head"><h3>Sensor data source</h3></div>
+      <div class="form">
+        <label>Mode
+          <select id="srcMode">
+            <option value="serial">Arduino Uno (USB serial)</option>
+            <option value="simulator">Simulator (demo machine that wears out)</option>
+          </select>
+        </label>
+        <label>Serial port
+          <div class="row">
+            <select id="srcPort"><option value="auto">auto-detect</option></select>
+            <button class="btn ghost" id="srcScan">Scan</button>
+          </div>
+        </label>
+        <button class="btn primary" id="srcApply">Connect</button>
+        <div class="msg" id="srcMsg"></div>
+        <dl class="status-list" id="srcStatus"></dl>
+        <a class="btn ghost" href="/api/export.csv">Download logged data (CSV)</a>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="panel-head"><h3>Sensor limits</h3><span class="muted small">edit in config.json</span></div>
+      <table class="table" id="limitsTable"></table>
+    </div>
+  </div>
+</section>
+</main>
+
+<script src="/static/edgeai/edgeai-assistant.js"></script>
+<script src="/static/app.js"></script>
+<script src="/static/assistant.js"></script>
+</body>
+</html>

@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Drone Inspector · YASH</title>
+<link rel="icon" href="/static/img/yash-logo.svg">
+<script>
+  // theme before first paint: ?theme= from the dashboard, else the last choice, else dark
+  (function () {
+    var q = new URLSearchParams(location.search).get('theme');
+    var t = q === 'light' || q === 'dark' ? q : (localStorage.getItem('edgeai.drone.theme') || 'dark');
+    if (q) localStorage.setItem('edgeai.drone.theme', t);
+    document.documentElement.setAttribute('data-theme', t);
+  })();
+</script>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <svg class="glyph" viewBox="0 0 32 32" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2"><circle cx="7" cy="7" r="4"/><circle cx="25" cy="7" r="4"/><circle cx="7" cy="25" r="4"/><circle cx="25" cy="25" r="4"/><path d="M10 10l4 4m4 0l4-4M10 22l4-4m4 0l4 4"/><rect x="13" y="13" width="6" height="6" rx="1.5" fill="currentColor"/></g></svg>
+    <div>
+      <h1>Drone Inspector</h1>
+      <small>Autonomous visual inspection</small>
+    </div>
+  </div>
+  <nav class="tabs" id="tabs" role="tablist">
+    <button data-tab="fly" class="on">Fly</button>
+    <button data-tab="plan">Plan</button>
+    <button data-tab="findings">Findings <i id="tab-badge" hidden></i></button>
+    <button data-tab="reports">Reports</button>
+    <button data-tab="setup">Setup</button>
+  </nav>
+  <div class="right">
+    <span class="chip" id="c-mode">—</span>
+    <span class="chip" id="c-link"><b class="dot"></b><span>offline</span></span>
+    <span class="chip" id="c-batt"><svg viewBox="0 0 24 12" aria-hidden="true"><rect x="1" y="1" width="19" height="10" rx="2" fill="none" stroke="currentColor"/><rect x="21" y="4" width="2" height="4" rx="1" fill="currentColor"/><rect id="c-batt-fill" x="2.5" y="2.5" width="0" height="7" rx="1" fill="currentColor"/></svg><span>--%</span></span>
+    <button class="iconbtn" id="themeBtn" title="Light / dark theme" aria-label="Toggle theme">
+      <svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+      <svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+    </button>
+    <a class="yash" href="#fly" id="homeLogo" title="Drone Inspector home">
+      <img class="lg-light" src="/static/img/yash-logo.svg" alt="YASH Technologies">
+      <img class="lg-dark" src="/static/img/yash-logo-dark.svg" alt="YASH Technologies">
+    </a>
+  </div>
+</header>
+
+<main>
+<!-- ================================================================ FLY -->
+<section class="view on" id="v-fly">
+  <div class="fly">
+    <div class="fpv-col">
+      <div class="fpv" id="fpv">
+        <img id="video" src="/video_feed" alt="Drone camera">
+        <svg id="overlay" class="overlay" viewBox="0 0 1 1" preserveAspectRatio="none"></svg>
+        <div class="hud">
+          <div class="hud-tl"><span class="live" id="h-live">NO LINK</span><span id="h-fps"></span></div>
+          <div class="hud-tr"><span id="h-mode"></span></div>
+          <div class="cross"></div>
+          <div class="hud-alt"><span>ALT</span><b id="h-alt">--</b><small>cm</small></div>
+          <div class="hud-spd"><span>SPD</span><b id="h-spd">--</b><small>cm/s</small></div>
+          <div class="tape"><div class="tape-in" id="h-tape"></div><b class="tape-mark"></b><span class="tape-val" id="h-hdg">000°</span></div>
+          <div class="hud-step" id="h-step"></div>
+          <div class="person-warn" id="h-person" hidden>Person in view · keep clear of the drone</div>
+          <div class="flash" id="flash"></div>
+        </div>
+      </div>
+      <div class="ctrl">
+        <div class="ctrl-main">
+          <button class="btn primary" id="b-connect">Connect</button>
+          <button class="btn" id="b-takeoff">Take off</button>
+          <button class="btn" data-cmd="land">Land</button>
+          <button class="btn" data-cmd="hover" title="Hold position (also pauses a mission)">Hover</button>
+          <button class="btn" data-cmd="home">Return home</button>
+          <button class="btn accent" id="b-capture" title="Space">Capture &amp; inspect</button>
+          <span class="grow"></span>
+          <button class="btn estop" id="b-estop" title="Cuts the motors: the drone falls. Tap twice.">Emergency stop</button>
+        </div>
+        <div class="ctrl-jog">
+          <div class="pad" aria-label="Move">
+            <button data-cmd="forward" title="W">▲<small>Fwd</small></button>
+            <button data-cmd="left" title="A">◀<small>Left</small></button>
+            <button data-cmd="back" title="S">▼<small>Back</small></button>
+            <button data-cmd="right" title="D">▶<small>Right</small></button>
+          </div>
+          <div class="pad2" aria-label="Height and heading">
+            <button data-cmd="up" title="R">Up</button>
+            <button data-cmd="ccw" title="Q">⟲ Yaw</button>
+            <button data-cmd="down" title="F">Down</button>
+            <button data-cmd="cw" title="E">Yaw ⟳</button>
+          </div>
+          <div class="steps">
+            <span class="lbl">Step</span>
+            <div class="seg" id="stepSeg"><button data-v="20">20</button><button data-v="50" class="on">50</button><button data-v="100">100</button><button data-v="200">200</button></div>
+            <span class="lbl">cm</span>
+            <span class="lbl sp">Turn</span>
+            <div class="seg" id="turnSeg"><button data-v="15">15°</button><button data-v="45" class="on">45°</button><button data-v="90">90°</button></div>
+          </div>
+          <p class="keys">Keys: <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> move · <kbd>R</kbd>/<kbd>F</kbd> up/down · <kbd>Q</kbd>/<kbd>E</kbd> turn · <kbd>Space</kbd> capture · <kbd>H</kbd> hover · <kbd>L</kbd> land</p>
+        </div>
+      </div>
+    </div>
+
+    <aside class="side">
+      <div class="card inst" id="instruments">
+        <div class="ring"><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="27" class="r-bg"/><circle cx="32" cy="32" r="27" class="r-fg" id="i-batt-arc"/></svg><div><b id="i-batt-v">--</b><span>Battery %</span></div></div>
+        <div class="ring compass"><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="27" class="r-bg"/><g id="i-rose" class="rose"><text x="32" y="13" text-anchor="middle">F</text><path d="M32 5v4M59 32h-4M32 59v-4M5 32h4"/></g><path id="i-needle" d="M32 15 L37 35 L32 31 L27 35 Z" class="needle"/></svg><div><b id="i-hdg">--°</b><span>Heading</span></div></div>
+        <dl class="kv">
+          <div><dt>Height</dt><dd id="i-h">--</dd></div>
+          <div><dt>Temperature</dt><dd id="i-temp">--</dd></div>
+          <div><dt>Flight time</dt><dd id="i-ft">--</dd></div>
+          <div><dt>Position x · y</dt><dd id="i-pos">--</dd></div>
+          <div><dt>Pitch · roll</dt><dd id="i-att">--</dd></div>
+          <div><dt>Ground (ToF)</dt><dd id="i-tof">--</dd></div>
+        </dl>
+      </div>
+      <div class="card mini">
+        <div class="card-h"><h3>Position</h3><span class="muted small" id="mini-note">1 m grid · F = take-off direction</span></div>
+        <canvas id="miniMap" width="360" height="220"></canvas>
+      </div>
+      <div class="card mission-now" id="missionNow">
+        <div class="card-h"><h3>Mission</h3><span class="state" id="ms-state">idle</span></div>
+        <p class="ms-name" id="ms-name">No mission running</p>
+        <div class="bar"><i id="ms-bar"></i></div>
+        <p class="muted small" id="ms-step">Plan one in the Plan tab, or fly with the pad.</p>
+        <div class="row">
+          <button class="btn sm" id="ms-pause" disabled>Pause</button>
+          <button class="btn sm" id="ms-resume" disabled>Resume</button>
+          <button class="btn sm danger" id="ms-abort" disabled>Abort &amp; land</button>
+        </div>
+      </div>
+      <div class="card log-card">
+        <div class="card-h"><h3>Flight log</h3><button class="link" id="logClear">clear</button></div>
+        <div class="log" id="log"></div>
+      </div>
+    </aside>
+  </div>
+</section>
+
+<!-- ================================================================ PLAN -->
+<section class="view" id="v-plan">
+  <div class="plan">
+    <div class="card plan-map">
+      <div class="card-h">
+        <h3>Flight plan</h3>
+        <span class="muted small">Click the map to add a waypoint · drag to move it · mouse wheel over a waypoint turns its camera</span>
+      </div>
+      <div class="canvas-box"><canvas id="planMap" width="900" height="600"></canvas></div>
+      <div class="legend">
+        <span><i class="lg-home"></i>Take-off point</span><span><i class="lg-wp"></i>Waypoint and camera direction</span>
+        <span><i class="lg-asset"></i>Machine (simulator)</span><span><i class="lg-fence"></i>Geofence</span><span><i class="lg-drone"></i>Drone</span>
+      </div>
+    </div>
+    <div class="plan-side">
+      <div class="card">
+        <div class="card-h"><h3>Mission</h3>
+          <div class="row">
+            <select id="m-select" aria-label="Saved missions"></select>
+            <button class="btn sm" id="m-load">Load</button>
+            <button class="btn sm" id="m-new">New</button>
+          </div>
+        </div>
+        <div class="form">
+          <label>Name<input id="m-name" value="Inspection"></label>
+          <div class="row2">
+            <label>Speed (cm/s)<input id="m-speed" type="number" value="40" min="10" max="100"></label>
+            <label class="chk"><input id="m-home" type="checkbox" checked> Return home at the end</label>
+          </div>
+        </div>
+        <div class="est" id="m-est"></div>
+        <div class="valid" id="m-valid"></div>
+        <div class="row end">
+          <button class="btn sm" id="m-save">Save</button>
+          <button class="btn sm ghost danger" id="m-del">Delete</button>
+          <span class="grow"></span>
+          <button class="btn primary" id="m-start">Start mission</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-h"><h3>Waypoints</h3>
+          <div class="row">
+            <button class="btn sm" id="wp-add">+ Add</button>
+            <button class="btn sm" id="wp-here" title="Adds where the drone is now, facing where it faces">+ Drone position</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table class="wp" id="wp-table">
+            <thead><tr><th>#</th><th>Machine</th><th>x</th><th>y</th><th>z</th><th>yaw°</th><th>Photos</th><th></th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <p class="muted small">Centimetres from the take-off point: <b>x</b> forward, <b>y</b> left, <b>z</b> height. <b>yaw</b> is where the camera points, clockwise from the take-off direction.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================================================================ FINDINGS -->
+<section class="view" id="v-findings">
+  <div class="sum" id="f-sum">
+    <div class="tile"><span>Captures</span><b id="s-all">0</b></div>
+    <div class="tile crit"><span>Critical</span><b id="s-crit">0</b></div>
+    <div class="tile warn"><span>Warning</span><b id="s-warn">0</b></div>
+    <div class="tile ok"><span>No issue</span><b id="s-ok">0</b></div>
+    <div class="tile rev"><span>Needs review</span><b id="s-rev">0</b></div>
+  </div>
+  <div class="card">
+    <div class="card-h"><h3>Assets</h3><span class="muted small">Latest result for every inspected machine</span></div>
+    <div class="assets" id="assets"><p class="empty">No machine inspected yet.</p></div>
+  </div>
+  <div class="card">
+    <div class="card-h"><h3>All captures</h3>
+      <div class="row">
+        <div class="seg" id="f-filter"><button data-f="all" class="on">All</button><button data-f="critical">Critical</button><button data-f="warning">Warning</button><button data-f="ok">OK</button><button data-f="review">Review</button></div>
+        <label class="btn sm">Inspect a photo<input id="upload" type="file" accept="image/*" hidden></label>
+        <button class="btn sm ghost danger" id="f-clear">Clear all</button>
+      </div>
+    </div>
+    <div class="gallery" id="gallery"><p class="empty">No captures yet. Fly a mission or press Capture.</p></div>
+  </div>
+</section>
+
+<!-- ================================================================ REPORTS -->
+<section class="view" id="v-reports">
+  <div class="card">
+    <div class="card-h"><h3>Mission reports</h3><span class="muted small">Every mission writes a report with its route, findings, photos and actions. Open one to print it or save it as PDF.</span></div>
+    <div class="table-wrap">
+      <table class="rep" id="rep-table">
+        <thead><tr><th>Mission</th><th>Date</th><th>Duration</th><th>Mode</th><th>Battery</th><th>Photos</th><th>Findings</th><th>Result</th><th></th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <p class="empty" id="rep-empty">No missions flown yet.</p>
+    <div class="row"><a class="btn sm" href="/report/manual">Report of manual captures</a></div>
+  </div>
+</section>
+
+<!-- ================================================================ SETUP -->
+<section class="view" id="v-setup">
+  <div class="setup">
+    <div class="card">
+      <div class="card-h"><h3>Drone</h3></div>
+      <div class="modes">
+        <button class="mode" data-mode="tello" id="mode-tello">
+          <b>DJI Tello</b><span>The real drone over its own Wi-Fi. Video, telemetry and flight commands use the Tello SDK.</span>
+        </button>
+        <button class="mode" data-mode="simulator" id="mode-sim">
+          <b>Simulator</b><span>A virtual drone in a small factory with four machines (rust, oil leak, overheating, healthy). No hardware needed.</span>
+        </button>
+      </div>
+      <p class="muted small" id="mode-msg">Switch only while the drone is on the ground. The choice is remembered after a restart.</p>
+      <div class="row"><button class="btn sm" id="b-disconnect">Disconnect</button><button class="btn sm" id="b-recharge">Simulator: fresh battery</button></div>
+    </div>
+    <div class="card">
+      <div class="card-h"><h3>Connect the DJI Tello</h3></div>
+      <ol class="steps-list">
+        <li>Put the Tello on a flat, open spot with 2 m free all round, camera facing the first machine. Switch it on (short press); the LED blinks yellow.</li>
+        <li>On the Jetson, join the Wi-Fi network <b>TELLO-xxxxxx</b> (no password). This app needs no internet.</li>
+        <li>Choose <b>DJI Tello</b> above, then press <b>Connect</b> on the Fly tab. Video appears within a few seconds.</li>
+        <li>Press <b>Take off</b>: the pre-flight checklist runs first. Fly with the pad, or start a mission from the Plan tab.</li>
+      </ol>
+      <details class="trouble"><summary>Troubleshooting</summary>
+        <ul>
+          <li><b>“Cannot reach Tello”</b>: the Jetson is not on the TELLO Wi-Fi, or the drone switched itself off after a few idle minutes.</li>
+          <li><b>No video</b>: a firewall blocks UDP 11111. Run <code>sudo ufw allow 11111/udp</code> and <code>sudo ufw allow 8890/udp</code>.</li>
+          <li><b>Blue faces or odd colours</b>: set <code>TELLO_FRAME_RGB=false</code> in <code>.env</code>.</li>
+          <li><b>Drifts or will not hold position</b>: the downward sensors need light and a textured floor (not glossy or plain).</li>
+          <li><b>Lands by itself</b>: the battery reached the failsafe level, or the link was lost for 15 s.</li>
+        </ul>
+      </details>
+    </div>
+    <div class="card">
+      <div class="card-h"><h3>Safety limits</h3><span class="muted small">change in <code>.env</code></span></div>
+      <table class="limits" id="limits"></table>
+    </div>
+    <div class="card">
+      <div class="card-h"><h3>On-board AI</h3></div>
+      <table class="limits" id="ai-table"></table>
+      <label class="chk"><input type="checkbox" id="peopleToggle" checked> Warn when a person is in the camera view</label>
+    </div>
+  </div>
+</section>
+</main>
+
+<!-- pre-flight checklist -->
+<div class="modal" id="preflight" hidden>
+  <div class="dialog">
+    <h2 id="pf-title">Pre-flight checklist</h2>
+    <ul class="checks" id="pf-list"></ul>
+    <p class="muted small" id="pf-note"></p>
+    <div class="row end">
+      <button class="btn" id="pf-cancel">Cancel</button>
+      <button class="btn primary" id="pf-go">Take off</button>
+    </div>
+  </div>
+</div>
+
+<!-- capture detail -->
+<div class="modal" id="detail" hidden>
+  <div class="dialog wide">
+    <button class="x" id="d-close" aria-label="Close">✕</button>
+    <div class="d-grid">
+      <div class="d-img"><img id="d-img" alt=""><svg id="d-boxes" viewBox="0 0 1 1" preserveAspectRatio="none"></svg></div>
+      <div id="d-info"></div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" hidden></div>
+
+<script src="/static/edgeai/edgeai-assistant.js"></script>
+<script src="/static/app.js"></script>
+<script src="/static/assistant.js"></script>
+</body>
+</html>

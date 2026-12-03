@@ -9,6 +9,8 @@ TARGETS=(
   apps/edge-ai/public/edgeai/edgeai-assistant.js
   apps/hazard-zone/web/edgeai/edgeai-assistant.js
   apps/oee-agent/edgeai/edgeai-assistant.js
+  apps/drone-inspector/app/static/edgeai/edgeai-assistant.js
+  apps/predictive-maintenance/static/edgeai/edgeai-assistant.js
 )
 status=0
 for t in "${TARGETS[@]}"; do

@@ -1,0 +1,5 @@
+data/sensor_log.csv
+data/models/*
+!data/models/.keep
+data/uploads/*
+!data/uploads/.keep

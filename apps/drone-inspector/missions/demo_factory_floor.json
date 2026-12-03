@@ -1,0 +1,11 @@
+{
+  "name": "Demo - factory floor inspection",
+  "speed": 40,
+  "return_home": true,
+  "waypoints": [
+    {"name": "Pump P-101",      "x": 200, "y": 0,    "z": 90,  "yaw": 0,   "photos": 1, "settle": 2.0},
+    {"name": "Motor M-204",     "x": 220, "y": 130,  "z": 90,  "yaw": 270, "photos": 1, "settle": 2.0},
+    {"name": "Panel E-12",      "x": 200, "y": -130, "z": 110, "yaw": 90,  "photos": 1, "settle": 2.0},
+    {"name": "Compressor C-07", "x": -20, "y": 150,  "z": 90,  "yaw": 225, "photos": 1, "settle": 2.0}
+  ]
+}

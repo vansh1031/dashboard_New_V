@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Inspection report · Drone Inspector</title>
+<link rel="icon" href="/static/img/yash-logo.svg">
+<script>
+  (function () {
+    var t = localStorage.getItem('edgeai.drone.theme') || 'dark';
+    document.documentElement.setAttribute('data-theme', t);
+  })();
+</script>
+<link rel="stylesheet" href="/static/style.css">
+<style>
+  body { display: block; }
+  .rp { max-width: 1100px; margin: 0 auto; padding: 22px; }
+  .rp-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; border-bottom: 2px solid var(--line); padding-bottom: 14px; margin-bottom: 16px; }
+  .rp-head h1 { font-size: 22px; } .rp-head p { margin: 4px 0 0; color: var(--muted); }
+  .rp-head img { height: 44px; }
+  :root[data-theme="dark"] .lg-light, :root[data-theme="light"] .lg-dark { display: none; }
+  .facts { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; margin-bottom: 16px; }
+  .facts div { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; }
+  .facts span { display: block; font-size: 11px; color: var(--muted); } .facts b { font: 650 15px var(--mono); }
+  .two { display: grid; grid-template-columns: 380px 1fr; gap: 14px; }
+  #route { width: 100%; height: auto; background: var(--surface-2); border-radius: 8px; }
+  .photos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .photos figure { margin: 0; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; break-inside: avoid; background: var(--surface); }
+  .photos img { width: 100%; aspect-ratio: 4/3; object-fit: cover; display: block; }
+  .photos figcaption { padding: 8px 10px; font-size: 12.5px; }
+  .photos figcaption p { margin: 3px 0 0; color: var(--muted); }
+  .bar-top { display: flex; gap: 8px; justify-content: flex-end; margin-bottom: 10px; }
+  .foot { margin-top: 18px; color: var(--muted); font-size: 11.5px; border-top: 1px solid var(--line); padding-top: 8px; }
+  @media print {
+    :root { --bg: #fff; --surface: #fff; --surface-2: #f3f5f8; --line: #d8dee6; --text: #111; --muted: #555; }
+    .bar-top { display: none; } .rp { padding: 0; } .card { break-inside: avoid; }
+    .lg-dark { display: none !important; } .lg-light { display: block !important; }
+  }
+</style>
+</head>
+<body>
+<div class="rp">
+  <div class="bar-top">
+    <a class="btn sm" href="/#reports">← Back to reports</a>
+    <button class="btn sm primary" onclick="window.print()">Print / save as PDF</button>
+  </div>
+  <div class="rp-head">
+    <div>
+      <h1 id="r-title">Inspection report</h1>
+      <p id="r-sub"></p>
+    </div>
+    <div><img class="lg-light" src="/static/img/yash-logo.svg" alt="YASH Technologies"><img class="lg-dark" src="/static/img/yash-logo-dark.svg" alt="YASH Technologies"></div>
+  </div>
+  <div class="facts" id="facts"></div>
+  <div class="two">
+    <div class="card"><div class="card-h"><h3>Route</h3><span class="muted small">green: plan · amber: flown</span></div><canvas id="route" width="360" height="360"></canvas></div>
+    <div class="card"><div class="card-h"><h3>Findings</h3></div>
+      <table><thead><tr><th>Machine</th><th>Result</th><th>Severity</th><th>Conf.</th><th>Recommended action</th></tr></thead><tbody id="r-find"></tbody></table>
+      <p class="empty" id="r-none" hidden>No photos in this report.</p>
+    </div>
+  </div>
+  <div class="card"><div class="card-h"><h3>Photos</h3></div><div class="photos" id="photos"></div></div>
+  <p class="foot" id="foot"></p>
+</div>
+<script>
+'use strict';
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const id = decodeURIComponent(location.pathname.split('/').pop());
+const dur = (s) => { s = Math.round(s); return s >= 60 ? `${Math.floor(s / 60)} min ${s % 60} s` : `${s} s`; };
+fetch('/api/reports/' + encodeURIComponent(id)).then((r) => r.json()).then((r) => {
+  if (!r.id) { document.getElementById('r-title').textContent = 'Report not found'; return; }
+  const d = r.started_at ? new Date(r.started_at * 1000) : null;
+  document.title = `${r.name} · inspection report`;
+  document.getElementById('r-title').textContent = r.name;
+  document.getElementById('r-sub').textContent = [r.id, d && d.toLocaleString(), r.mode === 'tello' ? 'DJI Tello' : r.mode === 'simulator' ? 'Simulator' : ''].filter(Boolean).join(' · ');
+  const n = r.summary;
+  document.getElementById('facts').innerHTML = [
+    ['Result', r.state || '—'], ['Duration', r.ended_at && r.started_at ? dur(r.ended_at - r.started_at) : '—'],
+    ['Battery', r.battery_start != null ? `${r.battery_start} → ${r.battery_end}%` : '—'], ['Photos', r.captures.length],
+    ['Critical', n.critical], ['Warning', n.warning],
+  ].map(([a, b]) => `<div><span>${a}</span><b>${esc(b)}</b></div>`).join('');
+  const rank = { critical: 0, warning: 1, ok: 2 };
+  const caps = r.captures.filter((c) => c.result).sort((a, b) => rank[a.result.severity] - rank[b.result.severity]);
+  document.getElementById('r-find').innerHTML = caps.map((c) => `<tr><td>${esc(c.waypoint)}</td><td>${esc(c.result.title)}${c.result.review ? ' <span class="sev review">review</span>' : ''}</td>
+    <td><span class="sev ${c.result.severity}">${c.result.severity}</span></td><td class="mono">${Math.round(c.result.confidence * 100)}%</td><td>${esc(c.result.action)}</td></tr>`).join('');
+  document.getElementById('r-none').hidden = caps.length > 0;
+  document.getElementById('photos').innerHTML = r.captures.map((c) => `<figure><img src="${esc(c.image_url)}" alt="">
+    <figcaption><b>${esc(c.waypoint)}</b> ${c.result ? `<span class="sev ${c.result.severity}">${c.result.severity}</span>` : ''}
+    <p>${c.result ? esc(c.result.title) + ' · ' + Math.round(c.result.confidence * 100) + '% · ' + esc(c.result.backend) : esc(c.status)}</p>
+    <p>${esc(c.time)}${c.pose ? ` · x ${c.pose.x}, y ${c.pose.y}, z ${c.pose.z} cm, heading ${c.pose.yaw}°` : ''}</p></figcaption></figure>`).join('') || '<p class="empty">No photos.</p>';
+  document.getElementById('foot').textContent = `Generated by Drone Inspector on ${new Date().toLocaleString()}. Positions are dead-reckoned from the flight commands (centimetres from the take-off point).`;
+  drawRoute(r);
+});
+function drawRoute(r) {
+  const cv = document.getElementById('route'), g = cv.getContext('2d'), W = cv.width, H = cv.height;
+  const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+  const pts = [{ x: 0, y: 0 }, ...(r.waypoints || []), ...(r.track || [])];
+  const xs = pts.map((p) => p.x), ys = pts.map((p) => p.y);
+  const mx = (Math.min(...xs) + Math.max(...xs)) / 2, my = (Math.min(...ys) + Math.max(...ys)) / 2;
+  const half = Math.max(150, (Math.max(...xs) - Math.min(...xs)) / 2, (Math.max(...ys) - Math.min(...ys)) / 2) + 60;
+  const sc = W / 2 / half, S = (x, y) => [W / 2 - (y - my) * sc, H / 2 - (x - mx) * sc];
+  g.strokeStyle = css('--line');
+  for (let m = -2000; m <= 2000; m += 100) { const [a] = S(0, m); const [, b] = S(m, 0); g.beginPath(); g.moveTo(a, 0); g.lineTo(a, H); g.moveTo(0, b); g.lineTo(W, b); g.stroke(); }
+  const path = (list, color, dash) => { if (list.length < 2) return; g.strokeStyle = color; g.lineWidth = 2; g.setLineDash(dash); g.beginPath(); list.forEach((p, i) => { const [x, y] = S(p.x, p.y); i ? g.lineTo(x, y) : g.moveTo(x, y); }); g.stroke(); g.setLineDash([]); };
+  path([{ x: 0, y: 0 }, ...(r.waypoints || []), ...(r.return_home ? [{ x: 0, y: 0 }] : [])], css('--ok'), [6, 4]);
+  path(r.track || [], css('--warn'), []);
+  const [hx, hy] = S(0, 0); g.fillStyle = css('--accent'); g.fillRect(hx - 7, hy - 7, 14, 14);
+  (r.waypoints || []).forEach((w, i) => { const [x, y] = S(w.x, w.y); g.fillStyle = css('--surface'); g.strokeStyle = css('--ok'); g.beginPath(); g.arc(x, y, 9, 0, 7); g.fill(); g.stroke(); g.fillStyle = css('--text'); g.font = 'bold 10px system-ui'; g.textAlign = 'center'; g.fillText(i + 1, x, y + 3.5); });
+}
+</script>
+</body>
+</html>

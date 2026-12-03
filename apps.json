@@ -10,8 +10,16 @@
       "url": "http://localhost:3007/",
       "probe": "http://127.0.0.1:3007/api/health",
       "cwd": "apps/digital-twin/backend",
-      "cmd": ["{npm}", "start"],
-      "setup": ["{npm}", "install", "--no-audit", "--no-fund"],
+      "cmd": [
+        "{npm}",
+        "start"
+      ],
+      "setup": [
+        "{npm}",
+        "install",
+        "--no-audit",
+        "--no-fund"
+      ],
       "setup_marker": "node_modules"
     },
     {
@@ -22,7 +30,10 @@
       "url": "http://localhost:8080/",
       "probe": "http://127.0.0.1:8080/",
       "cwd": "apps/edge-ai",
-      "cmd": ["{python}", "run.py"]
+      "cmd": [
+        "{python}",
+        "run.py"
+      ]
     },
     {
       "key": "hazard_zone",
@@ -32,8 +43,12 @@
       "url": "http://127.0.0.1:8765/start",
       "probe": "http://127.0.0.1:8765/api/state",
       "cwd": "apps/hazard-zone",
-      "cmd": ["./start.sh"],
-      "env": { "NO_BROWSER": "1" }
+      "cmd": [
+        "./start.sh"
+      ],
+      "env": {
+        "NO_BROWSER": "1"
+      }
     },
     {
       "key": "oee_agent",
@@ -52,18 +67,26 @@
     {
       "key": "predictive_maintenance",
       "name": "Predictive Maintenance",
-      "desc": "Machine health monitoring with remaining-useful-life forecasts",
-      "tech": "Runs as its own service",
+      "desc": "Arduino sensors, health index, anomaly detection and remaining-useful-life forecasts",
+      "tech": "scikit-learn · Isolation Forest · Flask",
       "url": "http://localhost:5000/",
-      "external": true
+      "probe": "http://127.0.0.1:5000/api/config",
+      "cwd": "apps/predictive-maintenance",
+      "cmd": [
+        "./run.sh"
+      ]
     },
     {
       "key": "drone_inspector",
       "name": "Drone Inspector",
-      "desc": "Drone-based visual inspection with AI classification",
-      "tech": "Runs as its own service",
+      "desc": "DJI Tello flies inspection missions; on-board AI flags rust, leaks and overheating",
+      "tech": "DJI Tello SDK · OpenCV · MediaPipe · FastAPI",
       "url": "http://localhost:8000/",
-      "external": true
+      "probe": "http://127.0.0.1:8000/api/status",
+      "cwd": "apps/drone-inspector",
+      "cmd": [
+        "./run.sh"
+      ]
     }
   ]
 }

@@ -1,0 +1,62 @@
+{
+  "server": {
+    "host": "0.0.0.0",
+    "port": 5000
+  },
+  "source": {
+    "mode": "auto",
+    "serial_port": "auto",
+    "baudrate": 115200,
+    "comment": "mode: 'serial' = Arduino only, 'simulator' = synthetic data, 'auto' = Arduino if found, otherwise simulator"
+  },
+  "buffer_size": 20000,
+  "log_csv": "data/sensor_log.csv",
+  "health": {
+    "failure_threshold": 30,
+    "warning_threshold": 60,
+    "smoothing": 0.15,
+    "rul_window_seconds": 300,
+    "rul_min_points": 60,
+    "rul_min_r2": 0.5,
+    "rul_min_drop": 2.0
+  },
+  "sensors": [
+    {
+      "key": "temperature",
+      "label": "Motor Temperature",
+      "unit": "°C",
+      "normal_max": 60, "warning": 70, "critical": 85,
+      "weight": 1.0
+    },
+    {
+      "key": "vibration",
+      "label": "Vibration (RMS)",
+      "unit": "g",
+      "normal_max": 0.5, "warning": 0.9, "critical": 1.5,
+      "weight": 1.5
+    },
+    {
+      "key": "current",
+      "label": "Motor Current",
+      "unit": "A",
+      "normal_max": 3.5, "warning": 4.2, "critical": 5.0,
+      "weight": 1.0
+    },
+    {
+      "key": "voltage",
+      "label": "Supply Voltage",
+      "unit": "V",
+      "normal_min": 11.4, "low_warning": 11.0, "low_critical": 10.5,
+      "normal_max": 12.8, "warning": 13.2, "critical": 13.8,
+      "weight": 0.7
+    },
+    {
+      "key": "rpm",
+      "label": "Shaft Speed",
+      "unit": "RPM",
+      "normal_min": 1350, "low_warning": 1250, "low_critical": 1100,
+      "normal_max": 1650, "warning": 1750, "critical": 1900,
+      "weight": 1.0
+    }
+  ]
+}

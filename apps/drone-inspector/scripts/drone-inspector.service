@@ -1,0 +1,18 @@
+# Auto-start on boot:
+#   sudo cp scripts/drone-inspector.service /etc/systemd/system/
+#   sudo sed -i "s#/home/nvidia/drone-inspector#$PWD#; s#User=nvidia#User=$USER#" /etc/systemd/system/drone-inspector.service
+#   sudo systemctl daemon-reload && sudo systemctl enable --now drone-inspector
+[Unit]
+Description=Physical AI Drone Inspector
+After=network-online.target ollama.service
+Wants=network-online.target
+
+[Service]
+User=nvidia
+WorkingDirectory=/home/nvidia/drone-inspector
+ExecStart=/home/nvidia/drone-inspector/run.sh
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target

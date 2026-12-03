@@ -26,6 +26,7 @@
   .eai-root.eai-dark{--eai-bg:#141d27;--eai-surface:#1c2733;--eai-text:#e3e9ef;--eai-muted:#98a6b5;--eai-line:#2c3a49;
     --eai-accent:#4da8f0;--eai-accent-text:#06121e;--eai-user:#2f7fc4;--eai-shadow:0 18px 48px rgba(0,0,0,.55)}
   .eai-root *{box-sizing:border-box}
+  .eai-root.eai-framed{bottom:74px}
   .eai-fab{display:flex;align-items:center;gap:8px;border:0;border-radius:28px;padding:12px 18px 12px 14px;cursor:pointer;
     background:var(--eai-accent);color:var(--eai-accent-text);font:600 14px/1 inherit;font-family:inherit;box-shadow:var(--eai-shadow)}
   .eai-fab svg{width:20px;height:20px}
@@ -295,6 +296,8 @@
         </form>
       </section>`;
     document.body.appendChild(root);
+    // inside the platform dashboard the bottom-right corner holds its back button
+    try { if (window.self !== window.top) root.classList.add('eai-framed'); } catch (e) { root.classList.add('eai-framed'); }
 
     const $ = (s) => root.querySelector(s);
     const log = $('.eai-log'), input = $('.eai-input'), chips = $('.eai-chips');

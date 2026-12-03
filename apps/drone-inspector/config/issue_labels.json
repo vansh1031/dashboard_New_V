@@ -1,0 +1,72 @@
+[
+  {
+    "key": "normal",
+    "title": "Normal / No issue",
+    "severity": "ok",
+    "action": "No action required.",
+    "prompts": [
+      "a photo of clean, well-maintained industrial equipment in good condition",
+      "a photo of a machine in normal working condition"
+    ]
+  },
+  {
+    "key": "rust",
+    "title": "Rust / Corrosion",
+    "severity": "warning",
+    "action": "Schedule surface treatment and check structural integrity.",
+    "prompts": [
+      "a photo of rusty, corroded metal machinery",
+      "a photo of industrial equipment covered in orange rust"
+    ]
+  },
+  {
+    "key": "leak",
+    "title": "Fluid / Oil leak",
+    "severity": "critical",
+    "action": "Isolate the machine, contain the spill and inspect seals and hoses.",
+    "prompts": [
+      "a photo of a machine leaking oil onto the floor",
+      "a photo of a puddle of oil or fluid under industrial equipment"
+    ]
+  },
+  {
+    "key": "overheat",
+    "title": "Overheating / Burn marks",
+    "severity": "critical",
+    "action": "Shut down and inspect cooling, load and electrical connections.",
+    "prompts": [
+      "a photo of overheating equipment with burn marks",
+      "a photo of a glowing red hot part on a machine"
+    ]
+  },
+  {
+    "key": "crack",
+    "title": "Crack / Physical damage",
+    "severity": "critical",
+    "action": "Take out of service and perform a structural inspection.",
+    "prompts": [
+      "a photo of a cracked or broken machine housing",
+      "a photo of physically damaged, dented industrial equipment"
+    ]
+  },
+  {
+    "key": "wiring",
+    "title": "Exposed / Loose wiring",
+    "severity": "warning",
+    "action": "De-energise and have an electrician secure the wiring.",
+    "prompts": [
+      "a photo of loose, exposed or damaged electrical wires",
+      "a photo of messy dangling cables on an electrical panel"
+    ]
+  },
+  {
+    "key": "obstruction",
+    "title": "Obstruction / Clutter",
+    "severity": "warning",
+    "action": "Clear the area around the equipment.",
+    "prompts": [
+      "a photo of equipment blocked by boxes and clutter",
+      "a photo of debris and objects obstructing a machine"
+    ]
+  }
+]

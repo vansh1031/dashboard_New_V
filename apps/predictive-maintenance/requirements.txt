@@ -1,0 +1,11 @@
+flask>=2.3
+waitress>=2.1
+pyserial>=3.5
+numpy>=1.24
+pandas>=1.5
+scikit-learn>=1.2
+joblib>=1.2
+# Optional extras (auto-detected):
+#   xgboost   -> adds "XGBoost" (GPU on Orin when built with CUDA)
+#   torch     -> adds "LSTM Deep Learning" on the Orin GPU. Install NVIDIA's JetPack wheel,
+#                NOT the generic PyPI wheel — see README.md.

@@ -1,0 +1,8 @@
+{
+  "name": "First flight - one machine 1.5 m ahead",
+  "speed": 30,
+  "return_home": true,
+  "waypoints": [
+    {"name": "Machine A", "x": 100, "y": 0, "z": 100, "yaw": 0, "photos": 2, "settle": 2.5}
+  ]
+}
