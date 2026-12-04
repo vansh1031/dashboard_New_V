@@ -119,7 +119,7 @@
     }
     .tile:hover { box-shadow: var(--shadow-hover); background: var(--glass-strong); }
     .tile:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
-    .ico { flex: none; display: grid; place-items: center; color: var(--accent); }
+    .ico { flex: none; display: grid; place-items: center; color: var(--hue, var(--accent)); }
     .ico svg { width: 28px; height: 28px; }
     .tile-head { display: flex; align-items: center; gap: 12px; }
     .body { padding: 16px 18px 14px; display: flex; flex-direction: column; flex: 1; }
@@ -168,14 +168,15 @@
     .err-actions { display: flex; gap: 10px; margin-top: 6px; flex-wrap: wrap; justify-content: center; }
     /* back to the dashboard: very translucent, bottom-left */
     .float-back {
-      position: absolute; left: 16px; bottom: 16px; z-index: 6; display: inline-flex; align-items: center; gap: 6px;
-      height: 40px; padding: 0 14px 0 10px; border-radius: 20px; border: 1px solid rgba(255, 255, 255, .25);
-      background: rgba(20, 28, 38, .5); color: #fff; font: 600 13px var(--font); cursor: pointer;
-      opacity: .32; transition: opacity .2s, background .2s;   /* no backdrop blur: it re-blurs the live app every frame */
+      position: absolute; left: 12px; bottom: 12px; z-index: 6; display: inline-flex; align-items: center; gap: 3px;
+      height: 28px; padding: 0 10px 0 6px; border-radius: 14px; border: 1px solid rgba(255, 255, 255, .25);
+      background: rgba(20, 28, 38, .55); color: #fff; font: 600 11.5px var(--font); cursor: pointer;
+      opacity: .45; transition: opacity .15s;   /* no backdrop blur: it re-blurs the live app every frame */
     }
-    .float-back svg { width: 18px; height: 18px; }
-    .float-back:hover, .float-back:focus-visible { opacity: 1; background: rgba(20, 28, 38, .78); }
-    .float-back:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+    .float-back svg { width: 14px; height: 14px; }
+    /* same size on hover and focus (it used to grow on the first click); one click goes back */
+    .float-back:hover { opacity: 1; }
+    .float-back:focus { outline: none; }
 
     @media (max-width: 1150px) { .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
     @media (max-width: 700px) { .grid { grid-template-columns: 1fr; } }
@@ -230,7 +231,7 @@
         </div>
       </div>
       <iframe id="appFrame" title="Application" allow="fullscreen; camera; microphone; clipboard-read; clipboard-write"></iframe>
-      <button class="float-back" id="floatBack" type="button" onclick="closeApp()" aria-label="Back to the dashboard">
+      <button class="float-back" id="floatBack" type="button" onpointerup="if(event.button===0||event.pointerType!=='mouse'){event.preventDefault();closeApp()}" onclick="closeApp()" aria-label="Back to the dashboard">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>Dashboard
       </button>
     </div>
@@ -253,18 +254,17 @@ const THEME_KEY = "dash_theme";
 const PROBE_TIMEOUT = 1500;
 const STATUS_TEXT = { ok: "Running", down: "Not reachable", local: "Ready", idle: "Starts when opened", starting: "Starting…" };
 
-/* ---------- card icons: standard filled icons (Material Icons / Material Design Icons, Apache 2.0),
-   one plain colour, no tile behind them ---------- */
-const ICON = d => `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="${d}"/></svg>`;
+/* ---------- card icons: simple line icons, each in its own colour, no tile behind them ---------- */
+const ICON = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const CARD_ICONS = {
-  digital_twin: ICON("M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 17.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.54c-.26-.81-1-1.39-1.9-1.39h-1v-3c0-.55-.45-1-1-1H8v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.08-.8 3.97-2.1 5.39z"),
-  edge_ai: ICON("M15 9H9v6h6V9zm-2 4h-2v-2h2v2zm8-2V9h-2V7c0-1.1-.9-2-2-2h-2V3h-2v2h-2V3H9v2H7c-1.1 0-2 .9-2 2v2H3v2h2v2H3v2h2v2c0 1.1.9 2 2 2h2v2h2v-2h2v2h2v-2h2c1.1 0 2-.9 2-2v-2h2v-2h-2v-2h2zm-4 6H7V7h10v10z"),
-  hazard_zone: ICON("M1 21h22L12 2 1 21zm12-3h-2v-2h2v2zm0-4h-2v-4h2v4z"),
-  oee_agent: ICON("M20.38 8.57l-1.23 1.85a8 8 0 0 1-.22 7.58H5.07A8 8 0 0 1 15.58 6.85l1.85-1.23A10 10 0 0 0 3.35 19a2 2 0 0 0 1.72 1h13.85a2 2 0 0 0 1.74-1 10 10 0 0 0-.27-10.44zm-9.79 6.84a2 2 0 0 0 2.83 0l5.66-8.49-8.49 5.66a2 2 0 0 0 0 2.83z"),
-  predictive_maintenance: ICON("M22.7 19l-9.1-9.1c.9-2.3.4-5-1.5-6.9-2-2-5-2.4-7.4-1.3L9 6 6 9 1.6 4.7C.4 7.1.9 10.1 2.9 12.1c1.9 1.9 4.6 2.4 6.9 1.5l9.1 9.1c.4.4 1 .4 1.4 0l2.3-2.3c.5-.4.5-1.1.1-1.4z"),
-  drone_inspector: ICON("M5.5 1C8 1 10 3 10 5.5c0 .88-.25 1.7-.69 2.4l.1.1h5.18l.1-.1C14.25 7.2 14 6.38 14 5.5 14 3 16 1 18.5 1S23 3 23 5.5 21 10 18.5 10c-.88 0-1.7-.25-2.4-.69L15 10.41v3.18l1.1 1.1c.7-.44 1.52-.69 2.4-.69 2.5 0 4.5 2 4.5 4.5S21 23 18.5 23 14 21 14 18.5c0-.88.25-1.7.69-2.4l-.1-.1H9.41l-.1.1c.44.7.69 1.52.69 2.4C10 21 8 23 5.5 23S1 21 1 18.5 3 14 5.5 14c.88 0 1.7.25 2.4.69L9 13.59v-3.18L7.9 9.31C7.2 9.75 6.38 10 5.5 10 3 10 1 8 1 5.5S3 1 5.5 1zm0 2a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5zm0 13a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5zm13-13a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5zm0 13a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z"),
+  digital_twin: { hue: "#2f7fd1", svg: ICON(`<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.8 3 2.8 15 0 18M12 3c-2.8 3-2.8 15 0 18"/>`) },
+  edge_ai: { hue: "#11998b", svg: ICON(`<rect x="6" y="6" width="12" height="12" rx="2"/><rect x="9.5" y="9.5" width="5" height="5" rx=".8"/><path d="M9 3v3M15 3v3M9 18v3M15 18v3M3 9h3M3 15h3M18 9h3M18 15h3"/>`) },
+  hazard_zone: { hue: "#e0662b", svg: ICON(`<path d="M12 3.5 2.8 19.5h18.4z"/><path d="M12 10v4.2M12 17h.01"/>`) },
+  oee_agent: { hue: "#5f5ce0", svg: ICON(`<path d="M4 17a8 8 0 1 1 16 0"/><path d="M12 17l4-5"/><circle cx="12" cy="17" r="1.3"/><path d="M4 20h16"/>`) },
+  predictive_maintenance: { hue: "#128ea0", svg: ICON(`<path d="M3 12h4l2.5-6 5 12 2.5-6h4"/>`) },
+  drone_inspector: { hue: "#3478e0", svg: ICON(`<circle cx="5.5" cy="5.5" r="2.5"/><circle cx="18.5" cy="5.5" r="2.5"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/><rect x="9" y="9" width="6" height="6" rx="1.5"/><path d="M7.5 7.5 9 9M16.5 7.5 15 9M7.5 16.5 9 15M16.5 16.5 15 15"/>`) },
 };
-const DEFAULT_ICON = ICON("M3 3h8v8H3zm10 0h8v8h-8zM3 13h8v8H3zm10 0h8v8h-8z");
+const DEFAULT_ICON = { hue: "#5b8bd6", svg: ICON(`<rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/>`) };
 
 let currentApp = null, loadTimer = null, openToken = 0, returnFocus = null, checking = false;
 const appStatus = {};
@@ -318,11 +318,11 @@ function renderTiles() {
     const m = CARD_ICONS[app.key] || DEFAULT_ICON;
     const stack = String(app.tech || "").split(/\s*[·,]\s*/).filter(Boolean);
     return `
-    <div class="tile" role="button" tabindex="0"
+    <div class="tile" role="button" tabindex="0" style="--hue:${m.hue}"
          onclick="openApp('${app.key}')"
          onkeydown="if(event.target===this&&(event.key==='Enter'||event.key===' ')){event.preventDefault();openApp('${app.key}')}">
       <div class="body">
-        <div class="tile-head"><span class="ico" aria-hidden="true">${m}</span><h3>${esc(app.name)}</h3></div>
+        <div class="tile-head"><span class="ico" aria-hidden="true">${m.svg}</span><h3>${esc(app.name)}</h3></div>
         <p>${esc(app.desc)}</p>
         ${stack.length ? `<div class="stack" title="Technology used">${stack.map(t => `<span>${esc(t)}</span>`).join("")}</div>` : ""}
         <div class="tile-foot">

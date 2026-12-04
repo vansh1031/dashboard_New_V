@@ -136,13 +136,56 @@ def find_python():
     return os.environ.get("EDGEAI_PYTHON") if shutil.which(os.environ.get("EDGEAI_PYTHON") or "-") else sys.executable
 
 
+NODE_MIN = (22, 5)          # the Digital Twin needs node:sqlite (Node 22.5+)
+_node_bin_cache = None
+
+
+def _node_version(exe):
+    try:
+        out = subprocess.run([exe, "--version"], capture_output=True, text=True, timeout=10).stdout.strip()
+        return tuple(int(x) for x in out.lstrip("v").split(".")[:2])
+    except (OSError, subprocess.SubprocessError, ValueError):
+        return (0, 0)
+
+
+def find_node_bin():
+    """Folder of a Node.js 22.5+: EDGEAI_NODE_BIN, else nvm / volta / fnm installs of this user
+    (newest first), else the node on PATH. The systemd service has a short PATH without nvm,
+    which is why the Digital Twin did not start after a reboot. '' when none is found."""
+    global _node_bin_cache
+    if _node_bin_cache is not None:
+        return _node_bin_cache
+    exe_name = "node.exe" if os.name == "nt" else "node"
+    home = os.path.expanduser("~")
+    cands = [os.environ.get("EDGEAI_NODE_BIN") or ""]
+    for root in (os.path.join(home, ".nvm", "versions", "node"),
+                 os.path.join(home, ".local", "share", "fnm", "node-versions")):
+        if os.path.isdir(root):
+            vers = sorted(os.listdir(root), key=lambda d: tuple(int(x) if x.isdigit() else 0
+                                                                  for x in d.lstrip("v").split(".")), reverse=True)
+            for d in vers:
+                cands += [os.path.join(root, d, "bin"), os.path.join(root, d, "installation", "bin")]
+    cands += [os.path.join(home, ".volta", "bin"), "/usr/local/bin", "/usr/bin"]
+    on_path = shutil.which("node")
+    if on_path:
+        cands.append(os.path.dirname(on_path))
+    for d in cands:
+        if d and os.path.isfile(os.path.join(d, exe_name)) and _node_version(os.path.join(d, exe_name)) >= NODE_MIN:
+            _node_bin_cache = d
+            return d
+    if os.environ.get("EDGEAI_NODE_BIN") and os.path.isdir(os.environ["EDGEAI_NODE_BIN"]):
+        _node_bin_cache = os.environ["EDGEAI_NODE_BIN"]
+    else:
+        _node_bin_cache = ""
+        log("no Node.js 22.5 or newer found: the Digital Twin will not start (set EDGEAI_NODE_BIN in config.env)")
+    return _node_bin_cache
+
+
 def tool_paths():
     """Interpreters used for {python} / {npm}; override with EDGEAI_PYTHON / EDGEAI_NODE_BIN.
     A setting that does not exist on this computer (e.g. a Linux path on Windows) is ignored."""
     python = find_python()
-    node_bin = os.environ.get("EDGEAI_NODE_BIN", "")
-    if node_bin and not os.path.isdir(node_bin):
-        node_bin = ""
+    node_bin = find_node_bin()
     npm_name = "npm.cmd" if os.name == "nt" else "npm"
     npm = os.path.join(node_bin, npm_name) if node_bin else (shutil.which("npm") or npm_name)
     return {"{python}": python, "{npm}": npm}
@@ -194,7 +237,7 @@ class AppManager:
         env = dict(os.environ)
         env.setdefault("PYTHONUTF8", "1")         # Windows: UTF-8 files and logs, not cp1252
         env.setdefault("PYTHONIOENCODING", "utf-8")
-        node_bin = os.environ.get("EDGEAI_NODE_BIN")
+        node_bin = find_node_bin()
         if node_bin:
             env["PATH"] = node_bin + os.pathsep + env.get("PATH", "")
         env.update(app.get("env", {}))

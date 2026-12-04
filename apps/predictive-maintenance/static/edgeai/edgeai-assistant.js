@@ -31,6 +31,33 @@
   .eai-fab{display:flex;align-items:center;gap:8px;border:0;border-radius:28px;padding:12px 18px 12px 14px;cursor:pointer;
     background:var(--eai-accent);color:var(--eai-accent-text);font:600 14px/1 inherit;font-family:inherit;box-shadow:var(--eai-shadow)}
   .eai-fab svg{width:20px;height:20px}
+  /* "Ask AI" buddy: a small robot that jogs from the corner to the middle of the screen and back.
+     Only transform is animated (cheap on the Jetson); it stops while hovered, while the chat is
+     open, when the tab is hidden and for prefers-reduced-motion. */
+  .eai-fab.eai-buddy{position:relative;padding:0;background:none;box-shadow:none;border-radius:0;gap:6px;color:var(--eai-text);
+    align-items:flex-end;transition:transform var(--eai-run,0s) linear;will-change:transform}
+  .eai-fab .eai-bot{width:54px;height:64px;flex:none;overflow:visible;filter:drop-shadow(0 6px 8px rgba(14,42,71,.28))}
+  .eai-bot .bd{transition:transform .25s}
+  .eai-buddy.eai-left .eai-bot .bd{transform:scaleX(-1)}
+  .eai-bot .leg{transform-box:fill-box;transform-origin:50% 0}
+  .eai-buddy.eai-run .eai-bot .leg.l{animation:eai-step .36s ease-in-out infinite alternate}
+  .eai-buddy.eai-run .eai-bot .leg.r{animation:eai-step .36s ease-in-out infinite alternate-reverse}
+  .eai-buddy.eai-run .eai-bot .arm.l{animation:eai-swing .36s ease-in-out infinite alternate-reverse}
+  .eai-buddy.eai-run .eai-bot .arm.r{animation:eai-swing .36s ease-in-out infinite alternate}
+  .eai-buddy.eai-run .eai-bot .up{animation:eai-bob .18s ease-in-out infinite alternate}
+  .eai-buddy.eai-wave .eai-bot .arm.r{animation:eai-wave .5s ease-in-out 4 alternate}
+  .eai-bot .arm{transform-box:fill-box;transform-origin:50% 10%}
+  .eai-bot .eye{transform-box:fill-box;transform-origin:center;animation:eai-blink 4.5s infinite}
+  @keyframes eai-step{from{transform:rotate(-28deg)}to{transform:rotate(28deg)}}
+  @keyframes eai-swing{from{transform:rotate(-30deg)}to{transform:rotate(30deg)}}
+  @keyframes eai-bob{to{transform:translateY(-2.5px)}}
+  @keyframes eai-wave{from{transform:rotate(-20deg)}to{transform:rotate(-150deg)}}
+  @keyframes eai-blink{0%,94%,100%{transform:scaleY(1)}97%{transform:scaleY(.1)}}
+  .eai-say{margin-bottom:30px;padding:7px 12px;border-radius:14px 14px 3px 14px;background:var(--eai-accent);color:var(--eai-accent-text);
+    font-family:inherit;font-size:13px;font-weight:600;line-height:1;white-space:nowrap;box-shadow:var(--eai-shadow);transition:opacity .2s}
+  .eai-buddy.eai-run .eai-say{opacity:0}
+  .eai-buddy:hover .eai-say{opacity:1}
+  @media (prefers-reduced-motion:reduce){.eai-buddy *{animation:none!important}.eai-fab.eai-buddy{transition:none}}
   .eai-fab:focus-visible,.eai-panel button:focus-visible,.eai-panel input:focus-visible{outline:3px solid var(--eai-accent);outline-offset:2px}
   .eai-panel{position:absolute;right:0;bottom:0;width:min(400px,calc(var(--vw,1vw)*100 - 24px));height:min(600px,calc(var(--vh,1vh)*100 - 36px));
     display:none;flex-direction:column;background:var(--eai-bg);border:1px solid var(--eai-line);border-radius:16px;
@@ -129,6 +156,21 @@
   const fmt = (t) => esc(t)
     .replace(/\*\*(.+?)\*\*/g, '<b>$1</b>')
     .replace(/\[\[(ok|warn|crit):(.+?)\]\]/g, '<span class="eai-$1">$2</span>');
+
+  // the "Ask AI" robot (body in the assistant's accent colour)
+  const BUDDY = `<svg class="eai-bot" viewBox="0 0 54 64" aria-hidden="true"><g class="bd"><g class="up">
+    <rect class="leg l" x="18" y="46" width="7" height="14" rx="3.5" fill="#27384a"/>
+    <rect class="leg r" x="29" y="46" width="7" height="14" rx="3.5" fill="#33475c"/>
+    <rect class="arm l" x="7" y="31" width="6" height="14" rx="3" fill="var(--eai-accent)" opacity=".8"/>
+    <rect x="13" y="29" width="28" height="20" rx="8" fill="var(--eai-accent)"/>
+    <circle cx="27" cy="39" r="3.2" fill="#fff" opacity=".85"/>
+    <rect class="arm r" x="41" y="31" width="6" height="14" rx="3" fill="var(--eai-accent)"/>
+    <line x1="27" y1="3" x2="27" y2="9" stroke="#27384a" stroke-width="2"/><circle cx="27" cy="3" r="2.6" fill="#ffb020"/>
+    <rect x="10" y="8" width="34" height="22" rx="10" fill="#eef3f8" stroke="#27384a" stroke-width="2"/>
+    <rect x="15" y="13" width="24" height="12" rx="6" fill="#17222e"/>
+    <rect class="eye" x="20" y="16.5" width="4" height="5" rx="2" fill="#5ee0ff"/>
+    <rect class="eye" x="30" y="16.5" width="4" height="5" rx="2" fill="#5ee0ff"/>
+  </g></g></svg>`;
 
   const ICON = {
     // assistant: a speech bubble with a spark (answers questions about this app's data)
@@ -296,7 +338,7 @@
     const root = document.createElement('div');
     root.className = 'eai-root';
     root.innerHTML = `
-      <button type="button" class="eai-fab" aria-haspopup="dialog" aria-label="Open ${esc(o.name)}">${ICON.chat}<span>Ask ${esc(o.short || 'AI')}</span></button>
+      <button type="button" class="eai-fab eai-buddy" aria-haspopup="dialog" aria-label="Open ${esc(o.name)}"><span class="eai-say">Ask ${esc(o.short || 'AI')}</span>${BUDDY}</button>
       <section class="eai-panel" role="dialog" aria-label="${esc(o.name)}">
         <header class="eai-head">
           <span class="eai-avatar">${ICON.bot}</span>
@@ -406,6 +448,43 @@
     }
     function open() { root.classList.add('eai-open'); if (!log.childElementCount) reset(); setTimeout(() => input.focus(), 50); }
     function close() { root.classList.remove('eai-open'); $('.eai-fab').focus(); }
+
+    // buddy: home → run to the middle → wave → run back → rest, again and again
+    const fab = $('.eai-fab');
+    const still = () => root.classList.contains('eai-open') || document.hidden ||
+      (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+    let leg = 0, buddyTimer = 0;
+    function moveTo(x, secs) {
+      fab.style.setProperty('--eai-run', secs + 's');
+      fab.style.transform = x ? `translateX(${-x}px)` : '';
+    }
+    function buddyStep() {
+      clearTimeout(buddyTimer);
+      if (fab.matches(':hover')) { buddyTimer = setTimeout(buddyStep, 1500); return; }   // stay put under the mouse
+      if (still()) {                                        // wait at home, try again later
+        if (leg !== 0) { fab.classList.remove('eai-run', 'eai-left', 'eai-wave'); moveTo(0, 0); leg = 0; }
+        buddyTimer = setTimeout(buddyStep, 3000); return;
+      }
+      const z = (window.EdgeAIFit && EdgeAIFit.zoom()) || 1;
+      const dist = Math.max(0, (innerWidth / 2 - 90) / z);  // corner → about the middle of the screen
+      const secs = Math.max(2.5, dist / 110);               // ~110 px a second
+      fab.classList.remove('eai-wave');
+      if (leg === 0) { leg = 1; fab.classList.add('eai-run', 'eai-left'); moveTo(dist, secs); buddyTimer = setTimeout(buddyStep, secs * 1000); }
+      else if (leg === 1) { leg = 2; fab.classList.remove('eai-run'); fab.classList.add('eai-wave'); buddyTimer = setTimeout(buddyStep, 2200); }
+      else if (leg === 2) { leg = 3; fab.classList.remove('eai-left'); fab.classList.add('eai-run'); moveTo(0, secs); buddyTimer = setTimeout(buddyStep, secs * 1000); }
+      else { leg = 0; fab.classList.remove('eai-run'); buddyTimer = setTimeout(buddyStep, 6000); }
+    }
+    buddyTimer = setTimeout(buddyStep, 4000);
+    // hovered: stop where it is (so it is easy to click); afterwards it walks back home
+    fab.addEventListener('mouseenter', () => {
+      clearTimeout(buddyTimer);
+      const t = getComputedStyle(fab).transform;
+      fab.style.setProperty('--eai-run', '0s');
+      fab.style.transform = t === 'none' ? '' : t;
+      fab.classList.remove('eai-run', 'eai-wave');
+      if (leg !== 0) leg = 2;
+      buddyTimer = setTimeout(buddyStep, 2500);
+    });
 
     $('.eai-fab').addEventListener('click', open);
     $('[data-eai="close"]').addEventListener('click', close);

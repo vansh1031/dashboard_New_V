@@ -17,7 +17,7 @@ The list of cards lives in **`apps.json`** (name, port, how to start it, technol
 ## Install (once) and run
 
 ```bash
-nano config.env              # optional: Node folder (Node 22+), dashboard port, autologin; Python 3.11+ is found by itself (pyenv too)
+nano config.env              # optional: dashboard port, autologin; Node 22.5+ (nvm too) and Python 3.11+ (pyenv too) are found by themselves
 ./deploy/setup-apps.sh       # installs every app's libraries — the ONLY step that needs internet
 sudo ./deploy/install.sh     # one systemd service "edgeai" + full-screen kiosk at login
 ```
