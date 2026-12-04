@@ -21,7 +21,7 @@
   pointer-events: none;
 }
 .app-splash__logo {
-  width: min(320px, 70vw);
+  width: min(320px, calc(var(--vw,1vw)*70));
   height: auto;
   animation: app-splash-in 0.6s ease-out both;
 }
@@ -33,7 +33,7 @@
 
 .app-splash__track {
   position: relative;
-  width: min(260px, 60vw);
+  width: min(260px, calc(var(--vw,1vw)*60));
   height: 3px;
   overflow: hidden;
   border-radius: 3px;

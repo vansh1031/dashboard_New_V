@@ -155,7 +155,7 @@ body.alarm .vignette { animation: vignette 1s ease-in-out infinite; }
 .stage-frame {
   --ar: 1.7778;
   position: relative; aspect-ratio: var(--ar);
-  width: min(100%, calc((100vh - var(--topbar-h) - var(--stage-chrome)) * var(--ar)));
+  width: min(100%, calc((calc(var(--vh,1vh)*100) - var(--topbar-h) - var(--stage-chrome)) * var(--ar)));
   border-radius: var(--radius); overflow: hidden;
   background: #05070a; border: 1px solid var(--line);
   box-shadow: 0 20px 60px rgba(0, 0, 0, .45);
@@ -438,7 +438,7 @@ input[type="range"] { accent-color: var(--brand-red); height: 28px; }
   #clock, .pill-label { display: none; }
 }
 @media (max-height: 720px), (max-width: 1100px) {
-  :root { --topbar-h: 52px; --side-w: clamp(250px, 30vw, 320px); --gap: 10px; }
+  :root { --topbar-h: 52px; --side-w: clamp(250px, calc(var(--vw,1vw)*30), 320px); --gap: 10px; }
   .topbar { padding: 0 12px; gap: 10px; }
   .brand { gap: 10px; }
   .brand-logo { height: 30px; }
@@ -555,8 +555,8 @@ html[data-theme="light"] .topbar { background: rgba(255, 255, 255, .78); }
 .log-btn.has-alarm { border-color: color-mix(in srgb, var(--alarm) 55%, var(--line)); }
 .log-btn.has-alarm .log-btn-count { background: var(--alarm); color: #fff; }
 .modal-backdrop { position: fixed; inset: 0; z-index: 80; background: rgba(5, 8, 14, .55); backdrop-filter: blur(2px); }
-.modal { position: fixed; z-index: 81; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(720px, calc(100vw - 32px));
-  max-height: min(78vh, 720px); display: flex; flex-direction: column; background: var(--panel); border: 1px solid var(--line-2);
+.modal { position: fixed; z-index: 81; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(720px, calc(calc(var(--vw,1vw)*100) - 32px));
+  max-height: min(calc(var(--vh,1vh)*78), 720px); display: flex; flex-direction: column; background: var(--panel); border: 1px solid var(--line-2);
   border-radius: var(--radius); box-shadow: 0 24px 60px rgba(0, 0, 0, .45); padding: 16px 18px; }
 .modal[hidden], .modal-backdrop[hidden] { display: none; }
 .modal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }

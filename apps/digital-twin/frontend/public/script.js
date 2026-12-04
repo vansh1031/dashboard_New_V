@@ -556,7 +556,10 @@ let camTheta, camPhi, camDist;
 
   const camera = new THREE.PerspectiveCamera(45, container.clientWidth/container.clientHeight, 0.1, 200);
   const renderer = new THREE.WebGLRenderer({antialias:true, alpha:false});
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  // the page may be zoomed to fit a big screen (EdgeAIFit): render sharp at the zoomed size
+  const fitZoom = () => (window.EdgeAIFit ? EdgeAIFit.zoom() : 1);
+  renderer.setPixelRatio(Math.min((window.devicePixelRatio || 1) * fitZoom(), 2.5));
+  addEventListener('resize', () => renderer.setPixelRatio(Math.min((window.devicePixelRatio || 1) * fitZoom(), 2.5)));
   renderer.setSize(container.clientWidth, container.clientHeight);
   container.appendChild(renderer.domElement);
 
@@ -2897,11 +2900,12 @@ let camTheta, camPhi, camDist;
     ntDragHandle.addEventListener('pointermove', (e) => {
       if(!ntDragging) return;
       const parentRect = nodeToolbar.parentElement.getBoundingClientRect();
-      let newX = e.clientX - parentRect.left - ntOffsetX;
-      let newY = e.clientY - parentRect.top - ntOffsetY;
+      const z = window.EdgeAIFit ? EdgeAIFit.zoom() : 1;   // screen px → CSS px (zoomed page)
+      let newX = (e.clientX - parentRect.left - ntOffsetX) / z;
+      let newY = (e.clientY - parentRect.top - ntOffsetY) / z;
       // Keep within bounds
-      newX = Math.max(0, Math.min(newX, parentRect.width - nodeToolbar.offsetWidth));
-      newY = Math.max(0, Math.min(newY, parentRect.height - nodeToolbar.offsetHeight));
+      newX = Math.max(0, Math.min(newX, parentRect.width / z - nodeToolbar.offsetWidth));
+      newY = Math.max(0, Math.min(newY, parentRect.height / z - nodeToolbar.offsetHeight));
       
       // Override default positioning
       nodeToolbar.style.top = newY + 'px';
@@ -3564,6 +3568,7 @@ function init3DGlobe() {
     .onPointClick(openPlantFromGlobe)
     .onPointHover((plant) => (plant ? onSiteHoverStart() : onSiteHoverEnd()))
     .onGlobeReady(() => window.dispatchEvent(new Event('app:globe-ready')));
+  if (myGlobe.renderer) myGlobe.renderer().setPixelRatio(Math.min((window.devicePixelRatio || 1) * (window.EdgeAIFit ? EdgeAIFit.zoom() : 1), 2.5));
 
   myGlobe.pointOfView({ lat: 20, lng: 78, altitude: 2.5 });
   initGlobeBackgroundPicker();
@@ -3610,6 +3615,7 @@ function resizeGlobeCanvas() {
   const container = document.getElementById('globeCanvasContainer');
   if (!myGlobe || !container || !container.clientWidth) return;
   myGlobe.width(container.clientWidth).height(container.clientHeight);
+  if (myGlobe.renderer) myGlobe.renderer().setPixelRatio(Math.min((window.devicePixelRatio || 1) * (window.EdgeAIFit ? EdgeAIFit.zoom() : 1), 2.5));
 }
 window.addEventListener('resize', resizeGlobeCanvas);
 

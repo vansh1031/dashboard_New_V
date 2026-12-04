@@ -6,7 +6,7 @@
   top: 80px; /* below header */
   right: 20px;
   width: 260px;
-  max-width: 30vw;
+  max-width: calc(var(--vw,1vw)*30);
   background: rgba(255, 255, 255, 0.12);
   backdrop-filter: blur(12px);
   border-radius: 12px;

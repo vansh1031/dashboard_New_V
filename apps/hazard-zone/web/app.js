@@ -268,7 +268,7 @@ const ctx = canvas.getContext("2d");
 const shown = new Map();      // smoothed detection boxes, keyed by kind + index
 
 function drawOverlay(ts) {
-  const dpr = window.devicePixelRatio || 1;
+  const dpr = (window.devicePixelRatio || 1) * (window.EdgeAIFit ? EdgeAIFit.zoom() : 1);   // sharp when the page is zoomed
   const W = canvas.clientWidth, H = canvas.clientHeight;
   if (canvas.width !== Math.round(W * dpr) || canvas.height !== Math.round(H * dpr)) {
     canvas.width = Math.round(W * dpr);

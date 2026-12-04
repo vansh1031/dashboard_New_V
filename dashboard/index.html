@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-fit="off">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -7,6 +7,13 @@
   <link rel="icon" href="yash-logo-light.svg">
   <script>
     /* Saved (or OS) theme before first paint so the page never flashes the wrong colours */
+    (function fit() {
+      var w = innerWidth, h = innerHeight, s = 1;
+      if (w > 1920 && h > 1080) s = Math.min(2.6, w / 1920, h / 1080);
+      else if (w < 1440 || h < 810) s = Math.max(0.72, Math.min(w / 1440, h / 810, 1));
+      document.documentElement.style.setProperty("--fit", String(Math.round(s * 100) / 100));
+      if (!fit.on) { fit.on = 1; addEventListener("resize", fit); }
+    })();
     (function () {
       var t = null;
       try { t = localStorage.getItem("dash_theme"); } catch (e) {}
@@ -29,7 +36,7 @@
       --ok: #198a4f;
       --off: #9aa6b2;
       --bad: #c0392b;
-      --veil: linear-gradient(180deg, rgba(238, 242, 246, .42), rgba(238, 242, 246, .22) 45%, rgba(238, 242, 246, .55));
+      --veil: linear-gradient(180deg, rgba(238, 242, 246, .32), rgba(238, 242, 246, .12) 45%, rgba(238, 242, 246, .3));
       --shadow: 0 10px 30px rgba(16, 37, 54, .10), 0 1px 2px rgba(16, 37, 54, .06);
       --shadow-hover: 0 18px 40px rgba(16, 37, 54, .16), 0 2px 4px rgba(16, 37, 54, .08);
       --bg-img: url("background-light.jpg"), url("bg-room-light.jpg");
@@ -48,7 +55,7 @@
       --ok: #45c47e;
       --off: #5b6977;
       --bad: #f07a6e;
-      --veil: linear-gradient(180deg, rgba(9, 13, 18, .55), rgba(9, 13, 18, .38) 45%, rgba(9, 13, 18, .7));
+      --veil: linear-gradient(180deg, rgba(9, 13, 18, .5), rgba(9, 13, 18, .26) 45%, rgba(9, 13, 18, .52));
       --shadow: 0 12px 30px rgba(0, 0, 0, .35);
       --shadow-hover: 0 18px 44px rgba(0, 0, 0, .5);
       --bg-img: url("background-dark.jpg"), url("bg-room-dark.jpg");
@@ -62,7 +69,7 @@
       -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: manipulation;
     }
     /* blurred factory hall behind everything */
-    .scene { position: fixed; inset: -24px; z-index: -2; background: var(--bg-img); background-position: center 45%; background-size: cover; background-repeat: no-repeat; filter: blur(3px) saturate(1.05); transform: scale(1.03); }
+    .scene { position: fixed; inset: -24px; z-index: -2; background: var(--bg-img); background-position: center 45%; background-size: cover; background-repeat: no-repeat; filter: blur(1.5px); transform: scale(1.02); }
     .scene::after { content: ""; position: absolute; inset: 0; background: var(--veil); }
 
     /* ---------- header ---------- */
@@ -93,24 +100,22 @@
 
     /* ---------- cards ---------- */
     main { flex: 1; width: 100%; padding: clamp(10px, 2vh, 28px) clamp(20px, 3.2vw, 56px) 28px; display: flex; align-items: center; }
-    .grid { width: 100%; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px; }
+    .grid { width: 100%; max-width: 1080px; margin: 0 auto; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
     .tile {
-      position: relative; overflow: hidden; border-radius: 18px; cursor: pointer;
+      position: relative; overflow: hidden; border-radius: 14px; cursor: pointer;
       display: flex; flex-direction: column; text-align: left; color: inherit; font: inherit;
       background: var(--glass); border: 1px solid var(--glass-line); box-shadow: var(--shadow);
       backdrop-filter: blur(16px) saturate(1.15); -webkit-backdrop-filter: blur(16px) saturate(1.15);
-      transition: transform .25s ease, box-shadow .25s ease, background .25s ease;
     }
-    .tile:hover { transform: translateY(-4px); box-shadow: var(--shadow-hover); background: var(--glass-strong); }
+    .tile:hover { box-shadow: var(--shadow-hover); background: var(--glass-strong); }
     .tile:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
-    /* a small, quietly moving scene of what the application does */
-    .art { position: relative; height: 132px; overflow: hidden;
-      background: linear-gradient(180deg, color-mix(in srgb, var(--hue) 16%, transparent), color-mix(in srgb, var(--hue) 4%, transparent));
-      border-bottom: 1px solid var(--edge); }
-    .art svg { position: absolute; inset: 0; width: 100%; height: 100%; }
-    .body { padding: 16px 20px 16px; display: flex; flex-direction: column; flex: 1; }
-    .tile h3 { font-size: 18.5px; font-weight: 650; }
-    .tile p { margin-top: 5px; color: var(--steel); font-size: 13.8px; line-height: 1.45; }
+    .ico { flex: none; width: 46px; height: 46px; border-radius: 12px; display: grid; place-items: center;
+      color: var(--hue); background: color-mix(in srgb, var(--hue) 14%, transparent); border: 1px solid color-mix(in srgb, var(--hue) 28%, transparent); }
+    .ico svg { width: 24px; height: 24px; }
+    .tile-head { display: flex; align-items: center; gap: 14px; }
+    .body { padding: 16px 18px 14px; display: flex; flex-direction: column; flex: 1; }
+    .tile h3 { font-size: 16.5px; font-weight: 650; }
+    .tile p { margin-top: 10px; color: var(--steel); font-size: 13px; line-height: 1.45; }
     .stack { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
     .stack span { font: 500 11px var(--mono); color: var(--text); opacity: .85; padding: 3px 8px; border-radius: 6px;
       background: color-mix(in srgb, var(--hue) 13%, transparent); border: 1px solid color-mix(in srgb, var(--hue) 25%, transparent); }
@@ -119,88 +124,11 @@
     .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--off); }
     .dot.ok { background: var(--ok); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ok) 22%, transparent); }
     .dot.local { background: var(--accent); }
-    .dot.starting { background: #e0a100; animation: blink 1s ease-in-out infinite; }
+    .dot.starting { background: #e0a100; }
     .dot.idle { background: var(--off); }
     .launch { margin-left: auto; color: var(--accent); font-weight: 600; display: inline-flex; align-items: center; gap: 4px; }
-    .launch svg { width: 15px; height: 15px; transition: transform .2s; }
-    .tile:hover .launch svg { transform: translateX(3px); }
-    @keyframes blink { 50% { opacity: .35; } }
+    .launch svg { width: 15px; height: 15px; }
 
-    /* scene motion: eased, physical, nothing bounces like a cartoon */
-    :where(.art [class^="a-"], .art [class*=" a-"]) { transform-box: fill-box; transform-origin: center; }
-    .a-drift { animation: a-drift 16s linear infinite; transform-box: view-box; transform-origin: 0 0; }
-    @keyframes a-drift { to { transform: translateX(-100px); } }
-    .a-ping { animation: a-ping 2.4s ease-out infinite; }
-    @keyframes a-ping { 0% { transform: scale(.4); opacity: .9; } 100% { transform: scale(2.6); opacity: 0; } }
-    .a-flow { stroke-dasharray: 4 5; animation: a-flow 1.2s linear infinite; }
-    @keyframes a-flow { to { stroke-dashoffset: -18; } }
-    .a-smoke { animation: a-smoke 4s ease-out infinite; opacity: 0; }
-    @keyframes a-smoke { 0% { transform: translate(0, 0) scale(.5); opacity: .55; } 100% { transform: translate(8px, -24px) scale(1.8); opacity: 0; } }
-    .a-win { animation: a-win 5s steps(1) infinite; }
-    @keyframes a-win { 0%, 60% { opacity: 1; } 61%, 75% { opacity: .35; } }
-    .a-vib { animation: a-vib .09s linear infinite alternate; }
-    @keyframes a-vib { to { transform: translate(.5px, -.4px); } }
-    .a-roll { animation: a-roll .22s linear infinite; transform-box: view-box; transform-origin: 0 0; }
-    @keyframes a-roll { to { transform: translateY(-6px); } }
-    .a-spin { animation: a-spin .45s linear infinite; }
-    .a-spin-slow { animation: a-spin 1.6s linear infinite; }
-    @keyframes a-spin { to { transform: rotate(360deg); } }
-    .a-scroll { animation: a-scroll 1.6s linear infinite; transform-box: view-box; transform-origin: 0 0; }
-    @keyframes a-scroll { to { transform: translateX(-50px); } }
-    .a-alert { animation: a-alert 4.8s ease-in-out infinite; opacity: 0; }
-    @keyframes a-alert { 0%, 55%, 100% { opacity: 0; } 62%, 85% { opacity: 1; } }
-    .a-blink { animation: a-blinkled 1.1s steps(1) infinite; }
-    @keyframes a-blinkled { 50% { opacity: .2; } }
-    /* hazard: worker walks in, camera sees him, arm stops, worker leaves (8 s) */
-    .a-walk { animation: a-walk 8s ease-in-out infinite; transform-box: view-box; transform-origin: 0 0; }
-    @keyframes a-walk { 0%, 4% { transform: translateX(0); } 36%, 66% { transform: translateX(116px); } 96%, 100% { transform: translateX(0); } }
-    .a-face { animation: a-face 8s steps(1) infinite; }
-    @keyframes a-face { 0%, 65% { transform: scaleX(1); } 66%, 100% { transform: scaleX(-1); } }
-    .a-legA { animation: a-leg 8s linear infinite; transform-origin: 50% 0; }
-    .a-legB { animation: a-leg 8s linear infinite reverse; transform-origin: 50% 0; }
-    @keyframes a-leg { 0%,4%,8%,12%,16%,20%,24%,28%,32%,36%,66%,70%,74%,78%,82%,86%,90%,94%,96%,100% { transform: rotate(0); }
-      2%,10%,18%,26%,34%,68%,76%,84%,92% { transform: rotate(16deg); } 6%,14%,22%,30%,72%,80%,88% { transform: rotate(-16deg); } }
-    .a-arm1 { animation: a-arm1 8s ease-in-out infinite; transform-box: view-box; transform-origin: 225px 78px; }
-    @keyframes a-arm1 { 0%, 100% { transform: rotate(-24deg); } 18% { transform: rotate(18deg); } 34%, 68% { transform: rotate(-6deg); } 84% { transform: rotate(18deg); } }
-    .a-arm2 { animation: a-arm2 8s ease-in-out infinite; transform-box: view-box; transform-origin: 225px 44px; }
-    @keyframes a-arm2 { 0%, 100% { transform: rotate(14deg); } 18% { transform: rotate(-26deg); } 34%, 68% { transform: rotate(4deg); } 84% { transform: rotate(-26deg); } }
-    .a-zone { animation: a-zone 8s linear infinite; }
-    @keyframes a-zone { 0%, 33%, 70%, 100% { stroke: #f2a516; } 35%, 68% { stroke: #e5372b; } }
-    .a-cone { animation: a-cone 8s linear infinite; }
-    @keyframes a-cone { 0%, 33%, 70%, 100% { fill: rgba(80, 160, 255, .13); } 35%, 68% { fill: rgba(229, 55, 43, .17); } }
-    .a-beacon { animation: a-beacon 8s steps(1) infinite; }
-    @keyframes a-beacon { 0%, 34%, 70%, 100% { fill: #7d8a96; } 36%, 40%, 44%, 48%, 52%, 56%, 60%, 64% { fill: #ff3b2f; } 38%, 42%, 46%, 50%, 54%, 58%, 62%, 66% { fill: #ffb3ad; } }
-    .a-stop { animation: a-stop 8s steps(1) infinite; opacity: 0; }
-    @keyframes a-stop { 0%, 35% { opacity: 0; } 36%, 67% { opacity: 1; } 68%, 100% { opacity: 0; } }
-    /* oee: line moving, press stamping in time with the boxes */
-    .a-belt { animation: a-belt 2s linear infinite; transform-box: view-box; transform-origin: 0 0; }
-    @keyframes a-belt { to { transform: translateX(70px); } }
-    .a-press { animation: a-press 2s ease-in infinite; }
-    @keyframes a-press { 0%, 44% { transform: translateY(0); } 54% { transform: translateY(11px); } 60% { transform: translateY(11px); } 78%, 100% { transform: translateY(0); } }
-    .a-bar1, .a-bar2, .a-bar3 { transform-origin: 50% 100%; animation: a-bar 6s ease-in-out infinite; }
-    .a-bar2 { animation-delay: -2s; } .a-bar3 { animation-delay: -4s; }
-    @keyframes a-bar { 0%, 100% { transform: scaleY(1); } 50% { transform: scaleY(.84); } }
-    .a-gauge { stroke-dasharray: 113; animation: a-gauge 6s ease-in-out infinite; }
-    @keyframes a-gauge { 0%, 100% { stroke-dashoffset: 22; } 50% { stroke-dashoffset: 34; } }
-    /* predictive maintenance: health line drawn, approaching the limit */
-    .a-draw { stroke-dasharray: 90; animation: a-draw 6s ease-in-out infinite; }
-    @keyframes a-draw { 0% { stroke-dashoffset: 90; } 70%, 92% { stroke-dashoffset: 0; } 100% { stroke-dashoffset: 0; opacity: 0; } }
-    /* drone: flies over the panels, finds the hot cell */
-    .a-fly { animation: a-fly 10s ease-in-out infinite alternate; transform-box: view-box; transform-origin: 0 0; }
-    @keyframes a-fly { from { transform: translateX(0); } to { transform: translateX(172px); } }
-    .a-tilt { animation: a-tilt 10s ease-in-out infinite alternate; }
-    @keyframes a-tilt { 0% { transform: rotate(0); } 12% { transform: rotate(5deg); } 85% { transform: rotate(4deg); } 100% { transform: rotate(0); } }
-    .a-hover { animation: a-hover 1.8s ease-in-out infinite; }
-    @keyframes a-hover { 50% { transform: translateY(-2.5px); } }
-    .a-prop { animation: a-prop .12s linear infinite; }
-    @keyframes a-prop { 50% { transform: scaleX(.55); } }
-    .a-detect { animation: a-detect 20s linear infinite; opacity: 0; }
-    @keyframes a-detect { 0%, 43% { opacity: 0; } 45%, 57% { opacity: 1; } 59%, 100% { opacity: 0; } }
-    .a-hot { animation: a-hot 1.6s ease-in-out infinite; }
-    @keyframes a-hot { 50% { opacity: .55; } }
-    .tile:hover .art svg { transform: scale(1.03); }
-    .art svg { transition: transform .6s ease; }
-    body.app-open .art * { animation-play-state: paused; }
 
     /* ---------- application overlay ---------- */
     .overlay { position: fixed; inset: 0; z-index: 1000; display: none; flex-direction: column; background: #0b0f14; }
@@ -244,9 +172,10 @@
     @media (max-width: 700px) { .grid { grid-template-columns: 1fr; } }
     @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
     /* Scale up on large / high-resolution screens */
-    @media (min-width: 1900px) { .header, main { zoom: 1.2; } }
-    @media (min-width: 2500px) { .header, main { zoom: 1.6; } }
-    @media (min-width: 3400px) { .header, main { zoom: 2.2; } }
+    /* Fit the screen: the same rule as the apps (shared/edgeai-assistant.js · EdgeAIFit) —
+       1 between 1440×810 and 1920×1080, up to 2.6 on big TVs, down to 0.72 on small laptops. */
+    .header, main { zoom: var(--fit, 1); }
+    .header .dash-archbtn { height: 42px; padding: 0 16px; border-radius: 21px; font-size: 13.5px; gap: 8px; }
   </style>
 </head>
 <body>
@@ -313,156 +242,17 @@ const THEME_KEY = "dash_theme";
 const PROBE_TIMEOUT = 1500;
 const STATUS_TEXT = { ok: "Running", down: "Not reachable", local: "Ready", idle: "Starts when opened", starting: "Starting…" };
 
-/* ---------- card scenes: inline SVG, fully offline. Each one shows what the app does,
-   drawn with real proportions and shading and moved with eased, physical motion. ---------- */
-const SVG = (inner, defs = "") => `<svg viewBox="0 0 320 120" preserveAspectRatio="xMidYMid meet"><defs>${defs}</defs>${inner}</svg>`;
-const METAL = id => `<linearGradient id="${id}" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#6f7d8a"/><stop offset=".32" stop-color="#e9eef2"/><stop offset=".62" stop-color="#a9b5c0"/><stop offset="1" stop-color="#58666f"/></linearGradient>`;
-function wave(x0, x1, base, fn) {            // polyline points along x
-  const pts = [];
-  for (let x = x0; x <= x1; x += 1.25) pts.push(`${x.toFixed(2)},${(base + fn(x)).toFixed(2)}`);
-  return pts.join(" ");
-}
-const LAND = `<g fill="#5aa86a"><path d="M52 34q10-8 22-2q6 6-2 12q-8 4-6 12q-4 6-12 2q-6-8-2-24z"/><path d="M84 50q8-4 14 2q4 8-2 16q-2 10-8 14q-6-4-4-14q-4-10 0-18z"/>
-  <path d="M110 28q14-4 22 4q4 6-4 10q-10 0-14 6q-8-4-4-20z"/><path d="M120 62q8 0 10 6q-2 6-8 4q-4-4-2-10z"/></g>
-  <g>${[[62, 40], [92, 60], [122, 36], [124, 66]].map(([x, y], i) => `<circle class="a-ping" cx="${x}" cy="${y}" r="3" fill="none" stroke="#fff" stroke-width="1.2" style="animation-delay:${-i * .6}s"/>
-  <circle cx="${x}" cy="${y}" r="2.2" fill="#ff5a3c" stroke="#fff" stroke-width=".8"/>`).join("")}</g>`;
-const SCENES = {
-  digital_twin: { hue: "#3b8bdb", svg: SVG(`
-    <ellipse cx="92" cy="110" rx="34" ry="4" fill="rgba(0,0,0,.16)"/>
-    <circle cx="92" cy="58" r="42" fill="url(#dtSea)"/>
-    <g clip-path="url(#dtClip)"><g class="a-drift">${LAND}<g transform="translate(100 0)">${LAND}</g></g>
-      <g fill="none" stroke="#fff" stroke-opacity=".16"><ellipse cx="92" cy="58" rx="42" ry="13"/><ellipse cx="92" cy="58" rx="42" ry="28"/><ellipse cx="92" cy="58" rx="15" ry="42"/><ellipse cx="92" cy="58" rx="30" ry="42"/></g></g>
-    <circle cx="92" cy="58" r="42" fill="url(#dtShade)"/>
-    <circle cx="92" cy="58" r="43.5" fill="none" stroke="#9fd3ff" stroke-opacity=".55" stroke-width="2"/>
-    <path class="a-flow" d="M132 44C160 16 196 22 222 56" fill="none" stroke="#3b8bdb" stroke-width="1.8"/>
-    <line x1="196" y1="106" x2="314" y2="106" stroke="#7d8d9c" stroke-opacity=".5"/>
-    <rect x="290" y="34" width="9" height="34" fill="#7d8d9c"/><rect x="288" y="32" width="13" height="4" fill="#5d6b78"/>
-    ${[0, 1.3, 2.6].map(d => `<circle class="a-smoke" cx="294" cy="26" r="5" fill="#c3ccd4" style="animation-delay:-${d}s"/>`).join("")}
-    <path d="M206 62l16-14v14l16-14v14l16-14v14l16-14v14l16-14v14z" fill="#8fa3b6"/>
-    <path d="M222 48v14M238 48v14M254 48v14M270 48v14" stroke="#cfe6f8" stroke-width="2"/>
-    <rect x="206" y="62" width="96" height="44" fill="url(#dtWall)"/>
-    ${[214, 232, 250, 268].map((x, i) => `<rect class="a-win" x="${x}" y="72" width="12" height="9" rx="1" fill="#ffd86b" style="animation-delay:-${i * 1.3}s"/>`).join("")}
-    <rect x="284" y="84" width="12" height="22" fill="#5a6b7b"/><rect x="214" y="90" width="58" height="16" fill="#9cabb8"/>
-    ${[218, 230, 242, 254, 266].map(x => `<line x1="${x}" y1="90" x2="${x}" y2="106" stroke="#7d8d9c"/>`).join("")}`,
-    `<radialGradient id="dtSea" cx="35%" cy="30%" r="75%"><stop offset="0" stop-color="#7cc0f2"/><stop offset=".55" stop-color="#2a6fb8"/><stop offset="1" stop-color="#0d2f5c"/></radialGradient>
-     <radialGradient id="dtShade" cx="35%" cy="30%" r="72%"><stop offset=".5" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".5"/></radialGradient>
-     <clipPath id="dtClip"><circle cx="92" cy="58" r="42"/></clipPath>
-     <linearGradient id="dtWall" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#eef2f5"/><stop offset="1" stop-color="#b9c4ce"/></linearGradient>`) },
-
-  edge_ai: { hue: "#18a999", svg: SVG(`
-    <ellipse cx="100" cy="106" rx="84" ry="4" fill="rgba(0,0,0,.15)"/>
-    <rect x="22" y="94" width="160" height="9" rx="2" fill="#4c5a67"/>
-    <g class="a-vib">
-      <rect x="40" y="86" width="12" height="9" fill="#3d4752"/><rect x="82" y="86" width="12" height="9" fill="#3d4752"/>
-      <rect x="30" y="46" width="76" height="42" rx="9" fill="url(#eaMetal)"/>
-      ${[40, 48, 56, 64, 72, 80, 88, 96].map(x => `<line x1="${x}" y1="49" x2="${x}" y2="85" stroke="rgba(0,0,0,.16)" stroke-width="1.4"/>`).join("")}
-      <ellipse cx="31" cy="67" rx="6" ry="20" fill="#8996a2"/>
-      <rect x="54" y="37" width="26" height="10" rx="2" fill="#5d6b78"/>
-      <rect x="86" y="38" width="11" height="9" rx="2" fill="#1f6fd1"/><circle cx="91.5" cy="42.5" r="1.4" fill="#9fd3ff"/>
-      <rect x="106" y="63" width="24" height="8" fill="url(#eaMetal)"/>
-      <rect x="118" y="57" width="14" height="20" rx="2" fill="#2f3a45"/>
-      <g clip-path="url(#eaCpl)"><g class="a-roll">${[51, 57, 63, 69, 75, 81].map(y => `<rect x="118" y="${y}" width="14" height="2.6" fill="#f2a516"/>`).join("")}</g></g>
-      <circle cx="158" cy="67" r="23" fill="url(#eaMetal)"/><circle cx="158" cy="67" r="16" fill="#26313b"/>
-      <g class="a-spin">${[0, 72, 144, 216, 288].map(a => `<path d="M158 67 q4 -8 1 -14 l-3 0 q-2 7 2 14z" fill="#8d9aa6" transform="rotate(${a} 158 67)"/>`).join("")}</g>
-      <circle cx="158" cy="67" r="3.2" fill="#c9d2da"/>
-    </g>
-    <path d="M92 38C96 4 186 8 214 78" fill="none" stroke="#1d2329" stroke-width="1.8"/>
-    <rect x="196" y="78" width="70" height="18" rx="2" fill="#1d5e3a"/><rect x="204" y="66" width="52" height="14" rx="1" fill="#3a4652"/>
-    ${[208, 213, 218, 223, 228, 233, 238, 243, 248].map(x => `<line x1="${x}" y1="67" x2="${x}" y2="79" stroke="#56636f"/>`).join("")}
-    <circle class="a-blink" cx="259" cy="87" r="2" fill="#39ff88"/><text x="200" y="92" font-size="6" fill="#bfe9cf" font-family="monospace">JETSON</text>
-    <rect x="198" y="8" width="114" height="52" rx="5" fill="#0b1620" stroke="#33414e"/>
-    <g stroke="#1d3446" stroke-width=".6">${[20, 34, 48].map(y => `<line x1="202" y1="${y}" x2="308" y2="${y}"/>`).join("")}${[226, 254, 282].map(x => `<line x1="${x}" y1="12" x2="${x}" y2="56"/>`).join("")}</g>
-    <g clip-path="url(#eaScr)"><g class="a-scroll">
-      <polyline points="${wave(202, 360, 34, x => 9 * Math.sin(2 * Math.PI * x / 25) * (0.75 + 0.25 * Math.sin(2 * Math.PI * x / 50)) + 3 * Math.sin(2 * Math.PI * x / 10))}" fill="none" stroke="#36e2b4" stroke-width="1.4"/></g>
-      <polyline class="a-alert" points="${wave(202, 310, 34, x => (13 + 4 * Math.sin(x)) * Math.sin(2 * Math.PI * x / 12.5))}" fill="none" stroke="#ff5a4f" stroke-width="1.3"/></g>
-    <g class="a-alert"><rect x="266" y="12" width="40" height="10" rx="2" fill="#ff5a4f"/><text x="286" y="19.5" text-anchor="middle" font-size="6.5" font-weight="700" fill="#fff" font-family="sans-serif">FAULT</text></g>`,
-    `${METAL("eaMetal")}<clipPath id="eaCpl"><rect x="118" y="57" width="14" height="20" rx="2"/></clipPath><clipPath id="eaScr"><rect x="201" y="11" width="108" height="46"/></clipPath>`) },
-
-  hazard_zone: { hue: "#f2a516", svg: SVG(`
-    <line x1="6" y1="104" x2="314" y2="104" stroke="#8b97a3" stroke-opacity=".6"/>
-    <polygon class="a-cone" points="48,22 150,104 300,104"/>
-    <rect x="150" y="96" width="150" height="10" fill="url(#hzStripe)"/>
-    <rect class="a-zone" x="150" y="96" width="150" height="10" fill="none" stroke-width="2"/>
-    <rect x="14" y="8" width="4" height="22" fill="#7d8a96"/><rect x="14" y="14" width="14" height="3" fill="#7d8a96"/>
-    <g transform="rotate(26 34 20)"><rect x="20" y="14" width="28" height="12" rx="2.5" fill="#dfe4e8"/><rect x="20" y="14" width="28" height="3" rx="1.5" fill="#f5f7f9"/>
-      <circle cx="48" cy="20" r="4.6" fill="#1d2730"/><circle cx="48.6" cy="19.2" r="1.5" fill="#6fb6ff"/><circle cx="25" cy="23" r="1.2" fill="#ff3b2f" class="a-blink"/></g>
-    <rect x="211" y="88" width="28" height="9" rx="1.5" fill="#3d4752"/>
-    <rect x="216" y="74" width="18" height="15" rx="3" fill="#e07d12"/>
-    <rect class="a-beacon" x="236" y="80" width="5" height="7" rx="1.5"/>
-    <g class="a-arm1"><rect x="220.5" y="40" width="9" height="40" rx="4.5" fill="#f08a1c"/><rect x="223" y="44" width="2" height="32" fill="#ffb15c" opacity=".6"/>
-      <circle cx="225" cy="44" r="6.5" fill="#d9771a"/><circle cx="225" cy="44" r="2.4" fill="#3d4752"/>
-      <g class="a-arm2"><rect x="225" y="40" width="40" height="8" rx="4" fill="#f08a1c"/><rect x="229" y="42" width="30" height="2" fill="#ffb15c" opacity=".6"/>
-        <rect x="263" y="38" width="6" height="12" rx="1.5" fill="#3d4752"/><path d="M269 39h7M269 49h7" stroke="#3d4752" stroke-width="2.4" stroke-linecap="round"/></g></g>
-    <circle cx="225" cy="78" r="5" fill="#d9771a"/>
-    <g class="a-stop"><rect x="244" y="60" width="30" height="12" rx="2.5" fill="#e5372b"/><text x="259" y="69" text-anchor="middle" font-size="8" font-weight="800" fill="#fff" font-family="sans-serif">STOP</text></g>
-    <g class="a-walk"><g class="a-face">
-      <line class="a-legA" x1="38" y1="80" x2="38" y2="103" stroke="#2d3b4a" stroke-width="4.4" stroke-linecap="round"/>
-      <line class="a-legB" x1="43" y1="80" x2="43" y2="103" stroke="#24303c" stroke-width="4.4" stroke-linecap="round"/>
-      <path d="M34 60q6-4 13 0l1 21h-15z" fill="#ff8f1f"/><path d="M34 70h14M34 75h14" stroke="#eef3f6" stroke-width="1.6"/>
-      <line class="a-legB" x1="36" y1="61" x2="35" y2="80" stroke="#ff8f1f" stroke-width="3.6" stroke-linecap="round"/>
-      <circle cx="41" cy="53" r="5.6" fill="#e9b98d"/><path d="M34.6 52.4q.4-7.6 6.4-7.6t6.4 7.6z" fill="#ffd400"/><rect x="33.5" y="51.4" width="15" height="2" rx="1" fill="#e6be00"/></g></g>`,
-    `<pattern id="hzStripe" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="10" height="10" fill="#1f2328"/><rect width="5" height="10" fill="#f5c518"/></pattern>`) },
-
-  oee_agent: { hue: "#6d6af0", svg: SVG(`
-    <circle cx="38" cy="34" r="18" fill="none" stroke="color-mix(in srgb,#6d6af0 22%,transparent)" stroke-width="6"/>
-    <g transform="rotate(-90 38 34)"><circle class="a-gauge" cx="38" cy="34" r="18" fill="none" stroke="#45c47e" stroke-width="6" stroke-linecap="round"/></g>
-    <text x="38" y="37" text-anchor="middle" font-size="8.5" font-weight="700" fill="#6d6af0" font-family="sans-serif">OEE</text>
-    ${[["A", 66, "#3b8bdb"], ["P", 80, "#6d6af0"], ["Q", 94, "#45c47e"]].map(([l, x, c], i) => `<rect class="a-bar${i + 1}" x="${x}" y="${18 + i * 4}" width="9" height="${32 - i * 4}" rx="1.5" fill="${c}"/>
-      <text x="${x + 4.5}" y="58" text-anchor="middle" font-size="7" fill="#7b8794" font-family="sans-serif">${l}</text>`).join("")}
-    <rect x="128" y="10" width="64" height="11" rx="2" fill="#4a5866"/>
-    <rect x="132" y="20" width="6" height="66" fill="#5d6b78"/><rect x="182" y="20" width="6" height="66" fill="#5d6b78"/>
-    <g class="a-press"><rect x="152" y="21" width="16" height="20" fill="url(#oeMetal)"/><rect x="146" y="41" width="28" height="5" rx="1" fill="#6b7884"/></g>
-    <rect x="8" y="86" width="270" height="9" rx="4.5" fill="#2c343c"/><rect x="8" y="86" width="270" height="2" rx="1" fill="#4a5560"/>
-    ${Array.from({ length: 12 }, (_, i) => 18 + i * 23).map(x => `<g class="a-spin-slow"><circle cx="${x}" cy="90.5" r="3" fill="#7d8a96"/><line x1="${x - 3}" y1="90.5" x2="${x + 3}" y2="90.5" stroke="#3d4752"/></g>`).join("")}
-    <rect x="24" y="95" width="5" height="13" fill="#4c5a67"/><rect x="258" y="95" width="5" height="13" fill="#4c5a67"/>
-    <g clip-path="url(#oeBelt)"><g class="a-belt">${[-130, -60, 10, 80, 150, 220].map(x => `<rect x="${x}" y="64" width="26" height="22" rx="1.5" fill="#c99a5e"/>
-      <rect x="${x}" y="64" width="26" height="5" fill="#b78849"/><rect x="${x + 11}" y="64" width="4" height="22" fill="#e2c08e" opacity=".8"/>`).join("")}</g></g>
-    <rect x="296" y="30" width="4" height="76" fill="#5d6b78"/><rect x="291" y="102" width="14" height="5" rx="1" fill="#4c5a67"/>
-    <rect x="292" y="16" width="12" height="11" rx="2" fill="#2fb36a"/><rect x="292" y="27" width="12" height="9" rx="1" fill="#6b5a1f"/><rect x="292" y="36" width="12" height="9" rx="1" fill="#5a2a25"/>
-    <rect x="292" y="16" width="12" height="11" rx="2" fill="#7dffb0" opacity=".5" class="a-blink"/>`,
-    `${METAL("oeMetal")}<clipPath id="oeBelt"><rect x="8" y="40" width="270" height="47"/></clipPath>`) },
-
-  predictive_maintenance: { hue: "#16a3b7", svg: SVG(`
-    <ellipse cx="62" cy="108" rx="48" ry="3.5" fill="rgba(0,0,0,.14)"/>
-    <rect x="22" y="56" width="84" height="48" rx="3" fill="#0f7f8a"/><rect x="22" y="56" width="84" height="48" rx="3" fill="none" stroke="#0a5f67"/>
-    <rect x="30" y="59" width="66" height="5" fill="#1a1a1a"/>${Array.from({ length: 11 }, (_, i) => `<rect x="${32 + i * 6}" y="60.5" width="2" height="2" fill="#c9a44a"/>`).join("")}
-    <rect x="50" y="78" width="34" height="10" rx="1" fill="#222"/>${Array.from({ length: 7 }, (_, i) => `<rect x="${52 + i * 4.6}" y="88" width="1.6" height="3" fill="#aaa"/>`).join("")}
-    <rect x="14" y="66" width="13" height="13" rx="1" fill="#c7ced4"/><rect x="14" y="85" width="12" height="11" rx="1.5" fill="#222"/>
-    <circle cx="96" cy="74" r="1.8" fill="#39d353"/><circle class="a-blink" cx="96" cy="80" r="1.8" fill="#ffb000"/>
-    <text x="30" y="100" font-size="6" fill="#bfeff3" font-family="monospace">ARDUINO</text>
-    <path d="M34 59C40 20 140 20 158 40" fill="none" stroke="#e53935" stroke-width="1.6"/>
-    <path d="M40 59C48 26 140 26 160 40" fill="none" stroke="#fdd835" stroke-width="1.6"/>
-    <path d="M46 59C56 32 140 32 162 40" fill="none" stroke="#263238" stroke-width="1.6"/>
-    <rect x="142" y="74" width="44" height="30" rx="2" fill="#5d6b78"/><rect x="138" y="102" width="52" height="5" fill="#4c5a67"/>
-    <rect x="146" y="46" width="34" height="30" rx="5" fill="url(#pmMetal)"/><circle cx="163" cy="61" r="7" fill="#3a4652"/><circle cx="163" cy="61" r="3.5" fill="#9aa7b3"/>
-    <rect x="155" y="39" width="14" height="8" rx="1.5" fill="#1f6fd1"/>
-    <rect x="170" y="57" width="34" height="8" fill="url(#pmMetal)"/>
-    <circle cx="216" cy="61" r="24" fill="#3a4652"/><circle cx="216" cy="61" r="19" fill="#8d9aa6"/>
-    <g class="a-spin-slow">${[0, 60, 120, 180, 240, 300].map(a => `<rect x="214.5" y="43" width="3" height="15" rx="1.5" fill="#56636f" transform="rotate(${a} 216 61)"/>`).join("")}<circle cx="216" cy="45.5" r="2" fill="#e5372b"/></g>
-    <circle cx="216" cy="61" r="5" fill="#c9d2da"/>
-    <rect x="246" y="10" width="68" height="46" rx="5" fill="#0b1620" stroke="#33414e"/>
-    <line x1="250" y1="42" x2="310" y2="42" stroke="#ff5a4f" stroke-dasharray="3 2" stroke-width="1"/>
-    <path class="a-draw" d="M250 18L258 19L266 18L274 21L282 22L290 27L298 32L306 40" fill="none" stroke="#36e2b4" stroke-width="1.6" stroke-linecap="round"/>
-    <text x="250" y="52" font-size="6" fill="#7fa3bd" font-family="monospace">HEALTH · RUL</text>`,
-    `${METAL("pmMetal")}`) },
-
-  drone_inspector: { hue: "#3d8bff", svg: SVG(`
-    ${Array.from({ length: 6 }, (_, i) => { const x = 14 + i * 50; return `<polygon points="${x},112 ${x + 42},112 ${x + 46},90 ${x + 8},90" fill="#1f4f8f" stroke="#c9d6e3" stroke-width=".8"/>
-      <path d="M${x + 4} 101h41M${x + 14} 90l-3 22M${x + 25} 90l-1 22M${x + 36} 90l1 22" stroke="#8fb3dc" stroke-width=".5" opacity=".7"/>`; }).join("")}
-    <ellipse class="a-hot" cx="236" cy="100" rx="6" ry="3.5" fill="#ff8a1f"/>
-    <g class="a-detect"><rect x="224" y="92" width="24" height="16" fill="none" stroke="#ff5a3c" stroke-width="1.5" stroke-dasharray="3 2"/>
-      <rect x="222" y="82" width="36" height="9" rx="1.5" fill="#ff5a3c"/><text x="240" y="88.5" text-anchor="middle" font-size="6" font-weight="700" fill="#fff" font-family="sans-serif">HOTSPOT</text></g>
-    <g class="a-fly"><g class="a-hover"><g class="a-tilt">
-      <polygon points="58,44 66,44 82,90 42,90" fill="rgba(90,176,255,.16)"/>
-      <path d="M62 34L38 26M62 34L86 26M62 34L46 42M62 34L78 42" stroke="#3a434c" stroke-width="3" stroke-linecap="round"/>
-      ${[[38, 26], [86, 26], [46, 42], [78, 42]].map(([x, y], i) => `<rect x="${x - 2.5}" y="${y - 3}" width="5" height="5" rx="1" fill="#22292f"/>
-        <ellipse class="a-prop" cx="${x}" cy="${y - 4}" rx="11" ry="1.8" fill="rgba(210,222,234,.6)" style="animation-delay:-${i * .03}s"/>`).join("")}
-      <ellipse cx="62" cy="34" rx="15" ry="7" fill="#2b333b"/><ellipse cx="62" cy="31.5" rx="11" ry="3.6" fill="#4a555f"/>
-      <circle cx="62" cy="43" r="4.2" fill="#1b2229"/><circle cx="62.8" cy="43.4" r="1.8" fill="#5ab0ff"/>
-      <circle class="a-blink" cx="49" cy="35" r="1.3" fill="#ff3b2f"/><circle cx="75" cy="35" r="1.3" fill="#39ff88"/>
-    </g></g></g>`) },
+/* ---------- card icons: simple line icons, one per application (no animation) ---------- */
+const ICON = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const CARD_ICONS = {
+  digital_twin: { hue: "#2f7fd1", svg: ICON(`<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.8 3 2.8 15 0 18M12 3c-2.8 3-2.8 15 0 18"/>`) },
+  edge_ai: { hue: "#11998b", svg: ICON(`<rect x="6" y="6" width="12" height="12" rx="2"/><rect x="9.5" y="9.5" width="5" height="5" rx=".8"/><path d="M9 3v3M15 3v3M9 18v3M15 18v3M3 9h3M3 15h3M18 9h3M18 15h3"/>`) },
+  hazard_zone: { hue: "#d98a0b", svg: ICON(`<path d="M12 3.5 2.8 19.5h18.4z"/><path d="M12 10v4.2M12 17h.01"/>`) },
+  oee_agent: { hue: "#5f5ce0", svg: ICON(`<path d="M4 17a8 8 0 1 1 16 0"/><path d="M12 17l4-5"/><circle cx="12" cy="17" r="1.3"/><path d="M4 20h16"/>`) },
+  predictive_maintenance: { hue: "#128ea0", svg: ICON(`<path d="M3 12h4l2.5-6 5 12 2.5-6h4"/>`) },
+  drone_inspector: { hue: "#3478e0", svg: ICON(`<circle cx="5.5" cy="5.5" r="2.5"/><circle cx="18.5" cy="5.5" r="2.5"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/><rect x="9" y="9" width="6" height="6" rx="1.5"/><path d="M7.5 7.5 9 9M16.5 7.5 15 9M7.5 16.5 9 15M16.5 16.5 15 15"/>`) },
 };
-const DEFAULT_SCENE = { hue: "#5b8bd6", svg: SVG(`<rect x="110" y="30" width="100" height="64" rx="10" fill="#5b8bd6" opacity=".3"/>`) };
+const DEFAULT_ICON = { hue: "#5b8bd6", svg: ICON(`<rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/>`) };
 
 let currentApp = null, loadTimer = null, openToken = 0, returnFocus = null, checking = false;
 const appStatus = {};
@@ -513,15 +303,14 @@ function isLocalFile(url) { try { return new URL(url, location.href).protocol ==
 /* ---------- cards ---------- */
 function renderTiles() {
   document.getElementById("grid").innerHTML = APPS.map(app => {
-    const m = SCENES[app.key] || DEFAULT_SCENE;
+    const m = CARD_ICONS[app.key] || DEFAULT_ICON;
     const stack = String(app.tech || "").split(/\s*[·,]\s*/).filter(Boolean);
     return `
     <div class="tile" role="button" tabindex="0" style="--hue:${m.hue}"
          onclick="openApp('${app.key}')"
          onkeydown="if(event.target===this&&(event.key==='Enter'||event.key===' ')){event.preventDefault();openApp('${app.key}')}">
-      <div class="art" aria-hidden="true">${m.svg}</div>
       <div class="body">
-        <h3>${esc(app.name)}</h3>
+        <div class="tile-head"><span class="ico" aria-hidden="true">${m.svg}</span><h3>${esc(app.name)}</h3></div>
         <p>${esc(app.desc)}</p>
         ${stack.length ? `<div class="stack" title="Technology used">${stack.map(t => `<span>${esc(t)}</span>`).join("")}</div>` : ""}
         <div class="tile-foot">
@@ -676,5 +465,7 @@ setInterval(() => { if (!currentApp) checkAll(); }, 10000);
 applyTheme(document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light");
 loadApps().then(renderTiles);
 </script>
+<script src="edgeai/edgeai-assistant.js"></script>
+<script src="architecture.js"></script>
 </body>
 </html>

@@ -116,7 +116,8 @@ main { padding: 18px 20px 40px; max-width: 1500px; margin: 0 auto; }
 .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
 .two-col.wide-left { grid-template-columns: 1.15fr 1fr; }
 .two-col > .panel { margin-bottom: 16px; }
-.chart-box { position: relative; height: 280px; }
+.chart-box { position: relative; height: 280px; min-width: 0; overflow: hidden; }
+.chart-box > canvas { max-width: 100%; }
 .chart-box.tall { height: 360px; }
 
 /* lists */

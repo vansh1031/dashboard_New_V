@@ -436,12 +436,13 @@
     if (k === 1) { v.x = 0; v.y = 0; }
     applyView();
   }
+  const fitZoom = () => (window.EdgeAIFit ? window.EdgeAIFit.zoom() : 1);
   function initPanZoom() {
     const map = ref('map');
     map.addEventListener('wheel', (e) => {
       e.preventDefault();
-      const r = map.getBoundingClientRect();
-      zoomBy(e.deltaY < 0 ? 1.15 : 1 / 1.15, e.clientX - r.left, e.clientY - r.top);
+      const r = map.getBoundingClientRect(), z = fitZoom();
+      zoomBy(e.deltaY < 0 ? 1.15 : 1 / 1.15, (e.clientX - r.left) / z, (e.clientY - r.top) / z);
     }, { passive: false });
     let drag = null;
     map.addEventListener('pointerdown', (e) => {
@@ -452,8 +453,9 @@
     });
     map.addEventListener('pointermove', (e) => {
       if (!drag) return;
-      state.view.x = drag.vx + (e.clientX - drag.x);
-      state.view.y = drag.vy + (e.clientY - drag.y);
+      const z = fitZoom();   // screen px → CSS px when the page is zoomed to the screen
+      state.view.x = drag.vx + (e.clientX - drag.x) / z;
+      state.view.y = drag.vy + (e.clientY - drag.y) / z;
       applyView();
     });
     const end = () => { drag = null; map.classList.remove('is-dragging'); };
