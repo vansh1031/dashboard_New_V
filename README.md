@@ -22,6 +22,12 @@ nano config.env              # optional: Node folder (Node 22+), dashboard port,
 sudo ./deploy/install.sh     # one systemd service "edgeai" + full-screen kiosk at login
 ```
 
+`install.sh` first stops an **older copy** of the platform (another folder, another service, a
+`./start.sh` left running, an old kiosk entry) with `deploy/stop-old.sh`, so only this copy owns port
+8090 and opens at boot. `./deploy/stop-old.sh --list` shows what it would stop.
+EDGE AI is served from its production build (built by `setup-apps.sh`, rebuilt by itself when the
+source changes); `python run.py --dev` in `apps/edge-ai` uses the slower Vite dev server instead.
+
 `./deploy/setup-apps.sh --check` reports what is installed. The service does not wait for a network,
 so the Jetson boots straight into the dashboard with no internet and no LAN cable.
 

@@ -5,7 +5,11 @@ run.py — start Edge Watch with one command on Windows or Linux / Jetson
   python run.py              set up (first time / after updates) and start backend + dashboard
   python run.py --backend    only the Flask backend   (port 5005)
   python run.py --frontend   only the dashboard        (port 8080)
-  python run.py --setup      only install / update dependencies
+  python run.py --setup      only install / update dependencies (and build the dashboard)
+  python run.py --dev        dashboard from the Vite dev server (live reload, slow on a Jetson)
+
+The dashboard is served from the production build (dist/), built once and again only when the
+source changed: much lighter than the dev server, which made the Jetson lag.
 
 Windows: use `py run.py` if `python` is not found.
 Needs Python 3.11+ and Node.js 18+. Stop with Ctrl+C.
@@ -13,6 +17,8 @@ Needs Python 3.11+ and Node.js 18+. Stop with Ctrl+C.
 
 import argparse
 import hashlib
+import threading
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 import os
 import shutil
 import socket
@@ -79,6 +85,93 @@ def setup_frontend():
             f.write(wanted)
 
 
+DIST = os.path.join(ROOT, "dist")
+
+
+def newest_mtime(*paths):
+    newest = 0.0
+    for p in paths:
+        if os.path.isfile(p):
+            newest = max(newest, os.path.getmtime(p))
+        for d, dirs, files in os.walk(p):
+            dirs[:] = [x for x in dirs if x not in ("node_modules", "venv", "__pycache__")]
+            for f in files:
+                newest = max(newest, os.path.getmtime(os.path.join(d, f)))
+    return newest
+
+
+def build_needed():
+    index = os.path.join(DIST, "index.html")
+    if not os.path.isfile(index):
+        return True
+    src = newest_mtime(*(os.path.join(ROOT, x) for x in ("src", "public", "index.html", "package-lock.json", "vite.config.ts")))
+    return src > os.path.getmtime(index)
+
+
+def build_frontend():
+    """npm run build when dist/ is missing or older than the source (works offline)."""
+    if build_needed():
+        say("Building the dashboard (npm run build, about a minute on the Jetson) …")
+        subprocess.run([npm_cmd(), "run", "build"], cwd=ROOT, check=True)
+
+
+def serve_dist(port, api_port):
+    """Serve dist/ (any unknown path → index.html) and /runtime-config.js with the backend port."""
+    config = f'window.EDGE_BACKEND_PORT = "{api_port}";\n'.encode()
+
+    class Handler(SimpleHTTPRequestHandler):
+        def __init__(self, *a, **kw):
+            super().__init__(*a, directory=DIST, **kw)
+
+        def log_message(self, *a):
+            pass
+
+        def end_headers(self):
+            if self.path.startswith("/assets/"):     # file names carry a hash
+                self.send_header("Cache-Control", "public, max-age=31536000, immutable")
+            else:
+                self.send_header("Cache-Control", "no-cache")
+            super().end_headers()
+
+        def do_GET(self):
+            path = self.path.split("?", 1)[0]
+            if path == "/runtime-config.js":
+                self.send_response(200)
+                self.send_header("Content-Type", "application/javascript")
+                self.send_header("Content-Length", str(len(config)))
+                self.end_headers()
+                self.wfile.write(config)
+                return
+            if not os.path.exists(self.translate_path(path)) or path == "/":
+                self.path = "/index.html"
+            super().do_GET()
+
+    ThreadingHTTPServer.allow_reuse_address = True
+    srv = ThreadingHTTPServer(("0.0.0.0", port), Handler)
+    srv.daemon_threads = True
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    return srv
+
+
+class ServerProc:
+    """Makes the in-process dist server look like a Popen for start()'s loop."""
+    returncode = None
+
+    def __init__(self, srv):
+        self.srv = srv
+
+    def poll(self):
+        return None
+
+    def terminate(self):
+        self.srv.shutdown()
+
+    def wait(self, timeout=None):
+        return 0
+
+    kill = terminate
+
+
 # ─── Start ────────────────────────────────────────────────────
 def lan_ip():
     try:
@@ -111,7 +204,7 @@ def pick_port(preferred, avoid=(), what="port"):
     fail(f"no free {what} in {preferred}-{preferred + 49}")
 
 
-def start(backend, frontend):
+def start(backend, frontend, dev=False):
     procs = []
     # Ports: PORT (dashboard, default 8080) and EDGE_BACKEND_PORT (backend, default 5005) are the
     # preferred ones; both move to the next free port if another program has them.
@@ -124,9 +217,11 @@ def start(backend, frontend):
         if not os.path.isfile(os.path.join(BACKEND, ".env")):
             say("Note: backend/.env not found — using defaults. Copy backend/.env.example to backend/.env to configure.")
         procs.append(("backend", subprocess.Popen([VENV_PY, "app.py"], cwd=BACKEND, env=env)))
-    if frontend:
+    if frontend and dev:
         procs.append(("dashboard", subprocess.Popen(
             [npm_cmd(), "run", "dev", "--", "--port", str(web_port), "--strictPort"], cwd=ROOT, env=env)))
+    elif frontend:
+        procs.append(("dashboard", ServerProc(serve_dist(web_port, api_port))))
         if os.environ.get("EDGEAI_PORT_FILE"):      # tells the EdgeAI dashboard where the app is
             with open(os.environ["EDGEAI_PORT_FILE"], "w") as f:
                 f.write(str(web_port))
@@ -163,6 +258,7 @@ def main():
     ap.add_argument("--backend", action="store_true", help="only start the backend")
     ap.add_argument("--frontend", action="store_true", help="only start the dashboard")
     ap.add_argument("--setup", action="store_true", help="only install / update dependencies")
+    ap.add_argument("--dev", action="store_true", help="dashboard from the Vite dev server instead of the build")
     args = ap.parse_args()
 
     both     = not (args.backend or args.frontend)
@@ -183,8 +279,20 @@ def main():
         guarded(setup_backend, os.path.isfile(VENV_PY))
     if frontend:
         guarded(setup_frontend, os.path.isdir(os.path.join(ROOT, "node_modules")))
+    dev = args.dev
+    if frontend and not dev:
+        try:
+            build_frontend()
+        except (subprocess.CalledProcessError, OSError) as e:
+            if args.setup:
+                raise
+            if os.path.isfile(os.path.join(DIST, "index.html")):
+                say(f"Build failed ({e}) — serving the previous build.")
+            else:
+                say(f"Build failed ({e}) — using the dev server instead.")
+                dev = True
     if not args.setup:
-        start(backend, frontend)
+        start(backend, frontend, dev)
 
 
 if __name__ == "__main__":

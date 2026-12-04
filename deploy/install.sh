@@ -15,6 +15,9 @@ chmod +x "$HERE/start.sh" "$HERE"/deploy/*.sh "$HERE/apps/hazard-zone/start.sh" 
   "$HERE/apps/predictive-maintenance/run.sh" "$HERE/apps/drone-inspector/run.sh"
 mkdir -p "$HERE/logs"; chown "$RUN_USER":"$RUN_USER" "$HERE/logs"
 
+# Stop an older copy of the platform (another folder / another service) so this one gets port 8090
+"$HERE/deploy/stop-old.sh"
+
 # Remove the old one-service-per-app units, if an earlier version installed them
 for s in edgeai-digital-twin edgeai-edge-ai edgeai-hazard-zone edgeai-predictive-maintenance edgeai-drone-inspector edgeai-dashboard; do
   if [ -f "/etc/systemd/system/$s.service" ]; then

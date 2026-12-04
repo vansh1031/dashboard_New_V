@@ -51,5 +51,6 @@
     window.EdgeAIArch.mountButton(t, 'beforebegin', spec, { className: cls });
   }
   mount();
-  new MutationObserver(mount).observe(document.body, { childList: true, subtree: true });
+  let mt = 0;   // at most one check per half second, however often the page changes
+  new MutationObserver(() => { if (!mt) mt = setTimeout(() => { mt = 0; mount(); }, 500); }).observe(document.body, { childList: true, subtree: true });
 })();
