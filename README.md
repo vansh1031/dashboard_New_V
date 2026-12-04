@@ -97,6 +97,20 @@ Every app shows small ⓘ markers on its panels; clicking one names the algorith
 that part (Three.js, Isolation Forest, EfficientDet-Lite0, Pareto analysis …). The **Tech labels**
 button in each app's header shows or hides them; add `?labels=off` to a URL to hide them.
 
+## Architecture (for presenting)
+
+Every app has an **Architecture** button in its header (the dashboard has one for the whole platform).
+It opens a one-page flow chart: numbered boxes (hardware, software step, AI model, decision, action,
+storage, screen), arrows saying what moves where, a dashed box for what runs on the Jetson, then
+"How it works", "Why it matters" and key facts. Print saves it as a PDF. Each app's chart is in its own
+`architecture.js`; the drawing code is in `shared/edgeai-assistant.js` (`EdgeAIArch`).
+
+## Any screen size
+
+The dashboard and every app scale to the screen: normal size between 1440×810 and 1920×1080, larger
+on big screens (up to 2.6× on a 4K TV), smaller on small laptops (down to 72%). Add `?fit=off` to a
+URL to turn it off. The code is `EdgeAIFit` in `shared/edgeai-assistant.js`.
+
 ## Tests
 
 | App | Command |
