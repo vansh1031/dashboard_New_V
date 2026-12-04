@@ -10,7 +10,14 @@ cd "$(dirname "$(readlink -f "$0")")/.."
 ROOT="$PWD"
 set -a; [ -f config.env ] && . ./config.env; set +a
 [ -n "$EDGEAI_NODE_BIN" ] && export PATH="$EDGEAI_NODE_BIN:$PATH"
-PY="${EDGEAI_PYTHON:-python3}"; command -v "$PY" >/dev/null 2>&1 || PY=python3
+. deploy/find-python.sh
+if PY="$(pick_python)"; then
+  echo "Python for the apps: $PY ($("$PY" -V 2>&1))"
+else
+  PY=python3
+  echo "WARNING: no Python 3.11 or newer found (python3 is $(python3 -V 2>&1)). EDGE AI needs 3.11+:"
+  echo "         install one (e.g. with pyenv) or set EDGEAI_PYTHON in config.env, then run this again."
+fi
 CHECK=0; [ "$1" = "--check" ] && CHECK=1
 ok=(); bad=()
 step() { echo; echo "=== $1 ==="; }

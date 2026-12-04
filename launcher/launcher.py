@@ -110,12 +110,36 @@ def load_config_env():
         pass
 
 
+def _py_ok(exe):
+    """True when exe is a Python 3.11 or newer (EDGE AI needs it)."""
+    try:
+        return subprocess.run([exe, "-c", "import sys; sys.exit(0 if sys.version_info >= (3, 11) else 1)"],
+                              capture_output=True, timeout=10).returncode == 0
+    except (OSError, subprocess.SubprocessError):
+        return False
+
+
+def find_python():
+    """EDGEAI_PYTHON if it is 3.11+, else the newest pyenv 3.x, python3.13/3.12/3.11, this Python."""
+    cands = [os.environ.get("EDGEAI_PYTHON") or ""]
+    pyenv = os.path.join(os.path.expanduser("~"), ".pyenv", "versions")
+    if os.path.isdir(pyenv):
+        def ver(d):
+            return tuple(int(x) if x.isdigit() else 0 for x in d.split("."))
+        for d in sorted((d for d in os.listdir(pyenv) if d.startswith("3.")), key=ver, reverse=True):
+            cands.append(os.path.join(pyenv, d, "bin", "python3"))
+    cands += ["python3.13", "python3.12", "python3.11", sys.executable]
+    for c in cands:
+        exe = c if os.path.isfile(c) else (shutil.which(c) if c else None)
+        if exe and _py_ok(exe):
+            return exe
+    return os.environ.get("EDGEAI_PYTHON") if shutil.which(os.environ.get("EDGEAI_PYTHON") or "-") else sys.executable
+
+
 def tool_paths():
     """Interpreters used for {python} / {npm}; override with EDGEAI_PYTHON / EDGEAI_NODE_BIN.
     A setting that does not exist on this computer (e.g. a Linux path on Windows) is ignored."""
-    python = os.environ.get("EDGEAI_PYTHON") or ""
-    if not (os.path.isfile(python) or shutil.which(python or "-")):
-        python = sys.executable
+    python = find_python()
     node_bin = os.environ.get("EDGEAI_NODE_BIN", "")
     if node_bin and not os.path.isdir(node_bin):
         node_bin = ""
