@@ -18,8 +18,10 @@ if [ $DRY = 0 ] && [ "$EUID" -ne 0 ]; then
 fi
 RUN_USER="${SUDO_USER:-$USER}"
 UHOME="$(getent passwd "$RUN_USER" | cut -d: -f6)"
-PORTS="${EDGEAI_PORT:-8090} 8090 3007 8080 5005 8765 5000 8000"
+PORTS="${EDGEAI_PORT:-8090} 8090 3007 8080 5980 5005 8765 5000 8000"
 FOUND=0
+# run by the edgeai service before it starts: do not wait on systemd from inside a start job
+NOBLOCK=""; [ -n "$INVOCATION_ID" ] && NOBLOCK="--no-block"
 
 act() {   # act "what" command...
   FOUND=1
@@ -44,7 +46,7 @@ for f in /etc/systemd/system/*.service; do
   ours "${exe%% *}" && continue
   unit="$(basename "$f")"
   echo "Old service $unit runs: $exe"
-  act "stop + disable $unit" systemctl disable --now "$unit"
+  act "stop + disable $unit" systemctl disable --now $NOBLOCK "$unit"
 done
 
 # 1b. the apps' own services from before the platform, and any service that runs one of the apps
@@ -59,7 +61,7 @@ for f in /etc/systemd/system/*.service /lib/systemd/system/ollama.service; do
   if [[ " $KNOWN " == *" $name "* ]] || { looks_edgeai "$exe $wd" && ! ours "${exe%% *}" && ! ours "$wd"; }; then
     systemctl is-enabled "$unit" >/dev/null 2>&1 || systemctl is-active "$unit" >/dev/null 2>&1 || continue
     echo "App service $unit runs: $exe"
-    act "stop + disable $unit" systemctl disable --now "$unit"
+    act "stop + disable $unit" systemctl disable --now $NOBLOCK "$unit"
   fi
 done
 
@@ -82,7 +84,7 @@ for port in $PORTS; do
     if [[ "$unit" == *.service && "$unit" != user@*.service && "$unit" != *gnome* && "$unit" != *vte* ]] && \
        [ -f "/etc/systemd/system/$unit" ] && grep -Eqi 'edgeai|launcher\.py' "/etc/systemd/system/$unit"; then
       echo "Port $port: service $unit ($cmd)"
-      act "stop + disable $unit" systemctl disable --now "$unit"
+      act "stop + disable $unit" systemctl disable --now $NOBLOCK "$unit"
     elif looks_edgeai "$cwd $cmd"; then
       echo "Port $port: pid $pid from $cwd ($cmd)"
       act "stop pid $pid" kill "$pid"
@@ -115,5 +117,5 @@ for f in /etc/systemd/system/*.service; do
   others="$others $unit"
 done
 [ -n "$others" ] && echo "Other services installed by hand, still running (left alone):$others"
-[ $DRY = 1 ] || sleep 2
+[ $DRY = 1 ] || sleep 3
 exit 0

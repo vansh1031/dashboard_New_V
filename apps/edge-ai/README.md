@@ -105,12 +105,12 @@ python run.py                            # Windows: py run.py   if "python" is n
 ```
 
 `run.py` creates `backend/venv`, installs the Python and npm packages (first time only, again
-when they change) and starts the backend (port 5005) and the dashboard (port 8080).
+when they change) and starts the backend (port 5980) and the dashboard (port 8080).
 Open http://localhost:8080 — from another PC use the address `run.py` prints.
 `python run.py --backend` / `--frontend` starts only one part. Stop with **Ctrl+C**.
 
 Windows: allow Python and Node.js when Windows Firewall asks, otherwise other PCs cannot
-reach ports 5005 / 8080.
+reach ports 5980 / 8080.
 
 Every push is tested on Windows, Linux x64 and Linux ARM64 (Jetson) — see `.github/workflows/ci.yml`.
 
@@ -179,7 +179,7 @@ cp backend/.env.example backend/.env   # then edit it — never commit .env
   `SHUTDOWN_RESEND_S` while the machine stays critical.
 - **RUN is never sent automatically** unless `AUTO_RESUME=true` (then only after
   `RESUME_HOLD_S` of normal status). Manual resume:
-  `curl -X POST -H "X-Control-Token: $CONTROL_TOKEN" http://<jetson>:5005/api/control/resume`
+  `curl -X POST -H "X-Control-Token: $CONTROL_TOKEN" http://<jetson>:5980/api/control/resume`
 - **Sensor offline:** if no real reading arrives for `EDGEWATCH_SENSOR_TIMEOUT` s, a critical
   alert is raised. With `EDGEWATCH_SIM=auto` (default) synthetic data only runs until the first
   real reading — it never replaces a sensor that went silent (`fallback` mode does, for demos).

@@ -30,7 +30,7 @@
       "name": "EDGE AI backend",
       "hidden": true,
       "desc": "EDGE AI's Flask backend (sensors, ML, MQTT); started and watched on its own",
-      "port": 5005,
+      "port": 5980,
       "path": "/api/health-check",
       "probe": "/api/health-check",
       "expect": "\"models_loaded\"",

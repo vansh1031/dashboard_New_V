@@ -1,12 +1,12 @@
 import { SensorData, ForecastData, Alert, RawAlert, Recommendation, ControlStatus, Thresholds, SensorField } from '@/types/sensor';
 
-// Backend runs on port 5005 of the same machine that serves the dashboard,
+// Backend runs on port 5980 of the same machine that serves the dashboard,
 // so this works both on the Jetson itself and from other PCs on the network.
-/** Backend port: 5005, or the free port run.py chose when 5005 was taken by another program. */
+/** Backend port: 5980, or the free port run.py chose when 5980 was taken by another program. */
 // run.py writes it into /runtime-config.js at start, so the built app needs no rebuild when it moves.
 export const BACKEND_PORT: string =
   (window as unknown as { EDGE_BACKEND_PORT?: string }).EDGE_BACKEND_PORT ||
-  import.meta.env.VITE_BACKEND_PORT || '5005';
+  import.meta.env.VITE_BACKEND_PORT || '5980';
 
 export const API_BASE =
   import.meta.env.VITE_API_BASE_URL ||
