@@ -3,7 +3,7 @@
 run.py — start Edge Watch with one command on Windows or Linux / Jetson
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
   python run.py              set up (first time / after updates) and start backend + dashboard
-  python run.py --backend    only the Flask backend   (port 5980)
+  python run.py --backend    only the Flask backend   (port 5005)
   python run.py --frontend   only the dashboard        (port 8080)
   python run.py --setup      only install / update dependencies (and build the dashboard)
   python run.py --dev        dashboard from the Vite dev server (live reload, slow on a Jetson)
@@ -109,57 +109,15 @@ def build_needed():
 
 
 def build_frontend():
-    """npm run build when dist/ is missing or older than the source (works offline).
-    With a previous build there, nothing waits: it is served at once and the new build is made
-    in the background (into dist.new, then swapped in), so the page is never down for a build."""
-    if not build_needed():
-        return
-    if os.path.isfile(os.path.join(DIST, "index.html")):
-        threading.Thread(target=_build_aside, daemon=True).start()
-        return
-    say("Building the dashboard (npm run build, a few minutes on a busy Jetson) …")
-    p = subprocess.Popen([npm_cmd(), "run", "build"], cwd=ROOT)
-    t0 = time.time()
-    while p.poll() is None:            # a line every 30 s: the EdgeAI launcher sees it is busy, not hung
-        try:
-            p.wait(timeout=30)
-        except subprocess.TimeoutExpired:
-            say(f"… still building ({int(time.time() - t0)} s)")
-    if p.returncode:
-        raise subprocess.CalledProcessError(p.returncode, "npm run build")
-
-
-def _build_aside():
-    new, old = DIST + ".new", DIST + ".old"
-    say("Source changed: serving the previous build while the new one is made …")
-    try:
-        subprocess.run([npm_cmd(), "run", "build", "--", "--outDir", new, "--emptyOutDir"],
-                       cwd=ROOT, check=True, stdout=subprocess.DEVNULL)
-        shutil.rmtree(old, ignore_errors=True)
-        os.replace(DIST, old)
-        os.replace(new, DIST)
-        shutil.rmtree(old, ignore_errors=True)
-        say("New build is live (reload the page to see it).")
-    except (subprocess.CalledProcessError, OSError) as e:
-        say(f"Background build failed ({e}) — keeping the previous build.")
-        shutil.rmtree(new, ignore_errors=True)
+    """npm run build when dist/ is missing or older than the source (works offline)."""
+    if build_needed():
+        say("Building the dashboard (npm run build, about a minute on the Jetson) …")
+        subprocess.run([npm_cmd(), "run", "build"], cwd=ROOT, check=True)
 
 
 def serve_dist(port, api_port):
-    """Serve dist/ (any unknown path → index.html) and /runtime-config.js with the backend port.
-    When the EdgeAI launcher runs the backend on its own (EDGE_BACKEND_PORT_FILE), the port is read
-    from that file at every page load, so a restarted backend on another port is still found."""
-    port_file = os.environ.get("EDGE_BACKEND_PORT_FILE")
-
-    def config():
-        port = api_port
-        if port_file:
-            try:
-                with open(port_file) as f:
-                    port = int(f.read().strip())
-            except (OSError, ValueError):
-                pass
-        return f'window.EDGE_BACKEND_PORT = "{port}";\n'.encode()
+    """Serve dist/ (any unknown path → index.html) and /runtime-config.js with the backend port."""
+    config = f'window.EDGE_BACKEND_PORT = "{api_port}";\n'.encode()
 
     class Handler(SimpleHTTPRequestHandler):
         def __init__(self, *a, **kw):
@@ -178,12 +136,11 @@ def serve_dist(port, api_port):
         def do_GET(self):
             path = self.path.split("?", 1)[0]
             if path == "/runtime-config.js":
-                body = config()
                 self.send_response(200)
                 self.send_header("Content-Type", "application/javascript")
-                self.send_header("Content-Length", str(len(body)))
+                self.send_header("Content-Length", str(len(config)))
                 self.end_headers()
-                self.wfile.write(body)
+                self.wfile.write(config)
                 return
             if not os.path.exists(self.translate_path(path)) or path == "/":
                 self.path = "/index.html"
@@ -249,10 +206,10 @@ def pick_port(preferred, avoid=(), what="port"):
 
 def start(backend, frontend, dev=False):
     procs = []
-    # Ports: PORT (dashboard, default 8080) and EDGE_BACKEND_PORT (backend, default 5980) are the
+    # Ports: PORT (dashboard, default 8080) and EDGE_BACKEND_PORT (backend, default 5005) are the
     # preferred ones; both move to the next free port if another program has them.
     web_port = pick_port(int(os.environ.get("PORT") or 8080), what="Dashboard port") if frontend else None
-    api_port = int(os.environ.get("EDGE_BACKEND_PORT") or 5980)
+    api_port = int(os.environ.get("EDGE_BACKEND_PORT") or 5005)
     if backend:
         api_port = pick_port(api_port, avoid={web_port}, what="Backend port")
     env = dict(os.environ, EDGE_BACKEND_PORT=str(api_port), VITE_BACKEND_PORT=str(api_port))
@@ -265,9 +222,9 @@ def start(backend, frontend, dev=False):
             [npm_cmd(), "run", "dev", "--", "--port", str(web_port), "--strictPort"], cwd=ROOT, env=env)))
     elif frontend:
         procs.append(("dashboard", ServerProc(serve_dist(web_port, api_port))))
-    if os.environ.get("EDGEAI_PORT_FILE"):          # tells the EdgeAI launcher which port it got
-        with open(os.environ["EDGEAI_PORT_FILE"], "w") as f:
-            f.write(str(web_port if frontend else api_port))
+        if os.environ.get("EDGEAI_PORT_FILE"):      # tells the EdgeAI dashboard where the app is
+            with open(os.environ["EDGEAI_PORT_FILE"], "w") as f:
+                f.write(str(web_port))
 
     time.sleep(3)
     ip = lan_ip()

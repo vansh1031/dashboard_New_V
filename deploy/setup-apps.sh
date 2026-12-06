@@ -4,8 +4,6 @@
 #
 #   ./deploy/setup-apps.sh            install everything (safe to run again)
 #   ./deploy/setup-apps.sh --check    only report what is installed / missing
-# It also keeps an offline copy of every library in deps/, so ./deploy/repair.sh (run by the
-# launcher by itself when an app fails) can reinstall them later WITHOUT internet.
 #
 # Run it as the normal user (not with sudo), before or after  sudo ./deploy/install.sh .
 cd "$(dirname "$(readlink -f "$0")")/.."
@@ -63,45 +61,6 @@ venv_app "Drone Inspector" apps/drone-inspector
 if [ $CHECK = 0 ] && [ -x apps/drone-inspector/.venv/bin/python ]; then
   apps/drone-inspector/.venv/bin/python -m pip install -q mediapipe \
     || echo "  (optional) MediaPipe could not be installed — the drone app works, without the person check."
-fi
-
-# ---------- offline copy of every library (deps/), used by ./deploy/repair.sh ----------
-# The exact versions that work now are written to deps/locks/<app>.txt and their wheel files are
-# kept in deps/wheels/<app>; Node packages are kept as deps/node/<app>.tgz. Later, with no
-# internet, a broken or deleted library is reinstalled from here.
-store_py() {   # store_py <key> <venv python>
-  local key="$1" vpy="$2" lock="deps/locks/$1.txt" wheels="deps/wheels/$1"
-  [ -x "$vpy" ] || return 0
-  mkdir -p deps/locks "$wheels"
-  "$vpy" -m pip freeze --exclude-editable 2>/dev/null | grep -v ' @ ' > "$lock"
-  echo "  $key: saving $(wc -l < "$lock") Python packages for offline repair …"
-  "$vpy" -m pip download -q -d "$wheels" pip setuptools wheel >/dev/null 2>&1
-  if ! "$vpy" -m pip wheel -q --no-deps -r "$lock" -w "$wheels" >/dev/null 2>&1; then
-    while read -r pkg; do      # one by one, so one odd package does not stop the rest
-      [ -n "$pkg" ] || continue
-      "$vpy" -m pip wheel -q --no-deps "$pkg" -w "$wheels" >/dev/null 2>&1 || echo "    (not saved: $pkg)"
-    done < "$lock"
-  fi
-}
-store_node() {   # store_node <key> <dir>
-  [ -d "$2/node_modules" ] || return 0
-  mkdir -p deps/node
-  echo "  $1: saving Node packages for offline repair …"
-  tar -czf "deps/node/$1.tgz" -C "$2" node_modules
-}
-if [ $CHECK = 0 ]; then
-  step "Offline copy for self-repair (deps/)"
-  store_node digital_twin apps/digital-twin/backend
-  store_node edge_ai apps/edge-ai
-  store_py edge_ai apps/edge-ai/backend/venv/bin/python
-  store_py hazard_zone apps/hazard-zone/.venv/bin/python
-  store_py predictive_maintenance apps/predictive-maintenance/.venv/bin/python
-  store_py drone_inspector apps/drone-inspector/.venv/bin/python
-  date > deps/READY
-  echo "  saved in deps/ ($(du -sh deps | cut -f1)). From now on no internet is needed, also for repairs."
-else
-  step "Offline copy for self-repair (deps/)"
-  [ -f deps/READY ] && echo "  made on $(cat deps/READY)" || echo "  missing: run ./deploy/setup-apps.sh once with internet"
 fi
 
 echo

@@ -38,9 +38,6 @@ After=local-fs.target
 User=$RUN_USER
 Environment=PATH=$PATH_LINE
 Environment=HOME=$UHOME
-# Before every start: stop the old app services / other copies that would hold the camera, the
-# Arduino or the ports (the + runs only this step as root; the - means it can never block the start)
-ExecStartPre=-+/usr/bin/env SUDO_USER=$RUN_USER $HERE/deploy/stop-old.sh
 ExecStart=$HERE/start.sh
 KillMode=control-group
 Restart=always

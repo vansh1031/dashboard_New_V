@@ -14,14 +14,6 @@ EdgeAI launcher: the one service that runs on the device.
   dashboard always opens the app on that port. The dashboard itself does the same
   (EDGEAI_PORT preferred, actual port in logs/dashboard.port for the kiosk browser).
 
-* Self-repair: with EDGEAI_PRELOAD="all" every app starts at boot and a watchdog keeps them
-  running. When an app crashes or never answers, its log is read, the cause is recognised
-  (missing libraries, broken Node packages, Arduino not usable, port busy, full disk …), the fix
-  is applied OFFLINE with deploy/repair.sh (from the deps/ copy made by setup-apps.sh) and
-  the app is started again. Every step is written to logs/repair.log.
-* Offline: apps are started with pip / npm / Hugging Face set to offline, so nothing they do
-  reaches out to the internet.
-
 Only the Python standard library is used, so nothing has to be installed.
 Run:  python3 launcher/launcher.py        (normally via ./start.sh or the systemd service)
 """
@@ -47,14 +39,6 @@ DASHBOARD_DIR = os.path.join(ROOT, "dashboard")
 LOG_DIR = os.path.join(ROOT, "logs")
 PROBE_TIMEOUT = 1.5
 PORT_TRIES = 50            # look this many ports above the preferred one
-DEPS_DIR = os.path.join(ROOT, "deps")
-START_GRACE = 240          # seconds an app may take to answer after a start before it counts as hung …
-START_MAX = 1200           # … but while it keeps writing to its log (a build, loading models) up to this
-BUSY_LOG = 90              # "keeps writing": its log changed within this many seconds
-HANG_AFTER = 120           # seconds without an answer, after it had worked, before it counts as frozen
-RETRY_EVERY = 300          # after MAX_REPAIRS quick tries in an hour: one more try every 5 minutes
-MAX_REPAIRS = 4            # automatic repairs per app per hour (then it waits, so it never loops)
-LOG_MAX = 10 * 1024 * 1024 # an app log bigger than this is rotated at the next start
 
 mimetypes.add_type("application/javascript", ".js")
 mimetypes.add_type("image/svg+xml", ".svg")
@@ -207,11 +191,11 @@ def tool_paths():
     return {"{python}": python, "{npm}": npm}
 
 
-def probe(url, expect=None, timeout=PROBE_TIMEOUT):
+def probe(url, expect=None):
     """True when the program at url answers. With 'expect', the answer must be 200 and
     contain that text, so another program on the same port is never mistaken for the app."""
     try:
-        with urllib.request.urlopen(url, timeout=timeout) as r:
+        with urllib.request.urlopen(url, timeout=PROBE_TIMEOUT) as r:
             return expect is None or expect in r.read(65536).decode("utf-8", "replace")
     except urllib.error.HTTPError:
         return expect is None
@@ -219,46 +203,11 @@ def probe(url, expect=None, timeout=PROBE_TIMEOUT):
         return False
 
 
-def probe_app(app, port=None, timeout=PROBE_TIMEOUT):
+def probe_app(app, port=None):
     if app.get("port") is None and port is None:
-        return probe(app["url"], timeout=timeout)
+        return probe(app["url"])
     url = f"http://127.0.0.1:{port or app['port']}{app.get('probe') or app.get('path', '/')}"
-    return probe(url, app.get("expect"), timeout)
-
-
-# What a failed app's log says → (plain-language cause, what to do). First match wins.
-DIAGNOSES = [
-    (r"No space left on device", "the disk is full", "deps"),
-    (r"Python 3\.11 or newer is needed", "it was started with a too old Python", "deps"),
-    (r"No module named|ModuleNotFoundError|ImportError|cannot import name|DistributionNotFound|"
-     r"(venv|\.venv)/bin/python.*(No such file|not found)|bad interpreter",
-     "Python libraries are missing or broken", "deps"),
-    (r"Cannot find module|MODULE_NOT_FOUND|ERR_MODULE_NOT_FOUND|vite: not found|npm ERR!|sh: \d+: \w+: not found",
-     "Node.js packages are missing or broken", "node"),
-    (r"Build failed", "the dashboard build failed", "build"),
-    (r"Permission denied: '/dev/tty|could not open port|SerialException|/dev/tty(ACM|USB)\d.*(denied|busy|No such)",
-     "the Arduino could not be used", "simulate"),
-    (r"Address already in use|address already in use|No free port", "its port was busy", "restart"),
-]
-
-
-def diagnose(text, app):
-    import re
-    for pattern, reason, action in DIAGNOSES:
-        if re.search(pattern, text):
-            if action == "simulate" and not app.get("fallback_args"):
-                action = "restart"
-            return reason, action
-    return "it stopped unexpectedly", "restart"
-
-
-def repair_log(msg):
-    log(f"[repair] {msg}")
-    try:
-        with open(os.path.join(LOG_DIR, "repair.log"), "a", encoding="utf-8") as f:
-            f.write(f"{time.strftime('%Y-%m-%d %H:%M:%S')} {msg}\n")
-    except OSError:
-        pass
+    return probe(url, app.get("expect"))
 
 
 class AppManager:
@@ -267,11 +216,6 @@ class AppManager:
         self.procs = {}          # key -> Popen
         self.started_at = {}     # key -> time the launcher started it
         self.lock = threading.Lock()
-        self.wanted = set()      # apps the watchdog keeps running
-        self.repairing = set()   # apps being repaired right now
-        self.repairs = {}        # key -> times of the automatic repairs
-        self.note = {}           # key -> last repair message, shown on the dashboard
-        self.last_ok = {}        # key -> last time the watchdog saw it answer
         os.makedirs(LOG_DIR, exist_ok=True)
 
     def _expand(self, args, cwd=None):
@@ -296,13 +240,6 @@ class AppManager:
         node_bin = find_node_bin()
         if node_bin:
             env["PATH"] = node_bin + os.pathsep + env.get("PATH", "")
-        # Offline: nothing an app does may try the internet (pip / npm / model hubs)
-        env.update({"PIP_NO_INDEX": "1", "PIP_DISABLE_PIP_VERSION_CHECK": "1",
-                    "npm_config_offline": "true", "npm_config_audit": "false", "npm_config_fund": "false",
-                    "npm_config_update_notifier": "false", "HF_HUB_OFFLINE": "1", "TRANSFORMERS_OFFLINE": "1"})
-        wheels = os.path.join(DEPS_DIR, "wheels", app.get("deps_key", app["key"]))
-        if os.path.isdir(wheels):
-            env["PIP_FIND_LINKS"] = wheels
         env.update(app.get("env", {}))
         return env
 
@@ -329,16 +266,9 @@ class AppManager:
         app = self.apps[key]
         if app.get("static"):
             return "online"
-        if key in self.repairing:
-            return "repairing"
         if app.get("port") is not None:
             self._sync_port(app)
         if probe_app(app):
-            # an app made of several programs (EDGE AI: page + backend) is only up when all are
-            for dep in app.get("requires", []):
-                dst = self.status(dep)
-                if dst != "online":
-                    return "repairing" if dst == "repairing" else "starting"
             return "online"
         if app.get("external"):
             return "offline"
@@ -346,20 +276,13 @@ class AppManager:
         if p and p.poll() is None:
             return "starting"
         if p and p.poll() is not None:
-            # the watchdog will repair it: tell the dashboard to wait instead of giving up
-            return "repairing" if self._can_repair(key) else "crashed"
+            return "crashed"
         return "stopped"
 
-    def start(self, key, _repair=False):
+    def start(self, key):
         app = self.apps[key]
         if app.get("static") or app.get("external"):
             return self.status(key)
-        if key in self.repairing and not _repair:
-            return "repairing"
-        self.wanted.add(key)
-        for dep in app.get("requires", []):       # e.g. EDGE AI's backend, before its page
-            if dep not in self.repairing:
-                self.start(dep)
         with self.lock:
             p = self.procs.get(key)
             if p and p.poll() is None:
@@ -371,15 +294,7 @@ class AppManager:
                     app["port"] = port
                     return "online"
             cwd = os.path.join(ROOT, app["cwd"])
-            logpath = os.path.join(LOG_DIR, f"{key}.log")
-            try:                                   # keep logs from filling the disk
-                if os.path.getsize(logpath) > LOG_MAX:
-                    os.replace(logpath, logpath + ".1")
-            except OSError:
-                pass
-            logf = open(logpath, "ab")
-            logf.write(f"\n===== started by the launcher {time.strftime('%Y-%m-%d %H:%M:%S')} =====\n".encode())
-            logf.flush()
+            logf = open(os.path.join(LOG_DIR, f"{key}.log"), "ab")
             env = self._env(app)
             if app.get("preferred_port"):
                 pref = app["preferred_port"]
@@ -389,16 +304,12 @@ class AppManager:
                 app["port"] = port
                 env[app.get("port_env", "PORT")] = str(port)
                 env["EDGEAI_PORT_FILE"] = port_file(key)
-            for var, dep in app.get("dep_env", {}).items():          # port of the app it requires
-                env[var] = str(self.apps[dep].get("port") or self.apps[dep].get("preferred_port"))
-            for var, dep in app.get("dep_port_file_env", {}).items():  # ... and where it writes it
-                env[var] = port_file(dep)
                 try:
                     os.remove(port_file(key))
                 except OSError:
                     pass
             marker = app.get("setup_marker")
-            cmd = self._expand(self._cmd(app), cwd) + list(app.get("_extra_args", []))
+            cmd = self._expand(self._cmd(app), cwd)
             if app.get("setup") and marker and not os.path.exists(os.path.join(cwd, marker)):
                 # first run: install dependencies, then start (works on Linux and Windows)
                 setup = self._expand(self._cmd(app, "setup"), cwd)
@@ -414,9 +325,7 @@ class AppManager:
             self.started_at[key] = time.time()
             return "starting"
 
-    def stop(self, key, keep_wanted=False):
-        if not keep_wanted:
-            self.wanted.discard(key)
+    def stop(self, key):
         with self.lock:
             p = self.procs.pop(key, None)
         if not p or p.poll() is not None:
@@ -439,113 +348,11 @@ class AppManager:
                 pass
 
     def stop_all(self):
-        self.wanted.clear()
         for key in list(self.procs):
             self.stop(key)
 
-    # ---------------- self-repair ----------------
-    def _can_repair(self, key):
-        recent = [t for t in self.repairs.get(key, []) if time.time() - t < 3600]
-        self.repairs[key] = recent
-        if not (AUTOFIX and key in self.wanted):
-            return False
-        # a few quick tries, then one try every 5 minutes (never a tight loop, never given up for good)
-        return len(recent) < MAX_REPAIRS or time.time() - max(recent) > RETRY_EVERY
-
-    def _log_busy(self, key):
-        try:
-            return time.time() - os.path.getmtime(os.path.join(LOG_DIR, f"{key}.log")) < BUSY_LOG
-        except OSError:
-            return False
-
-    def _log_tail(self, key, size=24000):
-        """The log since the launcher last started the app (its last ~24 kB)."""
-        try:
-            with open(os.path.join(LOG_DIR, f"{key}.log"), "rb") as f:
-                f.seek(0, os.SEEK_END)
-                f.seek(max(0, f.tell() - size))
-                text = f.read().decode("utf-8", "replace")
-        except OSError:
-            return ""
-        return text.rsplit("===== started by the launcher", 1)[-1]
-
-    def heal(self, key, why):
-        app = self.apps[key]
-        if key in self.repairing:
-            return
-        self.repairing.add(key)
-        try:
-            self.repairs.setdefault(key, []).append(time.time())
-            tries = len(self.repairs[key])
-            reason, action = diagnose(self._log_tail(key), app)
-            if why == "hung":
-                reason, action = "it did not answer", "restart"
-            # the same cure did not help last time → try the full offline repair once
-            if tries >= 2 and action == "restart" and self.note.get(key, "").startswith(reason):
-                action = "all"
-            repair_log(f"{key}: {reason} → {action} (attempt {tries} this hour)")
-            self.note[key] = f"{reason}; fixing it by itself…"
-            self.stop(key, keep_wanted=True)
-            if action in ("deps", "node", "build", "all"):
-                script = os.path.join(ROOT, "deploy", "repair.sh")
-                if os.name != "nt" and os.path.isfile(script):
-                    with open(os.path.join(LOG_DIR, "repair.log"), "ab") as out:
-                        rc = subprocess.call(["bash", script, app.get("deps_key", key), "all" if action == "all" else action],
-                                             cwd=ROOT, stdout=out, stderr=subprocess.STDOUT, timeout=1800)
-                    repair_log(f"{key}: repair.sh {'fixed it' if rc == 0 else 'could not fix everything'}")
-            elif action == "simulate":
-                app["_extra_args"] = app["fallback_args"]
-                repair_log(f"{key}: started with its simulator instead ({' '.join(app['fallback_args'])})")
-            time.sleep(2)
-            self.start(key, _repair=True)
-            self.note[key] = reason + (" — switched to simulated data" if action == "simulate" else " — repaired and restarted")
-        except Exception as e:      # never let the watchdog die
-            repair_log(f"{key}: repair failed: {e}")
-        finally:
-            self.repairing.discard(key)
-
-    def watchdog(self):
-        """Every 15 s: restart / repair wanted apps that crashed or never came up."""
-        while True:
-            time.sleep(15)
-            for key in list(self.wanted):
-                app = self.apps[key]
-                if key in self.repairing or not app.get("cmd"):
-                    continue
-                try:
-                    if app.get("port") is not None:
-                        self._sync_port(app)
-                    if probe_app(app, timeout=10):     # patient: a busy Jetson answers slowly
-                        self.last_ok[key] = time.time()
-                        last = max(self.repairs.get(key, [0]) or [0])
-                        if self.note.get(key) and time.time() - last > 600:
-                            self.note.pop(key, None)      # healthy for 10 minutes: forget the note
-                        continue
-                    p = self.procs.get(key)
-                    if p and p.poll() is None:
-                        since = self.started_at.get(key, 0)
-                        if self.last_ok.get(key, 0) > since:     # it worked, then froze: act sooner
-                            if time.time() - self.last_ok[key] < HANG_AFTER:
-                                continue
-                        elif time.time() - since < START_GRACE:
-                            continue          # still starting
-                        elif time.time() - since < START_MAX and self._log_busy(key):
-                            continue          # still working on its start (build, models): never kill that
-                        why = "hung"
-                    else:
-                        why = "crashed"
-                    if self._can_repair(key):
-                        threading.Thread(target=self.heal, args=(key, why), daemon=True).start()
-                    elif AUTOFIX and key in self.wanted and not self.note.get(key, "").startswith("did not stay up"):
-                        self.note[key] = ("did not stay up after several repairs — see logs/" + key +
-                                          ".log; it tries again every 5 minutes")
-                        repair_log(f"{key}: {self.note[key]}")
-                except Exception as e:
-                    log(f"watchdog: {key}: {e}")
-
 
 load_config_env()
-AUTOFIX = os.environ.get("EDGEAI_AUTOFIX", "yes").lower() != "no"
 CFG, APPS = load_config()
 MANAGER = AppManager(APPS)
 
@@ -557,8 +364,6 @@ def public_app(app, status):
         out["url"] = app_url(app)
     out["status"] = status
     out["managed"] = bool(app.get("cmd"))
-    if MANAGER.note.get(app["key"]):
-        out["note"] = MANAGER.note[app["key"]]
     return out
 
 
@@ -580,7 +385,7 @@ class Handler(SimpleHTTPRequestHandler):
     def do_GET(self):
         path = urlparse(self.path).path
         if path == "/api/apps":
-            keys = [k for k in APPS if not APPS[k].get("hidden")]    # hidden: no card (EDGE AI backend)
+            keys = list(APPS)
             results = {}
             threads = [threading.Thread(target=lambda k=k: results.__setitem__(k, MANAGER.status(k)))
                        for k in keys]
@@ -595,7 +400,7 @@ class Handler(SimpleHTTPRequestHandler):
                 return self._json({"error": "unknown app"}, 404)
             st = MANAGER.status(key)
             return self._json({"key": key, "status": st, "url": public_app(APPS[key], st).get("url"),
-                               "port": APPS[key].get("port"), "note": MANAGER.note.get(key, "")})
+                               "port": APPS[key].get("port")})
         if path == "/api/health":
             return self._json({"ok": True})
         return self._static(path)
@@ -683,20 +488,13 @@ def main():
     signal.signal(signal.SIGTERM, shutdown)
     signal.signal(signal.SIGINT, shutdown)
 
-    # Start apps at boot so opening them is instant: EDGEAI_PRELOAD="all" or "digital_twin,edge_ai"
-    pre = os.environ.get("EDGEAI_PRELOAD", "").strip()
-    keys = [k for k, a in APPS.items() if a.get("cmd")] if pre.lower() == "all" else \
-           [k.strip() for k in pre.split(",") if k.strip() in APPS]
-
-    def preload():
-        for key in keys:                 # one after the other, so the Jetson is not flooded
+    # Optional: start some apps at boot so their first open is instant (EDGEAI_PRELOAD=digital_twin,edge_ai)
+    for key in filter(None, os.environ.get("EDGEAI_PRELOAD", "").split(",")):
+        if key in APPS:
             try:
                 MANAGER.start(key)
             except RuntimeError as e:
                 log(f"{key}: {e}")
-            time.sleep(4)
-    threading.Thread(target=preload, daemon=True).start()
-    threading.Thread(target=MANAGER.watchdog, daemon=True).start()
 
     log(f"dashboard on http://{host}:{port}/")
     server.serve_forever()

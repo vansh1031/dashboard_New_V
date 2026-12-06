@@ -3,11 +3,8 @@
 # gets the dashboard port 8090 and the apps' ports, and only this one opens at boot.
 #   sudo ./deploy/stop-old.sh          stop + disable it (install.sh runs this by itself)
 #   ./deploy/stop-old.sh --list        only show what would be stopped
-# It only touches programs that belong to an EdgeAI platform or its apps, outside this folder:
+# It only touches programs that belong to an EdgeAI platform outside this folder:
 #   * systemd services that run a launcher.py / start.sh of another folder, or hold the ports
-#   * the apps' own older services: pdm (Predictive Maintenance), hazard-server / hazard-detector
-#     (Hazard Zone), drone-inspector, ollama, edgeai-<app> — they hold the same camera, Arduino
-#     and ports. The platform's own "edgeai" service is kept.
 #   * programs started by hand from another folder (./start.sh in a terminal) on those ports
 #   * kiosk entries in ~/.config/autostart that open another folder's dashboard
 HERE="$(cd "$(dirname "$0")/.." && pwd)"
@@ -18,10 +15,8 @@ if [ $DRY = 0 ] && [ "$EUID" -ne 0 ]; then
 fi
 RUN_USER="${SUDO_USER:-$USER}"
 UHOME="$(getent passwd "$RUN_USER" | cut -d: -f6)"
-PORTS="${EDGEAI_PORT:-8090} 8090 3007 8080 5980 5005 8765 5000 8000"
+PORTS="${EDGEAI_PORT:-8090} 8090 3007 8080 5005 8765 5000 8000"
 FOUND=0
-# run by the edgeai service before it starts: do not wait on systemd from inside a start job
-NOBLOCK=""; [ -n "$INVOCATION_ID" ] && NOBLOCK="--no-block"
 
 act() {   # act "what" command...
   FOUND=1
@@ -46,23 +41,7 @@ for f in /etc/systemd/system/*.service; do
   ours "${exe%% *}" && continue
   unit="$(basename "$f")"
   echo "Old service $unit runs: $exe"
-  act "stop + disable $unit" systemctl disable --now $NOBLOCK "$unit"
-done
-
-# 1b. the apps' own services from before the platform, and any service that runs one of the apps
-#     from another folder (this platform starts every app itself)
-KNOWN="pdm hazard-server hazard-detector drone-inspector ollama edgeai-dashboard edgeai-digital-twin edgeai-edge-ai edgeai-hazard-zone edgeai-predictive-maintenance edgeai-drone-inspector"
-for f in /etc/systemd/system/*.service /lib/systemd/system/ollama.service; do
-  [ -f "$f" ] || continue
-  unit="$(basename "$f")"; name="${unit%.service}"
-  [ "$name" = edgeai ] && continue
-  exe="$(sed -n 's/^ExecStart=//p' "$f" | head -1)"
-  wd="$(sed -n 's/^WorkingDirectory=//p' "$f" | head -1)"
-  if [[ " $KNOWN " == *" $name "* ]] || { looks_edgeai "$exe $wd" && ! ours "${exe%% *}" && ! ours "$wd"; }; then
-    systemctl is-enabled "$unit" >/dev/null 2>&1 || systemctl is-active "$unit" >/dev/null 2>&1 || continue
-    echo "App service $unit runs: $exe"
-    act "stop + disable $unit" systemctl disable --now $NOBLOCK "$unit"
-  fi
+  act "stop + disable $unit" systemctl disable --now "$unit"
 done
 
 # 2. an old launcher started by hand from another folder (it would restart its apps)
@@ -84,7 +63,7 @@ for port in $PORTS; do
     if [[ "$unit" == *.service && "$unit" != user@*.service && "$unit" != *gnome* && "$unit" != *vte* ]] && \
        [ -f "/etc/systemd/system/$unit" ] && grep -Eqi 'edgeai|launcher\.py' "/etc/systemd/system/$unit"; then
       echo "Port $port: service $unit ($cmd)"
-      act "stop + disable $unit" systemctl disable --now $NOBLOCK "$unit"
+      act "stop + disable $unit" systemctl disable --now "$unit"
     elif looks_edgeai "$cwd $cmd"; then
       echo "Port $port: pid $pid from $cwd ($cmd)"
       act "stop pid $pid" kill "$pid"
@@ -105,17 +84,5 @@ for f in "$UHOME"/.config/autostart/*.desktop; do
 done
 
 [ $FOUND = 1 ] || echo "No other copy of the platform found."
-
-# 5. for information: other services that were installed by hand (not part of the operating
-#    system). They are NOT stopped — stop one yourself with:  sudo systemctl disable --now <name>
-others=""
-for f in /etc/systemd/system/*.service; do
-  [ -f "$f" ] && [ ! -L "$f" ] || continue
-  unit="$(basename "$f")"
-  [ "$unit" = edgeai.service ] && continue
-  systemctl is-active "$unit" >/dev/null 2>&1 || continue
-  others="$others $unit"
-done
-[ -n "$others" ] && echo "Other services installed by hand, still running (left alone):$others"
-[ $DRY = 1 ] || sleep 3
+[ $DRY = 1 ] || sleep 2
 exit 0

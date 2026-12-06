@@ -24,9 +24,7 @@ sudo ./deploy/install.sh     # one systemd service "edgeai" + full-screen kiosk 
 
 `install.sh` first stops an **older copy** of the platform (another folder, another service, a
 `./start.sh` left running, an old kiosk entry) with `deploy/stop-old.sh`, so only this copy owns port
-8090 and opens at boot. `./deploy/stop-old.sh --list` shows what it would stop. The `edgeai` service also runs it before
-**every** start (and `./start.sh` does when sudo needs no password), so old app services such as
-`pdm`, `hazard-server` or `drone-inspector` can never hold the camera, the Arduino or a port.
+8090 and opens at boot. `./deploy/stop-old.sh --list` shows what it would stop.
 EDGE AI is served from its production build (built by `setup-apps.sh`, rebuilt by itself when the
 source changes); `python run.py --dev` in `apps/edge-ai` uses the slower Vite dev server instead.
 
@@ -40,34 +38,6 @@ To run it by hand instead: `./start.sh`. Logs of each app: `logs/<app>.log`.
 Apps listed in `EDGEAI_PRELOAD` start at boot; the rest start when their card is opened. While an app
 starts, the dashboard shows the YASH logo with a loading line; the faint **‹ Dashboard** button
 (bottom-left) goes back. Inside every app the YASH logo (top-left) returns to that app's home.
-
-## Self-repair, all apps at boot, no internet after setup
-
-* **Download once:** `./deploy/setup-apps.sh` (with internet, once) installs every app **and** keeps
-  an offline copy of every library in `deps/` (Python wheels of the exact working versions,
-  Node packages as a snapshot). After that the platform never needs the internet — not even to repair.
-* **All apps at boot:** `EDGEAI_PRELOAD="all"` (config.env, the default) starts every app in the
-  background at power-on, one after the other; a card then opens at once.
-* **Repairs itself:** every 15 s the launcher checks each app. If one crashed or does not answer, it
-  reads the app's log, recognises the cause and fixes it with **no internet**, then starts it again:
-
-  | Cause found in the log | What it does by itself |
-  |---|---|
-  | Python libraries missing / broken, wrong Python | reinstalls them from `deps/wheels/<app>` (rebuilds the venv if needed) |
-  | Node packages missing / broken | restores `node_modules` from `deps/node/<app>.tgz` |
-  | Arduino cannot be used (permission, unplugged, busy) | Predictive Maintenance restarts with its simulator |
-  | Port busy | restarts on the next free port |
-  | Disk full | shrinks the app logs |
-  | anything else | restarts it; a second time, runs the full offline repair |
-
-  EDGE AI's backend (port 5980) is a separate, hidden program from its page (port 8080): each is
-  watched and restarted on its own, and the EDGE AI card only counts as running when both answer.
-  An app that worked and then stops answering for 45 s is restarted.
-  At most 4 repairs per app per hour (never a loop). The dashboard shows "Fixing itself…" meanwhile.
-  Everything it did is in `logs/repair.log`. App logs are rotated at 10 MB.
-* **By hand** (also offline): `./deploy/repair.sh` checks and fixes every app,
-  `./deploy/repair.sh predictive_maintenance` one app. `EDGEAI_AUTOFIX="no"` turns self-repair off.
-* Apps are started with pip, npm and model downloads set to offline, so they never try the internet.
 
 ## Windows
 
@@ -90,7 +60,7 @@ not used on Windows.
 
 ## Ports adapt by themselves
 
-Each app has a preferred port (dashboard 8090, Digital Twin 3007, EDGE AI 8080 + backend 5980,
+Each app has a preferred port (dashboard 8090, Digital Twin 3007, EDGE AI 8080 + backend 5005,
 Hazard Zone 8765, Predictive Maintenance 5000, Drone Inspector 8000). If another program already
 uses it, the app takes the next free port (up to 50 above), whether it is started from the dashboard
 or by hand. The launcher checks that the program on a port really is the app before reusing it, the

@@ -50,12 +50,12 @@ jobs:
           cd backend
           "$VENV_PY" app.py > ../backend-run.log 2>&1 &
           for i in $(seq 1 60); do
-            if curl -sf http://127.0.0.1:5980/api/health-check > /dev/null; then break; fi
+            if curl -sf http://127.0.0.1:5005/api/health-check > /dev/null; then break; fi
             sleep 2
           done
-          curl -sf http://127.0.0.1:5980/api/health-check
-          curl -sf "http://127.0.0.1:5980/api/history?range=all&limit=100" > /dev/null
-          curl -sf "http://127.0.0.1:5980/api/history/search?page=1" > /dev/null
+          curl -sf http://127.0.0.1:5005/api/health-check
+          curl -sf "http://127.0.0.1:5005/api/history?range=all&limit=100" > /dev/null
+          curl -sf "http://127.0.0.1:5005/api/history/search?page=1" > /dev/null
           test -f predictions.log
 
       - name: Backend log

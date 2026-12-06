@@ -140,7 +140,6 @@
     .dot.ok { background: var(--ok); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ok) 22%, transparent); }
     .dot.local { background: var(--accent); }
     .dot.starting { background: #e0a100; }
-    .dot.repairing { background: #e0a100; box-shadow: 0 0 0 3px rgba(224, 161, 0, .25); }
     .dot.idle { background: var(--off); }
     .launch { margin-left: auto; color: var(--accent); font-weight: 600; display: inline-flex; align-items: center; gap: 4px; }
     .launch svg { width: 15px; height: 15px; }
@@ -259,7 +258,7 @@ let LAUNCHER = false;            // true when served by launcher/launcher.py
 const START_TIMEOUT = 180000;    // first start of an app can take a while
 const THEME_KEY = "dash_theme";
 const PROBE_TIMEOUT = 1500;
-const STATUS_TEXT = { ok: "Running", down: "Not reachable", local: "Ready", idle: "Starts when opened", starting: "Starting…", repairing: "Fixing itself…" };
+const STATUS_TEXT = { ok: "Running", down: "Not reachable", local: "Ready", idle: "Starts when opened", starting: "Starting…" };
 
 /* ---------- card icons: simple line icons, each in its own colour, no tile behind them ---------- */
 const ICON = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
@@ -361,17 +360,14 @@ async function checkStatus(app) {
   const state = isLocalFile(url) ? "local" : (await probe(url)) ? "ok" : "down";
   appStatus[app.key] = state; setTileStatus(app, state);
 }
-const LAUNCHER_STATE = { online: "ok", offline: "down", starting: "starting", stopped: "idle", crashed: "down", repairing: "repairing" };
+const LAUNCHER_STATE = { online: "ok", offline: "down", starting: "starting", stopped: "idle", crashed: "idle" };
 async function checkAll() {
   if (checking) return;
   checking = true;
   const btn = document.getElementById("refreshBtn");
   btn.disabled = true; btn.classList.add("spin");
   const list = LAUNCHER ? await loadApps() : null;
-  if (list) list.forEach(a => {
-    appStatus[a.key] = a.static ? "local" : (LAUNCHER_STATE[a.status] || "idle"); setTileStatus(a, appStatus[a.key]);
-    const t = document.getElementById("st-" + a.key); if (t) t.title = a.note || "";   // what the self-repair did
-  });
+  if (list) list.forEach(a => { appStatus[a.key] = a.static ? "local" : (LAUNCHER_STATE[a.status] || "idle"); setTileStatus(a, appStatus[a.key]); });
   else await Promise.all(APPS.map(checkStatus));
   setTimeout(() => btn.classList.remove("spin"), 400);
   btn.disabled = false;
@@ -411,27 +407,20 @@ async function openApp(key) {
   loadTimer = setTimeout(() => { document.getElementById("loaderText").textContent = "Still loading…"; }, 8000);
 }
 async function startAndWait(app, token) {
-  let t0 = Date.now();
+  const t0 = Date.now();
   let first = true;
   while (Date.now() - t0 < START_TIMEOUT) {
-    let st = "stopped", note = "";
+    let st = "stopped";
     try {
       const r = await fetch(`/api/apps/${encodeURIComponent(app.key)}/${first ? "start" : "status"}`, { method: first ? "POST" : "GET", cache: "no-store" });
       const data = await r.json();
-      st = data.status; note = data.note || ""; app._note = note;
+      st = data.status;
       if (data.port) app.port = data.port;          // the app may have moved to another port
     } catch (e) { /* launcher busy: try again */ }
     if (token !== openToken) return false;
     if (st === "online") return true;
     if (st === "offline" || (st === "crashed" && !first)) return false;
     first = false;
-    if (st === "repairing") {                       // the launcher is fixing it (offline): keep waiting
-      t0 = Math.max(t0, Date.now() - START_TIMEOUT / 2);
-      setTileStatus(app, "repairing");
-      showLoader(`${app.name} had a problem${note ? " (" + note.split(/[;—]/)[0].trim() + ")" : ""}. Fixing it by itself…`);
-      await new Promise(r => setTimeout(r, 1500));
-      continue;
-    }
     const secs = Math.round((Date.now() - t0) / 1000);
     setTileStatus(app, "starting");
     showLoader(secs > 4 ? `Starting ${app.name}…` + (secs > 20 ? " the first start after power-on takes a little longer" : "") : "");
@@ -472,8 +461,7 @@ function showError(app, url) {
   const code = document.createElement("code");
   code.textContent = url;
   text.append(code, LAUNCHER
-    ? ". " + (app._note ? "Self-repair: " + app._note + ". " : "") +
-      "It keeps trying by itself; by hand: ./deploy/repair.sh " + app.key + " — its log is logs/" + app.key + ".log. Press Retry to try again."
+    ? ". The launcher could not start it; its log is logs/" + app.key + ".log. Press Retry to try again."
     : ". The application may still be starting after power-on. Wait a moment, then press Retry.");
   document.getElementById("errorPanel").classList.remove("hidden");
 }
