@@ -1,5 +1,5 @@
 {
-  "_help": "One entry per dashboard card. 'cmd' apps are started by the launcher the first time their card is opened. 'static' apps are served by the launcher itself. 'port' is only the PREFERRED port: when it is taken by another program the launcher picks the next free one and hands it to the app in the variable named by 'port_env'. 'probe' (a path) + 'expect' (text in the answer) tell the launcher that the program on a port really is this app. Paths in 'cwd' are relative to this file. 'cmd_windows' is used instead of 'cmd' on Windows. {python} and {npm} are replaced by the interpreters set in config.env.",
+  "_help": "One entry per dashboard card. 'cmd' apps are started by the launcher the first time their card is opened. 'static' apps are served by the launcher itself. 'port' is only the PREFERRED port: when it is taken by another program the launcher picks the next free one and hands it to the app in the variable named by 'port_env'. 'probe' (a path) + 'expect' (text in the answer) tell the launcher that the program on a port really is this app. Paths in 'cwd' are relative to this file. 'fallback_args' are added by the self-repair when the app's hardware (the Arduino) cannot be used. 'cmd_windows' is used instead of 'cmd' on Windows. {python} and {npm} are replaced by the interpreters set in config.env.",
   "dashboard_port": 8090,
   "apps": [
     {
@@ -82,6 +82,9 @@
       "cwd": "apps/predictive-maintenance",
       "cmd": [
         "./run.sh"
+      ],
+      "fallback_args": [
+        "--simulate"
       ],
       "cmd_windows": [
         "run.bat"

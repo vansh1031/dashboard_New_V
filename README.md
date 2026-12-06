@@ -39,6 +39,31 @@ Apps listed in `EDGEAI_PRELOAD` start at boot; the rest start when their card is
 starts, the dashboard shows the YASH logo with a loading line; the faint **‹ Dashboard** button
 (bottom-left) goes back. Inside every app the YASH logo (top-left) returns to that app's home.
 
+## Self-repair, all apps at boot, no internet after setup
+
+* **Download once:** `./deploy/setup-apps.sh` (with internet, once) installs every app **and** keeps
+  an offline copy of every library in `deps/` (Python wheels of the exact working versions,
+  Node packages as a snapshot). After that the platform never needs the internet — not even to repair.
+* **All apps at boot:** `EDGEAI_PRELOAD="all"` (config.env, the default) starts every app in the
+  background at power-on, one after the other; a card then opens at once.
+* **Repairs itself:** every 15 s the launcher checks each app. If one crashed or does not answer, it
+  reads the app's log, recognises the cause and fixes it with **no internet**, then starts it again:
+
+  | Cause found in the log | What it does by itself |
+  |---|---|
+  | Python libraries missing / broken, wrong Python | reinstalls them from `deps/wheels/<app>` (rebuilds the venv if needed) |
+  | Node packages missing / broken | restores `node_modules` from `deps/node/<app>.tgz` |
+  | Arduino cannot be used (permission, unplugged, busy) | Predictive Maintenance restarts with its simulator |
+  | Port busy | restarts on the next free port |
+  | Disk full | shrinks the app logs |
+  | anything else | restarts it; a second time, runs the full offline repair |
+
+  At most 4 repairs per app per hour (never a loop). The dashboard shows "Fixing itself…" meanwhile.
+  Everything it did is in `logs/repair.log`. App logs are rotated at 10 MB.
+* **By hand** (also offline): `./deploy/repair.sh` checks and fixes every app,
+  `./deploy/repair.sh predictive_maintenance` one app. `EDGEAI_AUTOFIX="no"` turns self-repair off.
+* Apps are started with pip, npm and model downloads set to offline, so they never try the internet.
+
 ## Windows
 
 The platform also runs on Windows 10 / 11. Install **Python 3.12 64-bit** (tick *Add python.exe to
