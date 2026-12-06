@@ -109,10 +109,40 @@ def build_needed():
 
 
 def build_frontend():
-    """npm run build when dist/ is missing or older than the source (works offline)."""
-    if build_needed():
-        say("Building the dashboard (npm run build, about a minute on the Jetson) …")
-        subprocess.run([npm_cmd(), "run", "build"], cwd=ROOT, check=True)
+    """npm run build when dist/ is missing or older than the source (works offline).
+    With a previous build there, nothing waits: it is served at once and the new build is made
+    in the background (into dist.new, then swapped in), so the page is never down for a build."""
+    if not build_needed():
+        return
+    if os.path.isfile(os.path.join(DIST, "index.html")):
+        threading.Thread(target=_build_aside, daemon=True).start()
+        return
+    say("Building the dashboard (npm run build, a few minutes on a busy Jetson) …")
+    p = subprocess.Popen([npm_cmd(), "run", "build"], cwd=ROOT)
+    t0 = time.time()
+    while p.poll() is None:            # a line every 30 s: the EdgeAI launcher sees it is busy, not hung
+        try:
+            p.wait(timeout=30)
+        except subprocess.TimeoutExpired:
+            say(f"… still building ({int(time.time() - t0)} s)")
+    if p.returncode:
+        raise subprocess.CalledProcessError(p.returncode, "npm run build")
+
+
+def _build_aside():
+    new, old = DIST + ".new", DIST + ".old"
+    say("Source changed: serving the previous build while the new one is made …")
+    try:
+        subprocess.run([npm_cmd(), "run", "build", "--", "--outDir", new, "--emptyOutDir"],
+                       cwd=ROOT, check=True, stdout=subprocess.DEVNULL)
+        shutil.rmtree(old, ignore_errors=True)
+        os.replace(DIST, old)
+        os.replace(new, DIST)
+        shutil.rmtree(old, ignore_errors=True)
+        say("New build is live (reload the page to see it).")
+    except (subprocess.CalledProcessError, OSError) as e:
+        say(f"Background build failed ({e}) — keeping the previous build.")
+        shutil.rmtree(new, ignore_errors=True)
 
 
 def serve_dist(port, api_port):

@@ -48,8 +48,11 @@ LOG_DIR = os.path.join(ROOT, "logs")
 PROBE_TIMEOUT = 1.5
 PORT_TRIES = 50            # look this many ports above the preferred one
 DEPS_DIR = os.path.join(ROOT, "deps")
-START_GRACE = 240          # seconds an app may take to answer after a start before it counts as hung
-HANG_AFTER = 45           # seconds without an answer, after it had worked, before it counts as frozen
+START_GRACE = 240          # seconds an app may take to answer after a start before it counts as hung …
+START_MAX = 1200           # … but while it keeps writing to its log (a build, loading models) up to this
+BUSY_LOG = 90              # "keeps writing": its log changed within this many seconds
+HANG_AFTER = 120           # seconds without an answer, after it had worked, before it counts as frozen
+RETRY_EVERY = 300          # after MAX_REPAIRS quick tries in an hour: one more try every 5 minutes
 MAX_REPAIRS = 4            # automatic repairs per app per hour (then it waits, so it never loops)
 LOG_MAX = 10 * 1024 * 1024 # an app log bigger than this is rotated at the next start
 
@@ -444,7 +447,16 @@ class AppManager:
     def _can_repair(self, key):
         recent = [t for t in self.repairs.get(key, []) if time.time() - t < 3600]
         self.repairs[key] = recent
-        return AUTOFIX and key in self.wanted and len(recent) < MAX_REPAIRS
+        if not (AUTOFIX and key in self.wanted):
+            return False
+        # a few quick tries, then one try every 5 minutes (never a tight loop, never given up for good)
+        return len(recent) < MAX_REPAIRS or time.time() - max(recent) > RETRY_EVERY
+
+    def _log_busy(self, key):
+        try:
+            return time.time() - os.path.getmtime(os.path.join(LOG_DIR, f"{key}.log")) < BUSY_LOG
+        except OSError:
+            return False
 
     def _log_tail(self, key, size=24000):
         """The log since the launcher last started the app (its last ~24 kB)."""
@@ -503,7 +515,7 @@ class AppManager:
                 try:
                     if app.get("port") is not None:
                         self._sync_port(app)
-                    if probe_app(app, timeout=5):      # patient: a busy Jetson answers slowly
+                    if probe_app(app, timeout=10):     # patient: a busy Jetson answers slowly
                         self.last_ok[key] = time.time()
                         last = max(self.repairs.get(key, [0]) or [0])
                         if self.note.get(key) and time.time() - last > 600:
@@ -517,14 +529,16 @@ class AppManager:
                                 continue
                         elif time.time() - since < START_GRACE:
                             continue          # still starting
+                        elif time.time() - since < START_MAX and self._log_busy(key):
+                            continue          # still working on its start (build, models): never kill that
                         why = "hung"
                     else:
                         why = "crashed"
                     if self._can_repair(key):
                         threading.Thread(target=self.heal, args=(key, why), daemon=True).start()
-                    elif AUTOFIX and key in self.wanted and not self.note.get(key, "").startswith("gave up"):
-                        self.note[key] = ("gave up after several repairs this hour — see logs/" + key +
-                                          ".log; it tries again within the hour")
+                    elif AUTOFIX and key in self.wanted and not self.note.get(key, "").startswith("did not stay up"):
+                        self.note[key] = ("did not stay up after several repairs — see logs/" + key +
+                                          ".log; it tries again every 5 minutes")
                         repair_log(f"{key}: {self.note[key]}")
                 except Exception as e:
                     log(f"watchdog: {key}: {e}")
