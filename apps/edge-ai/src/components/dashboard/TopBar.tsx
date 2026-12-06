@@ -3,7 +3,8 @@ import { Wifi, WifiOff, Activity, Clock, FlaskConical, Sun, Moon, type LucideIco
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { currentTheme, setTheme, Theme } from '@/lib/theme';
 
-import logo from '@/components/assets/YASH-LOGO.svg';
+import logoLight from '@/components/assets/yash-logo-light.svg';
+import logoDark from '@/components/assets/yash-logo-dark.svg';
 
 interface TopBarProps {
   isConnected: boolean;
@@ -33,7 +34,9 @@ const TopBar = ({ isConnected, useMock }: TopBarProps) => {
     <header className="topbar-enter flex flex-wrap items-center justify-between gap-3 px-4 sm:px-6 py-3 border-b border-border bg-card/50 backdrop-blur-sm">
       <div className="flex items-center gap-3 min-w-0">
         <button type="button" onClick={() => navigate('/')} title="Home" aria-label="Home" className="shrink-0 rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-primary">
-          <img src={logo} alt="YASH Technologies" className="h-9 w-auto object-contain" />
+          {/* the same vector logo as every app: blue tagline in light, light-blue in dark */}
+          <img src={logoLight} alt="YASH Technologies" className="h-9 w-auto object-contain dark:hidden" />
+          <img src={logoDark} alt="YASH Technologies" className="h-9 w-auto object-contain hidden dark:block" />
         </button>
         <span className="h-8 w-px bg-border shrink-0" aria-hidden="true" />
       <h1 className="text-lg font-bold tracking-tight min-w-0">

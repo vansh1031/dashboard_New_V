@@ -39,6 +39,7 @@
       --off: #9aa8b6;
       --bad: #c0392b;
       --chip-bg: #edf2f8;
+      --logo-halo: rgba(255, 255, 255, .85);
       --chip-line: #d5dfea;
       --chip-text: #2a4560;
       --scene-filter: blur(1.5px) saturate(.65);
@@ -66,6 +67,7 @@
       --shadow-hover: 0 18px 44px rgba(0, 0, 0, .5);
       --bg-img: url("background-dark.jpg"), url("bg-room-dark.jpg");
       --chip-bg: color-mix(in srgb, #a3b1bf 10%, transparent);
+      --logo-halo: rgba(0, 0, 0, .55);
       --chip-line: color-mix(in srgb, #a3b1bf 22%, transparent);
       --chip-text: #e7edf3;
       --scene-filter: blur(1.5px);
@@ -103,9 +105,10 @@
     .btn.icon:disabled { opacity: 1; }
     .spin svg { animation: spin .8s linear infinite; }
     @keyframes spin { to { transform: rotate(360deg); } }
-    .brand { display: flex; align-items: center; height: 46px; padding: 6px 14px; border-radius: 12px; background: var(--glass); border: 1px solid var(--glass-line);
-      backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); box-shadow: var(--shadow); }
-    .brand img { height: 32px; display: block; }
+    /* the vector logo straight on the background: no box behind it */
+    .brand { display: flex; align-items: center; height: 64px; padding: 0; border-radius: 8px; }
+    .brand img { height: 58px; display: block; filter: drop-shadow(0 1px 6px var(--logo-halo)); }
+    .brand:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
     :root[data-theme="dark"] .brand .lg-light, :root[data-theme="light"] .brand .lg-dark { display: none; }
 
     /* ---------- cards ---------- */

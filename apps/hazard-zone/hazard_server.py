@@ -38,7 +38,12 @@ def index():
 
 @app.route("/logo.svg")
 def logo():
-    return send_from_directory(ASSETS_DIR, "yash_logo.svg")
+    return send_from_directory(ASSETS_DIR, "yash_logo_dark.svg")
+
+
+@app.route("/logo-light.svg")
+def logo_light():
+    return send_from_directory(ASSETS_DIR, "yash_logo_light.svg")
 
 
 @app.route("/video_feed")

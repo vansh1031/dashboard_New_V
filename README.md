@@ -58,6 +58,9 @@ starts, the dashboard shows the YASH logo with a loading line; the faint **‹ D
   | Disk full | shrinks the app logs |
   | anything else | restarts it; a second time, runs the full offline repair |
 
+  EDGE AI's backend (port 5005) is a separate, hidden program from its page (port 8080): each is
+  watched and restarted on its own, and the EDGE AI card only counts as running when both answer.
+  An app that worked and then stops answering for 45 s is restarted.
   At most 4 repairs per app per hour (never a loop). The dashboard shows "Fixing itself…" meanwhile.
   Everything it did is in `logs/repair.log`. App logs are rotated at 10 MB.
 * **By hand** (also offline): `./deploy/repair.sh` checks and fixes every app,

@@ -62,6 +62,9 @@ h1, h2 { margin: 0; font-weight: 650; letter-spacing: .01em; }
 body:not(.booting) .splash { opacity: 0; visibility: hidden; }
 .splash-inner { text-align: center; animation: rise .8s var(--ease) both; }
 .splash-logo { width: 190px; filter: drop-shadow(0 8px 30px rgba(0, 91, 161, .35)); }
+.splash-logo.lg-light { display: none; }
+html[data-theme="light"] .splash-logo.lg-light { display: inline; }
+html[data-theme="light"] .splash-logo.lg-dark { display: none; }
 .splash-title { margin-top: 18px; font-size: 20px; font-weight: 650; letter-spacing: .04em; }
 .splash-bar { width: 240px; height: 3px; margin: 22px auto 10px; border-radius: 3px;
               background: var(--line); overflow: hidden; }
@@ -93,6 +96,9 @@ body.alarm .vignette { animation: vignette 1s ease-in-out infinite; }
 @keyframes slideDown { from { opacity: 0; transform: translateY(-12px); } }
 .brand { display: flex; align-items: center; gap: 14px; min-width: 0; }
 .brand-logo { height: 38px; display: block; }
+.brand-logo.lg-light { display: none; }                 /* light theme: logo with the blue tagline */
+html[data-theme="light"] .brand-logo.lg-light { display: block; }
+html[data-theme="light"] .brand-logo.lg-dark { display: none; }
 .brand-home { background: none; border: 0; padding: 0; cursor: pointer; }
 .brand-text { border-left: 1px solid var(--line-2); padding-left: 14px; min-width: 0; }
 .brand-text h1 { font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

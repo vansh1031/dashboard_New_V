@@ -35,6 +35,8 @@
       body:not(.booting) .splash { opacity: 0; visibility: hidden; }
       .splash-inner { text-align: center; animation: splash-rise .8s cubic-bezier(.2, .8, .2, 1) both; }
       .splash-logo { width: 190px; max-width: 50vw; height: auto; }
+      .splash-logo.lg-l, html.light .splash-logo.lg-d { display: none; }
+      html.light .splash-logo.lg-l { display: inline; }
       .splash-title { margin-top: 18px; font-size: 20px; font-weight: 650; letter-spacing: .03em; }
       .splash-title span { color: #1aa3ff; }
       .splash-bar { width: 240px; max-width: 60vw; height: 3px; margin: 22px auto 10px; border-radius: 3px; background: #253042; overflow: hidden; }
@@ -53,7 +55,8 @@
   <body class="booting">
     <div class="splash" id="splash" role="status" aria-live="polite">
       <div class="splash-inner">
-        <img src="/yash-logo.svg" alt="YASH Technologies" class="splash-logo" />
+        <img src="/yash-logo-light.svg" alt="YASH Technologies" class="splash-logo lg-l" />
+        <img src="/yash-logo-dark.svg" alt="YASH Technologies" class="splash-logo lg-d" />
         <div class="splash-title"><span>EDGE AI</span> Predictive Maintenance</div>
         <div class="splash-bar"><span></span></div>
         <div class="splash-sub" id="splashSub">Loading dashboard…</div>

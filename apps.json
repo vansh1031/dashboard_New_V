@@ -1,5 +1,5 @@
 {
-  "_help": "One entry per dashboard card. 'cmd' apps are started by the launcher the first time their card is opened. 'static' apps are served by the launcher itself. 'port' is only the PREFERRED port: when it is taken by another program the launcher picks the next free one and hands it to the app in the variable named by 'port_env'. 'probe' (a path) + 'expect' (text in the answer) tell the launcher that the program on a port really is this app. Paths in 'cwd' are relative to this file. 'fallback_args' are added by the self-repair when the app's hardware (the Arduino) cannot be used. 'cmd_windows' is used instead of 'cmd' on Windows. {python} and {npm} are replaced by the interpreters set in config.env.",
+  "_help": "One entry per dashboard card. 'cmd' apps are started by the launcher the first time their card is opened. 'static' apps are served by the launcher itself. 'port' is only the PREFERRED port: when it is taken by another program the launcher picks the next free one and hands it to the app in the variable named by 'port_env'. 'probe' (a path) + 'expect' (text in the answer) tell the launcher that the program on a port really is this app. Paths in 'cwd' are relative to this file. 'fallback_args' are added by the self-repair when the app's hardware (the Arduino) cannot be used. 'cmd_windows' is used instead of 'cmd' on Windows. {python} and {npm} are replaced by the interpreters set in config.env. 'hidden' apps have no card (EDGE AI's backend); 'requires' starts them first and the card counts as running only when they answer too; 'dep_env' / 'dep_port_file_env' hand the app the port (or the port file) of the app it requires.",
   "dashboard_port": 8090,
   "apps": [
     {
@@ -26,6 +26,24 @@
       "setup_marker": "node_modules"
     },
     {
+      "key": "edge_ai_api",
+      "name": "EDGE AI backend",
+      "hidden": true,
+      "desc": "EDGE AI's Flask backend (sensors, ML, MQTT); started and watched on its own",
+      "port": 5005,
+      "path": "/api/health-check",
+      "probe": "/api/health-check",
+      "expect": "\"models_loaded\"",
+      "port_env": "EDGE_BACKEND_PORT",
+      "cwd": "apps/edge-ai",
+      "cmd": [
+        "{python}",
+        "run.py",
+        "--backend"
+      ],
+      "deps_key": "edge_ai"
+    },
+    {
       "key": "edge_ai",
       "name": "EDGE AI",
       "desc": "Machine health, fault detection and remaining-useful-life forecasts",
@@ -38,8 +56,18 @@
       "cwd": "apps/edge-ai",
       "cmd": [
         "{python}",
-        "run.py"
-      ]
+        "run.py",
+        "--frontend"
+      ],
+      "requires": [
+        "edge_ai_api"
+      ],
+      "dep_env": {
+        "EDGE_BACKEND_PORT": "edge_ai_api"
+      },
+      "dep_port_file_env": {
+        "EDGE_BACKEND_PORT_FILE": "edge_ai_api"
+      }
     },
     {
       "key": "hazard_zone",

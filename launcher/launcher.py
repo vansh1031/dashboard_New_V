@@ -49,6 +49,7 @@ PROBE_TIMEOUT = 1.5
 PORT_TRIES = 50            # look this many ports above the preferred one
 DEPS_DIR = os.path.join(ROOT, "deps")
 START_GRACE = 240          # seconds an app may take to answer after a start before it counts as hung
+HANG_AFTER = 45           # seconds without an answer, after it had worked, before it counts as frozen
 MAX_REPAIRS = 4            # automatic repairs per app per hour (then it waits, so it never loops)
 LOG_MAX = 10 * 1024 * 1024 # an app log bigger than this is rotated at the next start
 
@@ -203,11 +204,11 @@ def tool_paths():
     return {"{python}": python, "{npm}": npm}
 
 
-def probe(url, expect=None):
+def probe(url, expect=None, timeout=PROBE_TIMEOUT):
     """True when the program at url answers. With 'expect', the answer must be 200 and
     contain that text, so another program on the same port is never mistaken for the app."""
     try:
-        with urllib.request.urlopen(url, timeout=PROBE_TIMEOUT) as r:
+        with urllib.request.urlopen(url, timeout=timeout) as r:
             return expect is None or expect in r.read(65536).decode("utf-8", "replace")
     except urllib.error.HTTPError:
         return expect is None
@@ -215,11 +216,11 @@ def probe(url, expect=None):
         return False
 
 
-def probe_app(app, port=None):
+def probe_app(app, port=None, timeout=PROBE_TIMEOUT):
     if app.get("port") is None and port is None:
-        return probe(app["url"])
+        return probe(app["url"], timeout=timeout)
     url = f"http://127.0.0.1:{port or app['port']}{app.get('probe') or app.get('path', '/')}"
-    return probe(url, app.get("expect"))
+    return probe(url, app.get("expect"), timeout)
 
 
 # What a failed app's log says → (plain-language cause, what to do). First match wins.
@@ -267,6 +268,7 @@ class AppManager:
         self.repairing = set()   # apps being repaired right now
         self.repairs = {}        # key -> times of the automatic repairs
         self.note = {}           # key -> last repair message, shown on the dashboard
+        self.last_ok = {}        # key -> last time the watchdog saw it answer
         os.makedirs(LOG_DIR, exist_ok=True)
 
     def _expand(self, args, cwd=None):
@@ -295,7 +297,7 @@ class AppManager:
         env.update({"PIP_NO_INDEX": "1", "PIP_DISABLE_PIP_VERSION_CHECK": "1",
                     "npm_config_offline": "true", "npm_config_audit": "false", "npm_config_fund": "false",
                     "npm_config_update_notifier": "false", "HF_HUB_OFFLINE": "1", "TRANSFORMERS_OFFLINE": "1"})
-        wheels = os.path.join(DEPS_DIR, "wheels", app["key"])
+        wheels = os.path.join(DEPS_DIR, "wheels", app.get("deps_key", app["key"]))
         if os.path.isdir(wheels):
             env["PIP_FIND_LINKS"] = wheels
         env.update(app.get("env", {}))
@@ -329,6 +331,11 @@ class AppManager:
         if app.get("port") is not None:
             self._sync_port(app)
         if probe_app(app):
+            # an app made of several programs (EDGE AI: page + backend) is only up when all are
+            for dep in app.get("requires", []):
+                dst = self.status(dep)
+                if dst != "online":
+                    return "repairing" if dst == "repairing" else "starting"
             return "online"
         if app.get("external"):
             return "offline"
@@ -347,6 +354,9 @@ class AppManager:
         if key in self.repairing and not _repair:
             return "repairing"
         self.wanted.add(key)
+        for dep in app.get("requires", []):       # e.g. EDGE AI's backend, before its page
+            if dep not in self.repairing:
+                self.start(dep)
         with self.lock:
             p = self.procs.get(key)
             if p and p.poll() is None:
@@ -376,6 +386,10 @@ class AppManager:
                 app["port"] = port
                 env[app.get("port_env", "PORT")] = str(port)
                 env["EDGEAI_PORT_FILE"] = port_file(key)
+            for var, dep in app.get("dep_env", {}).items():          # port of the app it requires
+                env[var] = str(self.apps[dep].get("port") or self.apps[dep].get("preferred_port"))
+            for var, dep in app.get("dep_port_file_env", {}).items():  # ... and where it writes it
+                env[var] = port_file(dep)
                 try:
                     os.remove(port_file(key))
                 except OSError:
@@ -464,7 +478,7 @@ class AppManager:
                 script = os.path.join(ROOT, "deploy", "repair.sh")
                 if os.name != "nt" and os.path.isfile(script):
                     with open(os.path.join(LOG_DIR, "repair.log"), "ab") as out:
-                        rc = subprocess.call(["bash", script, key, "all" if action == "all" else action],
+                        rc = subprocess.call(["bash", script, app.get("deps_key", key), "all" if action == "all" else action],
                                              cwd=ROOT, stdout=out, stderr=subprocess.STDOUT, timeout=1800)
                     repair_log(f"{key}: repair.sh {'fixed it' if rc == 0 else 'could not fix everything'}")
             elif action == "simulate":
@@ -489,14 +503,19 @@ class AppManager:
                 try:
                     if app.get("port") is not None:
                         self._sync_port(app)
-                    if probe_app(app):
+                    if probe_app(app, timeout=5):      # patient: a busy Jetson answers slowly
+                        self.last_ok[key] = time.time()
                         last = max(self.repairs.get(key, [0]) or [0])
                         if self.note.get(key) and time.time() - last > 600:
                             self.note.pop(key, None)      # healthy for 10 minutes: forget the note
                         continue
                     p = self.procs.get(key)
                     if p and p.poll() is None:
-                        if time.time() - self.started_at.get(key, 0) < START_GRACE:
+                        since = self.started_at.get(key, 0)
+                        if self.last_ok.get(key, 0) > since:     # it worked, then froze: act sooner
+                            if time.time() - self.last_ok[key] < HANG_AFTER:
+                                continue
+                        elif time.time() - since < START_GRACE:
                             continue          # still starting
                         why = "hung"
                     else:
@@ -547,7 +566,7 @@ class Handler(SimpleHTTPRequestHandler):
     def do_GET(self):
         path = urlparse(self.path).path
         if path == "/api/apps":
-            keys = list(APPS)
+            keys = [k for k in APPS if not APPS[k].get("hidden")]    # hidden: no card (EDGE AI backend)
             results = {}
             threads = [threading.Thread(target=lambda k=k: results.__setitem__(k, MANAGER.status(k)))
                        for k in keys]

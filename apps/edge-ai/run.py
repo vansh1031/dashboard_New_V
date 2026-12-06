@@ -116,8 +116,20 @@ def build_frontend():
 
 
 def serve_dist(port, api_port):
-    """Serve dist/ (any unknown path → index.html) and /runtime-config.js with the backend port."""
-    config = f'window.EDGE_BACKEND_PORT = "{api_port}";\n'.encode()
+    """Serve dist/ (any unknown path → index.html) and /runtime-config.js with the backend port.
+    When the EdgeAI launcher runs the backend on its own (EDGE_BACKEND_PORT_FILE), the port is read
+    from that file at every page load, so a restarted backend on another port is still found."""
+    port_file = os.environ.get("EDGE_BACKEND_PORT_FILE")
+
+    def config():
+        port = api_port
+        if port_file:
+            try:
+                with open(port_file) as f:
+                    port = int(f.read().strip())
+            except (OSError, ValueError):
+                pass
+        return f'window.EDGE_BACKEND_PORT = "{port}";\n'.encode()
 
     class Handler(SimpleHTTPRequestHandler):
         def __init__(self, *a, **kw):
@@ -136,11 +148,12 @@ def serve_dist(port, api_port):
         def do_GET(self):
             path = self.path.split("?", 1)[0]
             if path == "/runtime-config.js":
+                body = config()
                 self.send_response(200)
                 self.send_header("Content-Type", "application/javascript")
-                self.send_header("Content-Length", str(len(config)))
+                self.send_header("Content-Length", str(len(body)))
                 self.end_headers()
-                self.wfile.write(config)
+                self.wfile.write(body)
                 return
             if not os.path.exists(self.translate_path(path)) or path == "/":
                 self.path = "/index.html"
@@ -222,9 +235,9 @@ def start(backend, frontend, dev=False):
             [npm_cmd(), "run", "dev", "--", "--port", str(web_port), "--strictPort"], cwd=ROOT, env=env)))
     elif frontend:
         procs.append(("dashboard", ServerProc(serve_dist(web_port, api_port))))
-        if os.environ.get("EDGEAI_PORT_FILE"):      # tells the EdgeAI dashboard where the app is
-            with open(os.environ["EDGEAI_PORT_FILE"], "w") as f:
-                f.write(str(web_port))
+    if os.environ.get("EDGEAI_PORT_FILE"):          # tells the EdgeAI launcher which port it got
+        with open(os.environ["EDGEAI_PORT_FILE"], "w") as f:
+            f.write(str(web_port if frontend else api_port))
 
     time.sleep(3)
     ip = lan_ip()
