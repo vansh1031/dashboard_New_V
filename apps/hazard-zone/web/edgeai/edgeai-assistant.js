@@ -631,21 +631,100 @@
     if (w < 1440 || h < 810) return Math.max(0.72, Math.min(w / 1440, h / 810, 1));
     return 1;
   }
+
+  // ---- zoom chosen by the user: Ctrl + / Ctrl − / Ctrl 0, Ctrl + mouse wheel or touchpad pinch.
+  // It multiplies the automatic screen fit (the browser's own zoom would be undone by the fit), is
+  // remembered, and is handed from the dashboard to every app it opens (?zoom=) and back.
+  const ZKEY = 'edgeai.zoom';
+  const ZSTEPS = [0.5, 0.67, 0.75, 0.8, 0.9, 1, 1.1, 1.25, 1.5, 1.75, 2, 2.5, 3];
+  const clampZ = (z) => Math.min(3, Math.max(0.5, Number(z) || 1));
+  let userZoom = 1;
+  try {
+    const q = new URLSearchParams(location.search).get('zoom');
+    userZoom = clampZ(q || localStorage.getItem(ZKEY) || 1);
+    if (q) localStorage.setItem(ZKEY, String(userZoom));
+  } catch (e) { /* ignore */ }
+
   function applyFit() {
     const html = document.documentElement;
     let mode = html.getAttribute('data-fit') || 'zoom';
     try { if (new URLSearchParams(location.search).get('fit') === 'off') mode = 'off'; } catch (e) { /* ignore */ }
-    const s = mode === 'off' ? 1 : Math.round(fitScale(innerWidth, innerHeight) * 100) / 100;
+    const base = mode === 'off' ? 1 : fitScale(innerWidth, innerHeight);
+    const s = Math.round(base * userZoom * 100) / 100;
     FIT.s = s; FIT.mode = mode; FIT.zoom = mode === 'zoom' ? s : 1;
     if (mode === 'zoom') html.style.zoom = s === 1 ? '' : String(s);
     if (mode === 'rem') html.style.fontSize = s === 1 ? '' : (16 * s) + 'px';
+    // a page that sizes itself (data-fit="off", e.g. EDGE AI): the user zoom scales its rem units,
+    // unless it applies the zoom itself (data-zoom="own", the dashboard reads localStorage)
+    if (mode === 'off' && html.getAttribute('data-zoom') !== 'own') html.style.fontSize = userZoom === 1 ? '' : (16 * userZoom) + 'px';
     if (mode !== 'off') html.style.setProperty('--fit', String(s));   // an 'off' page may set --fit itself
     html.style.setProperty('--vh', (innerHeight / 100 / FIT.zoom) + 'px');
     html.style.setProperty('--vw', (innerWidth / 100 / FIT.zoom) + 'px');
   }
+
+  let zToast = null, zToastT = 0;
+  function showZoom() {
+    if (!document.body) return;
+    if (!zToast) {
+      zToast = document.createElement('div');
+      zToast.setAttribute('role', 'status');
+      zToast.style.cssText = 'position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:2147483600;' +
+        'padding:7px 14px;border-radius:16px;background:rgba(14,26,40,.86);color:#fff;font:600 13px/1 Inter,"Segoe UI",Roboto,Arial,sans-serif;' +
+        'pointer-events:none;transition:opacity .25s;box-shadow:0 6px 18px rgba(0,0,0,.3)';
+      document.body.appendChild(zToast);
+    }
+    zToast.textContent = 'Zoom ' + Math.round(userZoom * 100) + '%' + (userZoom === 1 ? '' : '   ·   Ctrl 0 = reset');
+    zToast.style.opacity = '1';
+    clearTimeout(zToastT);
+    zToastT = setTimeout(() => { zToast.style.opacity = '0'; }, 1200);
+  }
+  function setZoom(z, fromParent) {
+    z = clampZ(Math.round(z * 100) / 100);
+    if (z === userZoom) { showZoom(); return; }
+    userZoom = z;
+    try { localStorage.setItem(ZKEY, String(z)); } catch (e) { /* ignore */ }
+    applyFit();
+    dispatchEvent(new Event('resize'));        // 3D views, charts and the dashboard re-measure
+    showZoom();
+    if (!fromParent && window.parent !== window) {   // tell the dashboard, so the next app opens at it too
+      try { window.parent.postMessage({ edgeaiZoom: z }, '*'); } catch (e) { /* ignore */ }
+    }
+  }
+  function stepZoom(dir) {
+    if (dir === 0) return setZoom(1);
+    const i = ZSTEPS.findIndex((v) => v >= userZoom - 0.001);
+    const at = i < 0 ? ZSTEPS.length - 1 : i;
+    const exact = Math.abs(ZSTEPS[at] - userZoom) < 0.001;
+    setZoom(dir > 0 ? ZSTEPS[Math.min(ZSTEPS.length - 1, exact ? at + 1 : at)] : ZSTEPS[Math.max(0, at - 1)]);
+  }
+  addEventListener('keydown', (e) => {
+    if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
+    const k = e.key, c = e.code;
+    let dir = null;
+    if (k === '+' || k === '=' || c === 'NumpadAdd' || c === 'Equal') dir = 1;
+    else if (k === '-' || k === '_' || c === 'NumpadSubtract' || c === 'Minus') dir = -1;
+    else if (k === '0' || c === 'Digit0' || c === 'Numpad0') dir = 0;
+    if (dir === null) return;
+    e.preventDefault();
+    e.stopPropagation();
+    stepZoom(dir);
+  }, true);
+  let wheelAcc = 0;
+  addEventListener('wheel', (e) => {
+    if (!e.ctrlKey) return;                     // Ctrl + wheel, and touchpad pinch
+    e.preventDefault();
+    wheelAcc += e.deltaY;
+    if (Math.abs(wheelAcc) >= 60) { stepZoom(wheelAcc < 0 ? 1 : -1); wheelAcc = 0; }
+  }, { passive: false, capture: true });
+  addEventListener('message', (e) => {
+    if (e.data && typeof e.data.edgeaiZoom === 'number') setZoom(e.data.edgeaiZoom, true);
+  });
+
   window.EdgeAIFit = {
     /** current scale (1 = as designed) */ scale: () => FIT.s,
     /** CSS zoom in use: divide on-screen pixel distances by it before writing them into styles */ zoom: () => FIT.zoom,
+    /** zoom chosen by the user (1 = 100 %) */ userZoom: () => userZoom,
+    setZoom,
     apply: applyFit,
   };
   applyFit();
