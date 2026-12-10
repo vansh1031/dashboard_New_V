@@ -102,11 +102,7 @@ function seedSiteMachines(db) {
         const name = `${code} ${TYPE_LABEL[type]}-${String(counters[type]).padStart(2, '0')}`;
         const id = Number(insertNode.run(type, name, x, z, scale, rY, site.id).lastInsertRowid);
         // Map each part to a catalog sensor (same rule as the HQ showroom)
-        const parts = partsOf.all(type);
-        const catalog = catalogOf.all(type);
-        if (parts.length && catalog.length) {
-          parts.forEach((p, i) => insertMap.run(id, p.part_key, catalog[i % catalog.length].id));
-        }
+        require('./sensor-profiles').mapNode(db, id, type, false);
         return id;
       });
       for (const [from, to, label] of layout.links) insertRel.run(ids[from], ids[to], label);

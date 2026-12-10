@@ -74,6 +74,7 @@ before(async () => {
       SENSORSIM_AUTH_USERNAME: 'sim',
       SENSORSIM_AUTH_PASSWORD: 'sim-pass',
       LOGIN_MAX_FAILURES: String(MAX_FAILURES),
+      DT_REQUIRE_LOGIN: '1', // these tests cover the sign-in rules; the app itself runs without login
     },
     stdio: 'ignore',
   });
@@ -162,8 +163,8 @@ test('sites: all nine sites are reported, and every plant has its own live machi
 
 test('retention: history never reaches back further than 5 days', async () => {
   const { json: site } = await api('GET', '/api/sites/eta');
-  const machine = site.machines.find((m) => m.type === 'mill'); // whole-machine sensor
-  const { json: rows } = await api('GET', `/api/sensors/history/${machine.id}?range=7d`);
+  const machine = site.machines.find((m) => m.type === 'mill');
+  const { json: rows } = await api('GET', `/api/sensors/history/${machine.id}?range=7d&partKey=spindle`);
   assert.ok(rows.length > 0, 'new machines get backfilled history');
   const oldest = new Date(rows[0].recordedAt.replace(' ', 'T') + 'Z').getTime();
   assert.ok(Date.now() - oldest <= 5 * 86400000 + 60000, 'nothing older than 5 days');
@@ -220,7 +221,7 @@ const ASSISTANT_CASES = [
   ['Which machine is most at risk?', {}, (r) => /Most at risk across all plants/.test(r.text) && r.actions[0].action.type === 'machine'],
   ['which machines need attention in india', {}, (r) => /Most at risk in India/.test(r.text)],
   ["what's wrong here?", { level: 'plant', site: 'zeta', country: 'uae' }, (r) => /at Zeta Smart Factory/.test(r.text)],
-  ['DXB CNC-01 status', {}, (r) => /DXB CNC-01\*\* at Zeta/.test(r.text) && r.table.rows.length === 14],
+  ['DXB CNC-01 status', {}, (r) => /DXB CNC-01\*\* at Zeta/.test(r.text) && r.table.rows.length === 10],
   ['CNC-01 status', {}, (r) => /Which one did you mean/.test(r.text) && r.chips.length > 1],
   ['CNC-01 status', { level: 'plant', site: 'eta' }, (r) => /AUH CNC-01/.test(r.text)],
   ['CNC-02 status', { level: 'plant', site: 'eta' }, (r) => /There is no CNC-02 at Eta/.test(r.text)],
@@ -278,4 +279,18 @@ test(`assistant: ${ASSISTANT_CASES.length} questions get the right kind of answe
     if (!ok) failures.push(`"${q}" ${JSON.stringify(ctx)} → ${textOf(r).slice(0, 200)}`);
   }
   assert.deepEqual(failures, []);
+});
+
+test('sensors: every machine type comes with 5+ sensible sensors, matched and live', async () => {
+  const { json: site } = await api('GET', '/api/sites/eta');
+  for (const type of ['cnc', 'arm', 'mill', 'indmill']) {
+    const { json: catalog } = await api('GET', `/api/sensors/catalog/${type}`);
+    assert.ok(catalog.length >= 5, `${type} has ${catalog.length} sensors`);
+    assert.equal(new Set(catalog.map((c) => c.sensorName)).size, catalog.length, `${type}: no duplicate sensors`);
+  }
+  const mill = site.machines.find((m) => m.type === 'mill');
+  const { json: parts } = await api('GET', `/api/parts/list/mill/${mill.id}`);
+  assert.ok(parts.length >= 5 && parts.every((p) => p.sensorId != null), 'every part of a milling machine has its sensor');
+  const { json: readings } = await api('GET', `/api/parts/readings/${mill.id}`);
+  assert.ok(readings.length >= 5, 'simulated readings without any setup');
 });

@@ -69,12 +69,12 @@ let camTheta, camPhi, camDist;
   function isSignedIn(){ return !!currentUser; }
 
   async function apiFetchMe(){
-    if(!authToken){ currentUser = null; return null; }
+    // no token needed: the server opens the app already signed in (no login screen)
     try{
       const res = await fetch(API_BASE + '/auth/me', {headers: authHeaders()});
       const data = await res.json();
       currentUser = data.user;
-      if(!currentUser){ authToken = null; localStorage.removeItem('echo_token'); }
+      if(!currentUser && authToken){ authToken = null; localStorage.removeItem('echo_token'); }
       return currentUser;
     }catch(e){ currentUser = null; return null; }
   }
@@ -542,12 +542,12 @@ let camTheta, camPhi, camDist;
   const clearBtn = document.getElementById('clearBtn');
   
   const partFloatingCard = document.getElementById('partFloatingCard');
-  const pfcPartName = document.getElementById('pfcPartName');
+  const pfcMachineName = document.getElementById('pfcMachineName');
+  const pfcList = document.getElementById('pfcList');
   const pfcSensorName = document.getElementById('pfcSensorName');
   const pfcValue = document.getElementById('pfcValue');
   const pfcUnit = document.getElementById('pfcUnit');
   const pfcNeedle = document.getElementById('pfcNeedle');
-  const pfcBtnEdit = document.getElementById('pfcBtnEdit');
   const pfcBtnConfig = document.getElementById('pfcBtnConfig');
 
   const scene = new THREE.Scene();
@@ -882,6 +882,10 @@ let camTheta, camPhi, camDist;
         }
       }
     }
+    if(node && partKey != null){
+      const cached = partsListCache[node.id];
+      if(cached && cached.list.length && !cached.byKey[partKey]) partKey = String(cached.list[0].partKey);
+    }
     const isSameSelection = selected === node && selectedPartKey === partKey;
     if(selected && selected.labelEl) selected.labelEl.classList.remove('selected');
     if(!node || isSameSelection){
@@ -1120,14 +1124,20 @@ let camTheta, camPhi, camDist;
     });
 
     if(selected && selectedPartKey && !partFloatingCard.classList.contains('hidden')){
-      const pos = relEndpointPos(selected, selectedPartKey, tmpV);
+      const pos = partMeshOf(selected, selectedPartKey) ? relEndpointPos(selected, selectedPartKey, tmpV)
+        : (()=>{ const b = new THREE.Box3().setFromObject(selected.wrapper); b.getCenter(tmpV); tmpV.y = b.max.y; return tmpV; })();
       pos.project(camera);
       const x = (pos.x*0.5+0.5)*container.clientWidth;
       const y = (-pos.y*0.5+0.5)*container.clientHeight;
       const visible = pos.z < 1;
       partFloatingCard.style.display = visible ? 'flex' : 'none';
-      partFloatingCard.style.left = x+'px';
-      partFloatingCard.style.top = y+'px';
+      // keep the whole pop-up inside the 3D view (it is drawn above the point, centred)
+      const cw = partFloatingCard.offsetWidth, ch = partFloatingCard.offsetHeight;
+      const cx = Math.min(Math.max(x, cw/2 + 8), container.clientWidth - cw/2 - 8);
+      const cy = Math.min(Math.max(y, ch + 30), container.clientHeight - 8);
+      partFloatingCard.classList.toggle('pfc-detached', cx !== x || cy !== y);
+      partFloatingCard.style.left = cx+'px';
+      partFloatingCard.style.top = cy+'px';
     }
   }
 
@@ -1269,6 +1279,26 @@ let camTheta, camPhi, camDist;
     // sensor) has no single whole-model status. Guard here too (not just
     // at the caller) so a whole-machine tint can never slip through.
     if(partsCapable[node.type]) return;
+    paintWholeModel(node, status);
+  }
+  function partMeshOf(node, key){
+    const k = String(key);
+    return node.partMeshes && (node.partMeshes[k] || (node.partMeshesByIndex && node.partMeshesByIndex[k]));
+  }
+  // Machines whose sensors are not on separate parts of the 3D model (the two
+  // milling machines): the whole machine shows its worst sensor's colour.
+  const STATUS_RANK = {green: 1, yellow: 2, red: 3};
+  function wholeMachineTint(node, byKey, readings){
+    if(!node.wrapper) return;
+    const loose = readings.filter(r=> byKey[r.partKey] && byKey[r.partKey].sensorId != null && !partMeshOf(node, r.partKey));
+    if(!loose.length) return;
+    let worst = null;
+    loose.forEach(r=>{ const st = statusForValue(r.value, byKey[r.partKey]); if(st && (!worst || STATUS_RANK[st] > STATUS_RANK[worst])) worst = st; });
+    if(node.__wholeStatus === worst) return;
+    node.__wholeStatus = worst;
+    paintWholeModel(node, worst);
+  }
+  function paintWholeModel(node, status){
     ensureIndependentMaterials(node);
     node.wrapper.traverse(o=>{
       if(!o.isMesh || !o.material) return;
@@ -1467,6 +1497,8 @@ let camTheta, camPhi, camDist;
       const {byKey} = await getCachedPartsList(node);
       let readings;
       try{ readings = await apiGetPartReadings(node.id); }catch(e){ continue; }
+      if(selected === node){ selectedReadings = readings; if(!partFloatingCard.classList.contains('hidden')) renderPfcList(); }
+      wholeMachineTint(node, byKey, readings);
       node.__lastPartReadingUpdatedAt = node.__lastPartReadingUpdatedAt || {};
       for(const r of readings){
         if(node.__lastPartReadingUpdatedAt[r.partKey] === r.updatedAt) continue;
@@ -1719,8 +1751,9 @@ let camTheta, camPhi, camDist;
     const cfg = info.part;
     const r = info.reading;
     
-    pfcPartName.textContent = cfg.partName || selectedPartKey;
-    pfcSensorName.textContent = (cfg.sensorId != null) ? sensorOptionLabel(cfg) : 'Unassigned Sensor';
+    pfcMachineName.textContent = selected.name;
+    pfcSensorName.textContent = (cfg.sensorId != null) ? (cfg.partName ? cfg.partName + ' · ' : '') + sensorOptionLabel(cfg) : (cfg.partName || selectedPartKey) + ' · no sensor';
+    renderPfcList();
     
     if(cfg.sensorId != null && r != null){
       const val = Math.round(r.value * 100) / 100;
@@ -1756,11 +1789,39 @@ let camTheta, camPhi, camDist;
     partFloatingCard.classList.remove('hidden');
   }
 
+  // All sensors of the selected machine with their live values (the list in the pop-up)
+  let selectedParts = [];      // parts list of the selected machine
+  let selectedReadings = [];   // its latest readings
+  function renderPfcList(){
+    if(!selected) return;
+    const byPart = {};
+    selectedReadings.forEach(r=> byPart[r.partKey] = r);
+    const rows = selectedParts.filter(p=>p.sensorId != null).map(p=>{
+      const r = byPart[p.partKey];
+      const v = r ? Math.round(r.value*100)/100 : null;
+      const st = v != null ? statusForValue(v, p) : null;
+      return '<div class="pfc-row'+(p.partKey===selectedPartKey?' on':'')+'" role="listitem" data-part="'+escapeAttr(p.partKey)+'" title="'+escapeAttr(p.partName)+'">'
+        + '<i class="pfc-dot" data-status="'+(st||'')+'"></i>'
+        + '<span class="pfc-row-name">'+escapeHtml(p.sensorName)+'</span>'
+        + '<span class="pfc-row-val">'+(v != null ? escapeHtml(v + (p.unit ? ' '+p.unit : '')) : '—')+'</span></div>';
+    });
+    pfcList.innerHTML = rows.length ? rows.join('') : '<div class="pfc-empty">No sensors on this machine yet — use Configure.</div>';
+  }
+  // Shows one sensor (part) of the selected machine without deselecting it
+  function selectPart(node, partKey){
+    if(!node || selected !== node) return;
+    selectedPartKey = String(partKey);
+    showDetailsFor(selected);
+    refreshAssetDetailPanel(selected);
+  }
+
   async function refreshSelectedPartSensor(node){
     selectedPartSensor = null;
     if(!selectedPartKey) return;
     try{
-      const [{byKey}, readings] = await Promise.all([getCachedPartsList(node), apiGetPartReadings(node.id)]);
+      const [{list, byKey}, readings] = await Promise.all([getCachedPartsList(node), apiGetPartReadings(node.id)]);
+      selectedParts = list; selectedReadings = readings;
+      if(!byKey[selectedPartKey] && list.length) selectedPartKey = String(list[0].partKey);
       const part = byKey[selectedPartKey];
       const reading = readings.find(r=>r.partKey === selectedPartKey) || null;
       selectedPartSensor = {part, reading};
@@ -1828,13 +1889,17 @@ let camTheta, camPhi, camDist;
     });
   });
 
-  pfcBtnEdit.addEventListener('click', () => {
-    const btn = adcTabsEl.querySelector('.adc-tab[data-tab="thresholds"]');
-    if(btn) btn.click();
-  });
+  // Configure: the sensors of this machine type (names, units, limits; add / remove)
   pfcBtnConfig.addEventListener('click', () => {
-    const btn = adcTabsEl.querySelector('.adc-tab[data-tab="sensors"]');
-    if(btn) btn.click();
+    if(!selected) return;
+    const asset = ASSET_LIST.find(a=>a.id===selected.type) || {id: selected.type, name: selected.type};
+    openConfigureModal({id: asset.id, name: asset.name});
+  });
+  // a sensor in the machine's list: show that one (gauge, side panel, highlight)
+  pfcList.addEventListener('click', e=>{
+    const row = e.target.closest('[data-part]');
+    if(!row || !selected) return;
+    selectPart(selected, row.dataset.part);
   });
 
   async function refreshAssetDetailPanel(node){

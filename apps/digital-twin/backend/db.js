@@ -544,7 +544,10 @@ if (partsCount === 0) {
 // and arm. The original migration above only runs once (when parts is
 // empty), so if indmill/arm config was added later, those rows are missing
 // from the `parts` table that the API actually queries.
-{
+// (skipped once the pre-configured sensor sets in sensor-profiles.js own the parts and sensors;
+// it used to add the arm / indmill sensors again at every start)
+const sensorProfilesApplied = !!db.prepare("SELECT value FROM settings WHERE key = 'sensor_profiles'").get();
+if (!sensorProfilesApplied) {
   const syncTypes = ['indmill', 'arm'];
   const insertPartIfMissing = db.prepare(`
     INSERT OR IGNORE INTO parts (asset_type, part_key, part_name)
@@ -622,7 +625,8 @@ if (psmCols.includes('asset_type')) {
 }
 
 // Ensure all placed parts-capable nodes have sensors mapped from sensor_catalog
-try {
+// (sensor-profiles.js does this once the pre-configured sets are in place)
+if (!sensorProfilesApplied) try {
   const placedNodes = db.prepare("SELECT id, type FROM nodes WHERE type IN ('cnc', 'arm', 'indmill')").all();
   const insertMap = db.prepare(`
     INSERT OR IGNORE INTO part_sensor_map (node_id, part_key, sensor_id, updated_at)
@@ -677,6 +681,9 @@ if (nodesCount === 0) {
 
 // Give every site its own machines (once per site; see seed-sites.js).
 require('./seed-sites').seedSiteMachines(db);
+
+// Every machine type gets its pre-configured sensors, matched to its parts.
+require('./sensor-profiles').apply(db);
 
 module.exports = db;
 module.exports.UPLOADS_DIR = UPLOADS_DIR;

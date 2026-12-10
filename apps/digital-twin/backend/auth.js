@@ -64,9 +64,15 @@ function tokenFromReq(req) {
   return header.startsWith('Bearer ') ? header.slice(7).trim() : null;
 }
 
+// No login: unless DT_REQUIRE_LOGIN=1, every visitor is the admin account
+// (the app opens already signed in, with every feature available).
+const LOGIN_REQUIRED = process.env.DT_REQUIRE_LOGIN === '1';
+const firstAdmin = db.prepare("SELECT id, username, role, created_at FROM users WHERE role = 'admin' ORDER BY id LIMIT 1");
+
 // Attaches req.user if a valid bearer token is present; never blocks.
 function attachUser(req, res, next) {
   req.user = userFromToken(tokenFromReq(req));
+  if (!req.user && !LOGIN_REQUIRED) req.user = firstAdmin.get() || null;
   next();
 }
 
@@ -111,4 +117,5 @@ module.exports = {
   requireAuth,
   requireAdmin,
   seedDefaultAdmin,
+  LOGIN_REQUIRED,
 };

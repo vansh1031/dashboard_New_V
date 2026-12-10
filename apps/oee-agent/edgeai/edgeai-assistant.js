@@ -36,7 +36,7 @@
      open, when the tab is hidden and for prefers-reduced-motion. */
   .eai-fab.eai-buddy{position:relative;padding:0;background:none;box-shadow:none;border-radius:0;gap:6px;color:var(--eai-text);
     align-items:flex-end;transition:transform var(--eai-run,0s) linear;will-change:transform}
-  .eai-fab .eai-bot{width:54px;height:64px;flex:none;overflow:visible;filter:drop-shadow(0 6px 8px rgba(14,42,71,.28))}
+  .eai-fab .eai-bot{width:calc(54px * var(--eai-bs,1));height:calc(64px * var(--eai-bs,1));flex:none;overflow:visible;filter:drop-shadow(0 6px 8px rgba(14,42,71,.28))}
   .eai-bot .bd{transition:transform .25s}
   .eai-buddy.eai-left .eai-bot .bd{transform:scaleX(-1)}
   .eai-bot .leg{transform-box:fill-box;transform-origin:50% 0}
@@ -651,12 +651,16 @@
     try { if (new URLSearchParams(location.search).get('fit') === 'off') mode = 'off'; } catch (e) { /* ignore */ }
     const base = mode === 'off' ? 1 : fitScale(innerWidth, innerHeight);
     const s = Math.round(base * userZoom * 100) / 100;
-    FIT.s = s; FIT.mode = mode; FIT.zoom = mode === 'zoom' ? s : 1;
-    if (mode === 'zoom') html.style.zoom = s === 1 ? '' : String(s);
+    // a page that sizes itself (data-fit="off", e.g. EDGE AI) still zooms as a whole with the user's
+    // Ctrl + / Ctrl −, unless it applies the zoom itself (data-zoom="own", the dashboard)
+    const ownZoom = mode === 'off' && html.getAttribute('data-zoom') !== 'own' ? userZoom : 1;
+    FIT.s = s; FIT.mode = mode; FIT.zoom = mode === 'zoom' ? s : ownZoom;
+    if (mode === 'zoom' || ownZoom !== 1 || html.style.zoom) html.style.zoom = FIT.zoom === 1 ? '' : String(FIT.zoom);
     if (mode === 'rem') html.style.fontSize = s === 1 ? '' : (16 * s) + 'px';
-    // a page that sizes itself (data-fit="off", e.g. EDGE AI): the user zoom scales its rem units,
-    // unless it applies the zoom itself (data-zoom="own", the dashboard reads localStorage)
-    if (mode === 'off' && html.getAttribute('data-zoom') !== 'own') html.style.fontSize = userZoom === 1 ? '' : (16 * userZoom) + 'px';
+    // the Ask-AI robot: the size it has today on a normal monitor (up to 1920×1080), a little bigger on
+    // larger screens (at most 1.5×), never smaller than today on a small one; it ignores the screen fit
+    const bot = Math.min(1.5, Math.max(1, Math.min(innerWidth / 1920, innerHeight / 1080)));
+    html.style.setProperty('--eai-bs', String(Math.round(bot / base * 100) / 100));
     if (mode !== 'off') html.style.setProperty('--fit', String(s));   // an 'off' page may set --fit itself
     html.style.setProperty('--vh', (innerHeight / 100 / FIT.zoom) + 'px');
     html.style.setProperty('--vw', (innerWidth / 100 / FIT.zoom) + 'px');

@@ -6,7 +6,7 @@
 <title>YASH TwinOps — Digital Twin Platform</title>
 <!-- Everything below is served locally so the app works without internet. -->
 <link rel="stylesheet" href="vendor/fonts/fonts.css">
-<link rel="stylesheet" href="style.css?v=71">
+<link rel="stylesheet" href="style.css?v=73">
 <link rel="stylesheet" href="globe.css?v=69">
 <link rel="stylesheet" href="splash.css?v=69">
 <link rel="stylesheet" href="region.css?v=69">
@@ -244,7 +244,7 @@
 
       <div id="partFloatingCard" class="part-floating-card hidden">
         <div class="pfc-header">
-          <div class="pfc-title" id="pfcPartName">Part Name</div>
+          <div class="pfc-title" id="pfcMachineName">Machine</div>
           <div class="pfc-sensor" id="pfcSensorName">Sensor Name</div>
         </div>
         <div class="pfc-value-row">
@@ -257,9 +257,10 @@
             <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2 L14 12 L10 12 Z"/><circle cx="12" cy="12" r="3"/></svg>
           </div>
         </div>
+        <!-- every sensor of the clicked machine, live; click one to show it above -->
+        <div class="pfc-list" id="pfcList" role="list"></div>
         <div class="pfc-actions">
-          <button id="pfcBtnEdit" class="pfc-btn">Edit limits</button>
-          <button id="pfcBtnConfig" class="pfc-btn">Map sensor</button>
+          <button id="pfcBtnConfig" class="pfc-btn" type="button">Configure</button>
         </div>
       </div>
 
@@ -461,9 +462,9 @@
 <script src="vendor/three/GLTFLoader.js"></script>
 <script src="assets/maps/projections.js?v=69"></script>
 <script src="js/region-view.js?v=69"></script>
-<script src="script.js?v=71"></script>
+<script src="script.js?v=73"></script>
 <!-- Twin Assistant + tech labels (shared EdgeAI component, copied by tools/sync-shared.sh) -->
-<script src="vendor/edgeai/edgeai-assistant.js?v=75"></script>
+<script src="vendor/edgeai/edgeai-assistant.js?v=76"></script>
 <script src="js/architecture.js?v=3"></script>
 <script src="js/twin-assistant.js?v=71"></script>
 </body>

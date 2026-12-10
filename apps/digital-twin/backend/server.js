@@ -282,14 +282,7 @@ app.post('/api/nodes', auth.requireAuth, (req, res) => {
   const node = stmts.getNode.get(info.lastInsertRowid);
   // Auto-map sensors if parts-capable
   try {
-    const parts = db.prepare('SELECT part_key FROM parts WHERE asset_type = ? ORDER BY rowid').all(type);
-    const catalog = stmts.getSensorCatalogForType.all(type);
-    if (parts.length && catalog.length) {
-      for (let i = 0; i < parts.length; i++) {
-        const sensor = catalog[i % catalog.length];
-        stmts.upsertPartMap.run({ node_id: node.id, part_key: parts[i].part_key, sensor_id: sensor.id });
-      }
-    }
+    require('./sensor-profiles').mapNode(db, node.id, type, true);
   } catch (e) {
     console.warn('Auto-map for new node failed:', e);
   }
@@ -908,13 +901,14 @@ tickPartSimulator(); // seed immediately so first page load isn't empty
 // used client-side (defaultSensorConfig) when an admin hasn't customized
 // that type's thresholds yet, so every placed component is live out of the
 // box with no setup required.
+const SENSOR_PROFILES = require('./sensor-profiles').PROFILES;
 const lastNodeSimValue = {}; // nodeId -> last value
 function defaultSimRange() { return { green_max: 70, yellow_max: 90, sim_min: 0, sim_max: 120 }; }
 
 function tickNodeSimulator() {
   const allNodes = stmts.allNodes.all();
   for (const node of allNodes) {
-    if (node.type === 'cnc' || node.type === 'arm' || node.type === 'indmill') continue; // handled by tickPartSimulator instead
+    if (SENSOR_PROFILES[node.type]) continue; // machines with their own sensor set: tickPartSimulator
     const cfgRow = stmts.getSensorConfig.get(node.type);
     const cfg = cfgRow || defaultSimRange();
     const range = Math.max(cfg.sim_max - cfg.sim_min, 0.001);
@@ -1326,7 +1320,7 @@ app.get('/api/analytics/temperature', (req, res) => {
   let labels = [];
 
   if (nodes.length > 0) {
-    const hist = stmts.historyForPart.all(nodes[0].id, 'Object_16', (new Date(Date.now() - 12 * 3600000)).toISOString().replace('T', ' ').slice(0, 19));
+    const hist = stmts.historyForPart.all(nodes[0].id, 'Object_14', (new Date(Date.now() - 12 * 3600000)).toISOString().replace('T', ' ').slice(0, 19));
     labels = hist.map(h => h.recordedAt.slice(11, 16)); // HH:mm
 
     // Decimate to max 24 points to avoid chart crowding
@@ -1347,7 +1341,7 @@ app.get('/api/analytics/vibration', (req, res) => {
   const datasets = [];
   let labels = [];
   if (nodes.length > 0) {
-    const hist = stmts.historyForPart.all(nodes[0].id, 'Object_26', (new Date(Date.now() - 12 * 3600000)).toISOString().replace('T', ' ').slice(0, 19));
+    const hist = stmts.historyForPart.all(nodes[0].id, 'Object_8', (new Date(Date.now() - 12 * 3600000)).toISOString().replace('T', ' ').slice(0, 19));
     labels = hist.map(h => h.recordedAt.slice(11, 16));
     const step = Math.max(1, Math.floor(labels.length / 24));
     labels = labels.filter((_, i) => i % step === 0);

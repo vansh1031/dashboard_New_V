@@ -10,7 +10,7 @@ cd backend
 npm install
 npm start
 ```
-Open http://localhost:3007 and sign in as `admin` / `admin123` (change it!).
+Open http://localhost:3007 — there is no login: the app opens already signed in with every feature available (set `DT_REQUIRE_LOGIN=1` to bring the sign-in back; the account is `admin` / `admin123`). Every machine comes with its sensors pre-configured (see `backend/sensor-profiles.js`) and the simulator feeds them from the start.
 
 Requires Node.js 22.5 or newer.
 

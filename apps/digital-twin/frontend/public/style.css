@@ -1578,3 +1578,23 @@ canvas{display:block;}
 .rgn-flag .flag-img{width:30px;border-radius:3px}
 .gqb-btn .flag-img{width:20px;margin-right:2px}
 .globe-pin__label .flag-img{width:18px}
+
+/* Machine pop-up: every sensor of the clicked machine, live (click one to show it in the gauge) */
+.part-floating-card{width:250px}
+.pfc-list{display:flex;flex-direction:column;gap:1px;max-height:210px;overflow-y:auto;margin:0 -4px;padding:0 4px;border-top:1px solid var(--panel-border);padding-top:6px}
+.pfc-row{display:flex;align-items:center;gap:7px;padding:4px 6px;border-radius:6px;cursor:pointer;font-size:11.5px;color:var(--text,#0f172a)}
+.pfc-row:hover{background:rgba(127,127,127,.12)}
+.pfc-row.on{background:rgba(37,99,235,.12);font-weight:600}
+.pfc-row-name{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pfc-row-val{font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--slate-500)}
+.pfc-dot{flex:none;width:8px;height:8px;border-radius:50%;background:var(--slate-300,#cbd5e1)}
+.pfc-dot[data-status="green"]{background:var(--emerald)}
+.pfc-dot[data-status="yellow"]{background:var(--amber)}
+.pfc-dot[data-status="red"]{background:var(--rose)}
+.pfc-empty{font-size:11.5px;color:var(--slate-500);padding:4px 2px}
+.pfc-btn#pfcBtnConfig{font-size:10.5px;padding:6px 0;background:#2563eb;border-color:#2563eb;color:#fff}
+.pfc-btn#pfcBtnConfig:hover{background:#1d4ed8;border-color:#1d4ed8}
+
+/* No login: the app opens already signed in, so the sign-in / account controls are not shown */
+#authWidget{display:none !important}
+.part-floating-card.pfc-detached::after{display:none}
