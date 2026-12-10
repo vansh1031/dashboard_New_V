@@ -252,12 +252,13 @@ function renderSource(src, n) {
   if (!src) return;
   const ok = src.connected;
   el.className = "conn " + (ok ? "ok" : "bad");
-  $("#connText").textContent = src.type === "simulator" ? `simulator · wear ${(src.wear * 100).toFixed(0)}%` :
+  $("#connText").textContent = src.type === "simulator" ? `simulated data · wear ${(src.wear * 100).toFixed(0)}%` :
     ok ? `Arduino ${src.port}` : (src.error || "disconnected");
   $("#srcStatus").innerHTML = `
     <dt>Source</dt><dd>${esc(src.type)}</dd><dt>Connected</dt><dd>${ok ? "yes" : "no"}</dd>
     <dt>Port</dt><dd>${esc(src.port || "—")}</dd><dt>Samples received</dt><dd>${src.samples}</dd>
     <dt>Buffered</dt><dd>${n}</dd><dt>Sample period</dt><dd>${samplePeriod ? samplePeriod.toFixed(2) + " s" : "—"}</dd>
+    ${src.note ? `<dt>Note</dt><dd>${esc(src.note)}</dd>` : ""}
     ${src.error ? `<dt>Last error</dt><dd>${esc(src.error)}</dd>` : ""}`;
 }
 

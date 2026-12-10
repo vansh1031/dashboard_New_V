@@ -15,6 +15,8 @@ class DataStore:
         self.log_csv = log_csv
         self._csv_file = None
         self._csv_writer = None
+        if log_csv and os.path.exists(log_csv):
+            self._trim_log()
         self._load_existing()
         self._open_log()
 
@@ -30,10 +32,30 @@ class DataStore:
         except Exception:
             pass  # a corrupt or old-format log should not stop the app
 
+    LOG_MAX = 20 * 1024 * 1024  # the CSV log keeps its newest rows once it passes this size
+
+    def _trim_log(self):
+        """Keep the CSV log small on a device that runs all day (a sample every 0.5 s adds ~10 MB a day)."""
+        try:
+            if os.path.getsize(self.log_csv) <= self.LOG_MAX:
+                return
+            with open(self.log_csv, "r", encoding="utf-8") as f:
+                header = f.readline()
+                lines = deque(f, maxlen=self.buffer.maxlen)
+            tmp = self.log_csv + ".tmp"
+            with open(tmp, "w", encoding="utf-8") as f:
+                f.write(header)
+                f.writelines(lines)
+            os.replace(tmp, self.log_csv)
+        except OSError:
+            pass
+
     def _open_log(self):
         if not self.log_csv:
             return
         os.makedirs(os.path.dirname(self.log_csv), exist_ok=True)
+        if os.path.exists(self.log_csv):
+            self._trim_log()
         new = not os.path.exists(self.log_csv) or os.path.getsize(self.log_csv) == 0
         if not new:
             with open(self.log_csv, "r", encoding="utf-8") as f:
@@ -63,6 +85,12 @@ class DataStore:
                 self._csv_writer.writerow([ts] + [row[k] for k in self.keys])
                 if len(self.buffer) % 20 == 0:
                     self._csv_file.flush()
+                self._rows_written = getattr(self, "_rows_written", 0) + 1
+                if self._rows_written % 5000 == 0 and os.path.getsize(self.log_csv) > self.LOG_MAX:
+                    self._csv_file.close()
+                    self._trim_log()
+                    self._csv_file = open(self.log_csv, "a", newline="", encoding="utf-8")
+                    self._csv_writer = csv.writer(self._csv_file)
         return row
 
     def since(self, ts, limit=2000):

@@ -15,6 +15,10 @@ from .health import HealthMonitor
 from .sources import SerialSource, SimulatedSource, guess_arduino_port, list_serial_ports
 
 
+LIVE_WINDOW = 15 * 60   # seconds of history the live dashboard shows
+AUTO_SERIAL_WAIT = 15  # seconds an auto-detected serial device gets to send readings
+
+
 class Engine:
     """Glues source -> datastore -> health/RUL -> live ML prediction."""
 
@@ -37,18 +41,40 @@ class Engine:
         if self.source:
             self.source.stop()
             self.source = None
-        if mode == "auto":
+        auto = mode == "auto"
+        if auto:
             mode = "serial" if (port not in (None, "", "auto") or guess_arduino_port()) else "simulator"
         if mode == "serial":
             self.source = SerialSource(self.keys, self._on_sample, port, src_cfg.get("baudrate", 115200))
         else:
             self.source = SimulatedSource(self.keys, self._on_sample)
         self.source.start()
+        if auto and mode == "serial":
+            # 'auto' found a USB serial device, but it may not be this app's sensor Arduino (the
+            # Hazard Zone buzzer Arduino looks the same). No readings from it in time -> release it
+            # and show the simulator, so the dashboard is never left empty.
+            src = self.source
+            t = threading.Timer(AUTO_SERIAL_WAIT, self._auto_fallback, args=(src,))
+            t.daemon = True
+            t.start()
         return self.source.status()
+
+    def _auto_fallback(self, src):
+        if self.source is src and src.samples == 0:
+            print(f"[source] no sensor data from {src.port or 'the serial port'} within "
+                  f"{AUTO_SERIAL_WAIT} s - using the simulator instead", flush=True)
+            self.start_source("simulator")
+            self.source.note = "No readings from the USB device - showing simulated data"
 
     def _on_sample(self, sample):
         ts = time.time()
         with self.lock:
+            src = self.source
+            if isinstance(src, SimulatedSource) and src.serviced_due():
+                # the simulated machine failed a while ago: it gets serviced and starts a new life,
+                # so a dashboard that runs all day never stays stuck at 'failed'
+                src.reset_wear()
+                self.health.reset()
             row = self.store.add(ts, sample)
             self.health.update(ts, row)
             if ts - self._last_rul > 2:
@@ -95,6 +121,9 @@ def create_app():
     @app.get("/api/live")
     def live():
         since = float(request.args.get("since", 0))
+        # the live charts start at the last LIVE_WINDOW seconds: older samples (earlier runs, kept in
+        # the CSV log for training) would be joined to today's by long straight lines
+        since = max(since, time.time() - LIVE_WINDOW)
         with engine.lock:
             samples = engine.store.since(since, limit=int(request.args.get("limit", 1500)))
             pred = engine.predictor

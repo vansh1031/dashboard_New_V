@@ -82,12 +82,16 @@ class BaseSource(threading.Thread):
         self.connected = False
         self.last_error = None
         self.samples = 0
+        self.note = None
 
     def stop(self):
         self._stop_evt.set()
 
     def status(self):
-        return {"type": self.name, "connected": self.connected, "error": self.last_error, "samples": self.samples}
+        s = {"type": self.name, "connected": self.connected, "error": self.last_error, "samples": self.samples}
+        if self.note:
+            s["note"] = self.note
+        return s
 
 
 class SerialSource(BaseSource):
@@ -148,15 +152,24 @@ class SimulatedSource(BaseSource):
     """
     name = "simulator"
 
-    def __init__(self, keys, on_sample, interval=0.5, life_seconds=600):
+    def __init__(self, keys, on_sample, interval=0.5, life_seconds=600, service_after=120):
         super().__init__(keys, on_sample)
         self.interval = interval
         self.life_seconds = life_seconds
+        self.service_after = service_after  # seconds the worn-out machine runs before it is serviced
+        self.cycles = 0
         self.reset_wear()
 
     def reset_wear(self):
         self.t0 = time.time()
         self.temp = 47.0  # start at operating temperature
+
+    def serviced_due(self):
+        """True once the machine has been worn out for service_after seconds (automatic maintenance)."""
+        if time.time() - self.t0 >= self.life_seconds + self.service_after:
+            self.cycles += 1
+            return True
+        return False
 
     def wear(self):
         x = min((time.time() - self.t0) / self.life_seconds, 1.2)
