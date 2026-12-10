@@ -13,7 +13,7 @@ source "$SCRIPT_DIR/../config.env"
 
 # The launcher writes the port it really got (it moves on when EDGEAI_PORT is taken)
 PORT_FILE="$SCRIPT_DIR/../logs/dashboard.port"
-URL="http://127.0.0.1:${EDGEAI_PORT:-8090}/"
+URL="http://127.0.0.1:${EDGEAI_PORT:-8095}/"
 
 # Never let the screen sleep or lock
 gsettings set org.gnome.desktop.session idle-delay 0 2>/dev/null

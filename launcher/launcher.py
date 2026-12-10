@@ -657,7 +657,7 @@ def main():
         except Exception:
             pass
     host = os.environ.get("EDGEAI_HOST", "127.0.0.1")
-    preferred = int(os.environ.get("EDGEAI_PORT", CFG.get("dashboard_port", 8090)))
+    preferred = int(os.environ.get("EDGEAI_PORT", CFG.get("dashboard_port", 8095)))
     app_ports = {a["preferred_port"] for a in APPS.values() if a.get("preferred_port")}
     server = None
     for port in range(preferred, preferred + PORT_TRIES):

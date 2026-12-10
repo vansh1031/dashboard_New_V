@@ -11,7 +11,7 @@ schtasks /Create /F /TN "EdgeAI Kiosk" /SC ONLOGON /RL LIMITED /DELAY 0000:15 /T
 rem start it now as well
 wscript.exe "%ROOT%\deploy\windows\start-hidden.vbs"
 echo.
-echo Done. The dashboard starts at every logon; now at http://127.0.0.1:8090/ (or the next free port,
+echo Done. The dashboard starts at every logon; now at http://127.0.0.1:8095/ (or the next free port,
 echo see logs\dashboard.port). Logs of each app: logs\^<app^>.log
 echo Open the kiosk now with deploy\windows\kiosk.bat  - leave it with Alt+F4.
 pause

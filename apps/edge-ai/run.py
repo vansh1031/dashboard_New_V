@@ -4,7 +4,7 @@ run.py — start Edge Watch with one command on Windows or Linux / Jetson
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
   python run.py              set up (first time / after updates) and start backend + dashboard
   python run.py --backend    only the Flask backend   (port 5980)
-  python run.py --frontend   only the dashboard        (port 8080)
+  python run.py --frontend   only the dashboard        (port 8085)
   python run.py --setup      only install / update dependencies (and build the dashboard)
   python run.py --dev        dashboard from the Vite dev server (live reload, slow on a Jetson)
 
@@ -249,9 +249,9 @@ def pick_port(preferred, avoid=(), what="port"):
 
 def start(backend, frontend, dev=False):
     procs = []
-    # Ports: PORT (dashboard, default 8080) and EDGE_BACKEND_PORT (backend, default 5980) are the
+    # Ports: PORT (dashboard, default 8085) and EDGE_BACKEND_PORT (backend, default 5980) are the
     # preferred ones; both move to the next free port if another program has them.
-    web_port = pick_port(int(os.environ.get("PORT") or 8080), what="Dashboard port") if frontend else None
+    web_port = pick_port(int(os.environ.get("PORT") or 8085), what="Dashboard port") if frontend else None
     api_port = int(os.environ.get("EDGE_BACKEND_PORT") or 5980)
     if backend:
         api_port = pick_port(api_port, avoid={web_port}, what="Backend port")
