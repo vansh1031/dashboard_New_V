@@ -6,7 +6,7 @@ import { componentTagger } from "lovable-tagger";
 export default defineConfig(({ mode }) => ({
   server: {
     host: true,          // all interfaces, IPv4 + IPv6 when available (Windows & Jetson)
-    port: 8085,
+    port: 8080,
     hmr: {
       overlay: false,
     },

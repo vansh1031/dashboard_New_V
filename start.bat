@@ -1,5 +1,5 @@
 @echo off
-rem Starts the EdgeAI platform on Windows: the dashboard on http://127.0.0.1:8095/
+rem Starts the EdgeAI platform on Windows: the dashboard on http://127.0.0.1:8090/
 rem (or the next free port). Every application is started from its dashboard card.
 rem Close this window or press Ctrl+C to stop it (and every app it started).
 setlocal

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Stops an OLDER copy of the EdgeAI platform (another folder, another service) so this one
-# gets the dashboard port 8095 and the apps' ports, and only this one opens at boot.
+# gets the dashboard port 8090 and the apps' ports, and only this one opens at boot.
 #   sudo ./deploy/stop-old.sh          stop + disable it (install.sh runs this by itself)
 #   ./deploy/stop-old.sh --list        only show what would be stopped
 # It only touches programs that belong to an EdgeAI platform or its apps, outside this folder:
@@ -18,7 +18,7 @@ if [ $DRY = 0 ] && [ "$EUID" -ne 0 ]; then
 fi
 RUN_USER="${SUDO_USER:-$USER}"
 UHOME="$(getent passwd "$RUN_USER" | cut -d: -f6)"
-PORTS="${EDGEAI_PORT:-8095} 8095 3007 8085 5980 5005 8765 5000 8000"
+PORTS="${EDGEAI_PORT:-8090} 8090 3007 8080 5980 5005 8765 5000 8000"
 FOUND=0
 # run by the edgeai service before it starts: do not wait on systemd from inside a start job
 NOBLOCK=""; [ -n "$INVOCATION_ID" ] && NOBLOCK="--no-block"
@@ -97,7 +97,7 @@ done
 # 4. kiosk entries that open another folder's dashboard at login
 for f in "$UHOME"/.config/autostart/*.desktop; do
   [ -f "$f" ] || continue
-  grep -Eqi 'kiosk|edgeai|127\.0\.0\.1:8095|localhost:8095' "$f" || continue
+  grep -Eqi 'kiosk|edgeai|127\.0\.0\.1:8090|localhost:8090' "$f" || continue
   exe="$(sed -n 's/^Exec=//p' "$f" | head -1 | tr -d '"')"
   ours "${exe%% *}" && continue
   echo "Old kiosk at login: $f ($exe)"

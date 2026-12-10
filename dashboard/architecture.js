@@ -7,7 +7,7 @@
     nodes: [
       { id: 'pw', c: 1, r: 1, kind: 'hw', icon: 'power', t: 'Power on', tech: 'Jetson Orin or PC', d: 'No login, no network needed' },
       { id: 'svc', c: 2, r: 1, kind: 'logic', t: 'Boot service', tech: 'systemd · Windows logon', d: 'Starts the launcher and the screen' },
-      { id: 'la', c: 3, r: 1, kind: 'logic', icon: 'apps', t: 'Launcher', tech: 'port 8095', d: 'Knows every application' },
+      { id: 'la', c: 3, r: 1, kind: 'logic', icon: 'apps', t: 'Launcher', tech: 'port 8090', d: 'Knows every application' },
       { id: 'dash', c: 4, r: 1, kind: 'ui', t: 'Dashboard', d: 'One card per application, full screen' },
       { id: 'dec', c: 4, r: 2, kind: 'decision', t: 'App already running?', d: 'Yes → open it at once' },
       { id: 'st', c: 3, r: 2, kind: 'logic', icon: 'power', t: 'Start the app', d: 'On a free port; waits until it answers' },

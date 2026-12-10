@@ -24,7 +24,7 @@ sudo ./deploy/install.sh     # one systemd service "edgeai" + full-screen kiosk 
 
 `install.sh` first stops an **older copy** of the platform (another folder, another service, a
 `./start.sh` left running, an old kiosk entry) with `deploy/stop-old.sh`, so only this copy owns port
-8095 and opens at boot. `./deploy/stop-old.sh --list` shows what it would stop. The `edgeai` service also runs it before
+8090 and opens at boot. `./deploy/stop-old.sh --list` shows what it would stop. The `edgeai` service also runs it before
 **every** start (and `./start.sh` does when sudo needs no password), so old app services such as
 `pdm`, `hazard-server` or `drone-inspector` can never hold the camera, the Arduino or a port.
 EDGE AI is served from its production build (built by `setup-apps.sh`, rebuilt by itself when the
@@ -33,7 +33,7 @@ source changes); `python run.py --dev` in `apps/edge-ai` uses the slower Vite de
 `./deploy/setup-apps.sh --check` reports what is installed. The service does not wait for a network,
 so the Jetson boots straight into the dashboard with no internet and no LAN cable.
 
-The dashboard is then at **http://127.0.0.1:8095/** and opens by itself after boot.
+The dashboard is then at **http://127.0.0.1:8090/** and opens by itself after boot.
 To run it by hand instead: `./start.sh`. Logs of each app: `logs/<app>.log`.
 `sudo systemctl restart edgeai` restarts the dashboard; stopping it also stops every app it started.
 
@@ -60,7 +60,7 @@ starts, the dashboard shows the YASH logo with a loading line; the faint **‹ D
   | Disk full | shrinks the app logs |
   | anything else | restarts it; a second time, runs the full offline repair |
 
-  EDGE AI's backend (port 5980) is a separate, hidden program from its page (port 8085): each is
+  EDGE AI's backend (port 5980) is a separate, hidden program from its page (port 8080): each is
   watched and restarted on its own, and the EDGE AI card only counts as running when both answer.
   An app that worked and then stops answering for 45 s is restarted.
   At most 4 repairs per app per hour (never a loop). The dashboard shows "Fixing itself…" meanwhile.
@@ -90,7 +90,7 @@ not used on Windows.
 
 ## Ports adapt by themselves
 
-Each app has a preferred port (dashboard 8095, Digital Twin 3007, EDGE AI 8085 + backend 5980,
+Each app has a preferred port (dashboard 8090, Digital Twin 3007, EDGE AI 8080 + backend 5980,
 Hazard Zone 8765, Predictive Maintenance 5000, Drone Inspector 8000). If another program already
 uses it, the app takes the next free port (up to 50 above), whether it is started from the dashboard
 or by hand. The launcher checks that the program on a port really is the app before reusing it, the

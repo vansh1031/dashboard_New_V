@@ -105,12 +105,12 @@ python run.py                            # Windows: py run.py   if "python" is n
 ```
 
 `run.py` creates `backend/venv`, installs the Python and npm packages (first time only, again
-when they change) and starts the backend (port 5980) and the dashboard (port 8085).
-Open http://localhost:8085 — from another PC use the address `run.py` prints.
+when they change) and starts the backend (port 5980) and the dashboard (port 8080).
+Open http://localhost:8080 — from another PC use the address `run.py` prints.
 `python run.py --backend` / `--frontend` starts only one part. Stop with **Ctrl+C**.
 
 Windows: allow Python and Node.js when Windows Firewall asks, otherwise other PCs cannot
-reach ports 5980 / 8085.
+reach ports 5980 / 8080.
 
 Every push is tested on Windows, Linux x64 and Linux ARM64 (Jetson) — see `.github/workflows/ci.yml`.
 

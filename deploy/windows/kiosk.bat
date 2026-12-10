@@ -2,7 +2,7 @@
 rem Opens the dashboard full-screen (kiosk) in Microsoft Edge or Google Chrome. Leave with Alt+F4.
 setlocal
 cd /d "%~dp0..\.."
-set "PORT=8095"
+set "PORT=8090"
 rem wait up to 2 minutes for the dashboard; it writes the port it really got to logs\dashboard.port
 for /l %%i in (1,1,120) do (
   if exist "logs\dashboard.port" set /p PORT=<"logs\dashboard.port"

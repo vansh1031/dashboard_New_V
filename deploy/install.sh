@@ -15,7 +15,7 @@ chmod +x "$HERE/start.sh" "$HERE"/deploy/*.sh "$HERE/apps/hazard-zone/start.sh" 
   "$HERE/apps/predictive-maintenance/run.sh" "$HERE/apps/drone-inspector/run.sh"
 mkdir -p "$HERE/logs"; chown "$RUN_USER":"$RUN_USER" "$HERE/logs"
 
-# Stop an older copy of the platform (another folder / another service) so this one gets port 8095
+# Stop an older copy of the platform (another folder / another service) so this one gets port 8090
 "$HERE/deploy/stop-old.sh"
 
 # Remove the old one-service-per-app units, if an earlier version installed them
@@ -72,6 +72,6 @@ if [ "$AUTOLOGIN" = "yes" ] && [ -f /etc/gdm3/custom.conf ]; then
   sed -i "/^\[daemon\]/a AutomaticLoginEnable=true\nAutomaticLogin=$RUN_USER" /etc/gdm3/custom.conf
 fi
 
-echo "Done. Dashboard: http://127.0.0.1:${EDGEAI_PORT:-8095}/   Reboot to test the kiosk: sudo reboot"
+echo "Done. Dashboard: http://127.0.0.1:${EDGEAI_PORT:-8090}/   Reboot to test the kiosk: sudo reboot"
 echo "Libraries for the apps: run  ./deploy/setup-apps.sh  once (as your user, needs internet once)."
 echo "Logs: journalctl -u edgeai -f    (each app: $HERE/logs/<app>.log)"
