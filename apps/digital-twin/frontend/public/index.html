@@ -6,9 +6,9 @@
 <title>YASH TwinOps — Digital Twin Platform</title>
 <!-- Everything below is served locally so the app works without internet. -->
 <link rel="stylesheet" href="vendor/fonts/fonts.css">
-<link rel="stylesheet" href="style.css?v=74">
+<link rel="stylesheet" href="style.css?v=75">
 <link rel="stylesheet" href="globe.css?v=69">
-<link rel="stylesheet" href="splash.css?v=69">
+<link rel="stylesheet" href="splash.css?v=75">
 <link rel="stylesheet" href="region.css?v=69">
 <!-- UI config first, then the theme runtime (applies theme before first paint). -->
 <script src="config/app-config.js?v=69"></script>
@@ -22,7 +22,9 @@
 <div id="appSplash" role="status" aria-live="polite" aria-busy="true" aria-label="Loading YASH TwinOps">
   <img class="app-splash__logo app-splash__logo--light" src="assets/yash-logo.svg" alt="YASH Technologies">
   <img class="app-splash__logo app-splash__logo--dark" src="assets/yash-logo-dark.svg" alt="YASH Technologies">
+  <div class="app-splash__title">YASH TwinOps · Digital Twin</div>
   <div class="app-splash__track"><div class="app-splash__bar"></div></div>
+  <div class="app-splash__sub">Loading plants and machines…</div>
 </div>
 
 <div id="app">
@@ -41,14 +43,16 @@
         <img src="assets/yash-logo.svg" alt="YASH Technologies" class="brand-logo brand-logo--light">
         <img src="assets/yash-logo-dark.svg" alt="YASH Technologies" class="brand-logo brand-logo--dark">
       </button>
+      <!-- 3D showroom only: back to the page with "Enter 3D Showroom" (the plant's country map) -->
+      <button type="button" class="showroom-back" id="showroomBackBtn" title="Back to the plant map" aria-label="Back to the plant map" hidden>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
+      </button>
       <div class="brand-text" id="brandText">
         <h1>YASH TwinOps</h1>
         <span class="sub">Digital Twin Platform</span>
       </div>
       
       <span class="rv-breadcrumb" id="headerRegionBreadcrumb" style="display: none; margin-left: 12px;">
-        <button class="rv-bc-link" id="rvBackBtn">&larr; Global View</button>
-        <span class="rv-bc-sep">&rsaquo;</span>
         <span class="rv-bc-current" id="rvCountryName">India</span>
       </span>
 
@@ -306,6 +310,8 @@
     </div> <!-- end dashboardGrid -->
 
     <div id="side">
+      <!-- the factory this showroom shows (static name) -->
+      <div class="factory-tile" id="factoryTile"><span class="ft-k">Factory</span><span class="ft-v" id="factoryName">—</span></div>
       <div class="card adc-card" id="assetDetailCard">
         <div class="adc-head">
           <div class="adc-title" id="statSelected">Select an asset</div>
@@ -462,9 +468,9 @@
 <script src="vendor/three/GLTFLoader.js"></script>
 <script src="assets/maps/projections.js?v=69"></script>
 <script src="js/region-view.js?v=69"></script>
-<script src="script.js?v=74"></script>
+<script src="script.js?v=75"></script>
 <!-- Twin Assistant + tech labels (shared EdgeAI component, copied by tools/sync-shared.sh) -->
-<script src="vendor/edgeai/edgeai-assistant.js?v=76"></script>
+<script src="vendor/edgeai/edgeai-assistant.js?v=77"></script>
 <script src="js/architecture.js?v=3"></script>
 <script src="js/twin-assistant.js?v=71"></script>
 </body>

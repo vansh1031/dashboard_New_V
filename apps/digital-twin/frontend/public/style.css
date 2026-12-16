@@ -1601,3 +1601,31 @@ canvas{display:block;}
 /* machine name tags are clickable (select the machine) */
 .node-label{pointer-events:auto;cursor:pointer}
 .node-label:hover{border-color:var(--cyan)}
+
+/* 3D showroom: back to the plant map (between the YASH logo and "YASH TwinOps") */
+#header .showroom-back{display:grid;place-items:center;width:34px;height:34px;margin:0 2px 0 4px;border-radius:10px;border:1px solid var(--panel-border);background:var(--surface);color:var(--text);cursor:pointer;flex:none;transition:background .15s,border-color .15s}
+#header .showroom-back[hidden]{display:none}
+#header .showroom-back:hover{background:var(--panel);border-color:var(--cyan,#005BA1);color:var(--cyan,#005BA1)}
+#header .showroom-back svg{width:18px;height:18px}
+/* the factory this showroom shows: a small static name above "Select an asset" */
+#side .factory-tile{flex:none;display:flex;align-items:baseline;gap:8px;margin:0 0 10px;padding:7px 11px;border-radius:10px;border:1px solid var(--panel-border);background:var(--surface);min-width:0}
+#side .factory-tile .ft-k{flex:none;font-size:10px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--text-muted)}
+#side .factory-tile .ft-v{font-size:13px;font-weight:600;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+/* dragging a machine from the asset list onto the floor */
+.pal-ghost{position:fixed;left:0;top:0;z-index:9999;pointer-events:none;display:flex;align-items:center;gap:8px;padding:7px 11px;border-radius:9px;
+  background:var(--surface);color:var(--text);border:1px solid var(--panel-border);box-shadow:0 10px 26px rgba(0,0,0,.28);font-size:12.5px;font-weight:600;opacity:.75}
+.pal-ghost.ok{opacity:1;border-color:var(--cyan,#005BA1)}
+.pal-ghost .pal-swatch{width:12px;height:12px;border-radius:3px;flex:none}
+body.pal-dragging, body.pal-dragging *{cursor:grabbing !important;user-select:none}
+/* Reports: the last 5 days */
+.rp-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:12px;font-size:13px}
+.rp-note{display:block;margin-top:4px;color:var(--text-muted);font-size:12px;max-width:520px;line-height:1.45}
+.rp-btns{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.rp-btns .sm-export-btn{margin:0;text-decoration:none;display:inline-flex;align-items:center;white-space:nowrap}
+.rp-pill{display:inline-block;padding:1px 8px;border-radius:10px;font:600 12px/1.6 var(--mono, ui-monospace, monospace);background:rgba(127,140,160,.15)}
+.rp-pill.ok{color:#16a34a;background:rgba(22,163,74,.12)}
+.rp-pill.warn{color:#d97706;background:rgba(217,119,6,.12)}
+.rp-pill.crit{color:#dc2626;background:rgba(220,38,38,.12)}
+.rp-dim{color:var(--text-muted);font-size:11.5px}
+/* Analytics: the small 3D view shows the machines only (no name tags or link labels) */
+body.dt-analytics #labelLayer{display:none !important}

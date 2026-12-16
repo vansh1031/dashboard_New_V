@@ -1,4 +1,5 @@
 import io
+import math
 import os
 import threading
 import time
@@ -7,6 +8,7 @@ import uuid
 import numpy as np
 import pandas as pd
 from flask import Flask, Response, jsonify, request, send_from_directory
+from flask.json.provider import DefaultJSONProvider
 
 from . import ml
 from .config import BASE_DIR, MODEL_DIR, UPLOAD_DIR, load_config, sensor_keys
@@ -95,11 +97,35 @@ class Engine:
         return float(np.median(d)) if len(d) else None
 
 
+class SafeJSON(DefaultJSONProvider):
+    """JSON without NaN / Infinity (a sensor glitch or a fresh model can produce them): browsers
+    cannot read those, and the page would show "server unreachable" although the server is fine."""
+
+    @staticmethod
+    def _clean(o):
+        if isinstance(o, float):
+            return o if math.isfinite(o) else None
+        if isinstance(o, dict):
+            return {k: SafeJSON._clean(v) for k, v in o.items()}
+        if isinstance(o, (list, tuple)):
+            return [SafeJSON._clean(v) for v in o]
+        if hasattr(o, "item") and not isinstance(o, (str, bytes)):     # numpy scalars
+            try:
+                return SafeJSON._clean(o.item())
+            except Exception:
+                return o
+        return o
+
+    def dumps(self, obj, **kw):
+        return super().dumps(self._clean(obj), **kw)
+
+
 def create_app():
     cfg = load_config()
     engine = Engine(cfg)
     engine.start_source()
     app = Flask(__name__, static_folder=os.path.join(BASE_DIR, "static"), static_url_path="/static")
+    app.json = SafeJSON(app)
     app.engine = engine
 
     def err(msg, code=400):

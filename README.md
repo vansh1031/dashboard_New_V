@@ -143,10 +143,12 @@ storage, screen), arrows saying what moves where, a dashed box for what runs on 
 
 ## Any screen size
 
-The dashboard and every app scale to the screen: normal size between 1440×810 and 1920×1080, larger
-on big screens (up to 2.6× on a 4K TV), smaller on small laptops (down to 72%). Add `?fit=off` to a
-URL to turn it off. **Ctrl +** / **Ctrl −** (or Ctrl + mouse wheel, touchpad pinch) zoom on top of
-that and **Ctrl 0** resets; the zoom is remembered and the dashboard hands it to every app it opens. The code is `EdgeAIFit` in `shared/edgeai-assistant.js`.
+No automatic scaling: every page is drawn at one fixed size that fits a 1366×768 monitor at 100 %.
+On a bigger screen or TV use the browser's own **Ctrl +** / **Ctrl −** / **Ctrl 0**. The dashboard
+opens each app in the whole browser tab on its own name (`digital-twin.localhost`,
+`edge-ai.localhost`, … — all this same computer), so Chromium remembers a separate zoom for the
+dashboard and for every app. Each app has a small **‹** button bottom-left that goes back to the
+dashboard (it shows "Dashboard" when the mouse is over it).
 
 ## Tests
 

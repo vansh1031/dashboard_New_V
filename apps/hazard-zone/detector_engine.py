@@ -225,6 +225,19 @@ class SimulatedScene:
     def auto(self):
         self.target = None
 
+    def visit(self, zone):
+        """Auto walk also passes through the danger zone (wherever it was drawn), so the
+        alarm can be shown without dragging the worker there by hand."""
+        route = list(self.PATROL)
+        if len(zone) >= 3:
+            cx = sum(p[0] for p in zone) / len(zone)
+            cy = max(p[1] for p in zone)                # feet on the zone's floor edge
+            cy = (cy + sum(p[1] for p in zone) / len(zone)) / 2
+            route.insert(3, (min(max(cx, 0.06), 0.94), min(max(cy, 0.45), 0.92)))
+        if route != getattr(self, "_route", None):
+            self._route = route
+            self._leg %= len(route)
+
     def _draw_background(self):
         w, h = self.w, self.h
         img = np.zeros((h, w, 3), np.uint8)
@@ -284,7 +297,8 @@ class SimulatedScene:
         return img
 
     def _advance(self, dt):
-        goal = self.target or self.PATROL[self._leg]
+        route = getattr(self, "_route", None) or self.PATROL
+        goal = self.target or route[self._leg % len(route)]
         dx, dy = goal[0] - self.pos[0], goal[1] - self.pos[1]
         dist = math.hypot(dx, dy)
         moving = dist > 0.004
@@ -293,7 +307,7 @@ class SimulatedScene:
                 self._pause = 1.2
             self._pause -= dt
             if self._pause <= 0:
-                self._leg = (self._leg + 1) % len(self.PATROL)
+                self._leg = (self._leg + 1) % len(route)
         elif moving:
             step = min(dist, self.SPEED * dt * (1.6 if self.target else 1.0))
             self.pos[0] += dx / dist * step
@@ -839,6 +853,7 @@ class HazardEngine:
                         self.sim.auto()
                     elif control:
                         self.sim.set_target(*control)
+                    self.sim.visit(self.zone)
                     frame, found = self.sim.read()
                     time.sleep(1 / 30)
                 else:

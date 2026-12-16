@@ -419,6 +419,51 @@ let camTheta, camPhi, camDist;
     pendingPlacements[assetId] = [];
   }
 
+  let palDrag = null;   // { asset, x0, y0, ghost, moved }
+  function startPaletteDrag(asset, el, e){
+    palDrag = { asset, x0: e.clientX, y0: e.clientY, ghost: null, moved: false };
+    const move = ev=>{
+      if(!palDrag) return;
+      if(!palDrag.moved && Math.hypot(ev.clientX-palDrag.x0, ev.clientY-palDrag.y0) < 6) return;
+      if(!palDrag.moved){
+        palDrag.moved = true;
+        const g = document.createElement('div');
+        g.className = 'pal-ghost';
+        g.innerHTML = '<span class="pal-swatch" style="background:'+asset.color+'"></span>'+asset.name;
+        document.body.appendChild(g);
+        palDrag.ghost = g;
+        document.body.classList.add('pal-dragging');
+      }
+      palDrag.ghost.style.transform = 'translate('+(ev.clientX+12)+'px,'+(ev.clientY+12)+'px)';
+      const r = renderer.domElement.getBoundingClientRect();
+      const over = ev.clientX>=r.left && ev.clientX<=r.right && ev.clientY>=r.top && ev.clientY<=r.bottom;
+      palDrag.ghost.classList.toggle('ok', over);
+    };
+    const up = ev=>{
+      removeEventListener('pointermove', move);
+      removeEventListener('pointerup', up);
+      removeEventListener('pointercancel', up);
+      const d = palDrag; palDrag = null;
+      document.body.classList.remove('pal-dragging');
+      if(d && d.ghost) d.ghost.remove();
+      if(!d || ev.type === 'pointercancel') return;
+      if(!isSignedIn()){ requireSignIn(); return; }
+      const r = renderer.domElement.getBoundingClientRect();
+      let cx = ev.clientX, cy = ev.clientY;
+      if(!d.moved){ cx = r.left + r.width/2; cy = r.top + r.height/2; }       // click: middle of the view
+      else if(cx<r.left || cx>r.right || cy<r.top || cy>r.bottom) return;      // let go outside the floor
+      raycaster.setFromCamera(ndcFromEvent({clientX: cx, clientY: cy}), camera);
+      const pt = new THREE.Vector3();
+      if(raycaster.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0,1,0), 0), pt)){
+        if(!d.moved){ pt.x += (Math.random()-0.5)*0.6; pt.z += (Math.random()-0.5)*0.6; }   // repeated clicks don't stack
+        spawnNode(d.asset.id, pt.x, pt.z);
+      }
+    };
+    addEventListener('pointermove', move);
+    addEventListener('pointerup', up);
+    addEventListener('pointercancel', up);
+  }
+
   function addFactoryPaletteItem(asset){
     const el = document.createElement('div');
     el.className = 'pal-item pal-item-loading';
@@ -430,22 +475,14 @@ let camTheta, camPhi, camDist;
       + (asset.custom ? '<button class="pal-del" data-role="del" title="Remove from library">×</button>' : '');
     factoryAssetList.appendChild(el);
 
-    el.addEventListener('dragstart', e=>{
-      if(!FACTORY_TEMPLATES[asset.id]) { e.preventDefault(); return; }
-      e.dataTransfer.setData('text/plain', asset.id);
-      e.dataTransfer.effectAllowed = 'copy';
-    });
-
-    // Click the card (not its cfg/del buttons) to place a copy in the
-    // scene too — a tap-friendly alternative to dragging, at a small
-    // randomized spot near the centre so repeated clicks don't stack.
-    el.addEventListener('click', e=>{
-      if(e.target.closest('[data-role="del"]')) return;
-      if(!isSignedIn()){ requireSignIn(); return; }
+    // Drag the card onto the factory floor: the machine is placed exactly where it is let go
+    // (mouse, touch and pen alike). A plain click places it in the middle of the current view.
+    el.addEventListener('dragstart', e=> e.preventDefault());
+    el.addEventListener('pointerdown', e=>{
+      if(e.button !== 0 || e.target.closest('[data-role="del"]')) return;
       if(!FACTORY_TEMPLATES[asset.id]) return;
-      const x = (Math.random()-0.5) * 4;
-      const z = (Math.random()-0.5) * 4;
-      spawnNode(asset.id, x, z);
+      e.preventDefault();
+      startPaletteDrag(asset, el, e);
     });
 
     if(asset.custom){
@@ -499,7 +536,6 @@ let camTheta, camPhi, camDist;
         const prepared = await loadFactoryAssetWithRetry(asset, 2);
         FACTORY_TEMPLATES[asset.id] = prepared;
         el.classList.remove('pal-item-loading');
-        el.draggable = true;
         statusEl.textContent = asset.custom ? 'Custom · Drag to place' : 'Drag to place';
         placeQueuedFor(asset.id);
       }catch(err){
@@ -929,8 +965,9 @@ let camTheta, camPhi, camDist;
   const dragPlane = new THREE.Plane(new THREE.Vector3(0,1,0), 0);
   const dragPoint = new THREE.Vector3();
   let dragging=false, moved=false, startX=0, startY=0, dragNode=null, downX=0, downY=0, downAt=0;
-  const CLICK_SLOP = 8;        // px a click may move and still select
-  const MOVE_HOLD_MS = 700;    // press and hold a machine this long, then drag, to move it (no accidental moves)
+  const CLICK_SLOP = 6;        // px a press may move and still count as a click (not a drag)
+  // A machine is SELECTED only by clicking its name tag. Pressing on the machine itself and
+  // dragging moves it; dragging anywhere else turns (or pans) the view.
 
   function ndcFromEvent(e){
     const rect = renderer.domElement.getBoundingClientRect();
@@ -964,10 +1001,18 @@ let camTheta, camPhi, camDist;
     const hit = hitTestDetailed(clientX, clientY);
     return hit ? hit.node : null;
   }
+  // only a machine actually under the cursor (no "nearest outline"): what can be dragged
+  function hitTestSolid(clientX, clientY){
+    raycaster.setFromCamera(ndcFromEvent({clientX,clientY}), camera);
+    const meshes = [];
+    nodes.forEach(n=> n.wrapper.traverse(o=>{ if(o.isMesh){ o.userData.__nodeRef = n; meshes.push(o); } }));
+    const hits = raycaster.intersectObjects(meshes, false);
+    return hits.length ? hits[0].object.userData.__nodeRef : null;
+  }
 
   renderer.domElement.addEventListener('pointerdown', e=>{
     dragging=true; moved=false; startX=downX=e.clientX; startY=downY=e.clientY; downAt=Date.now();
-    dragNode = isSignedIn() ? hitTestNode(e.clientX, e.clientY) : null;
+    dragNode = (isSignedIn() && !connectMode) ? hitTestSolid(e.clientX, e.clientY) : null;
     if(dragNode){
       dragPlane.constant = -dragNode.wrapper.position.y;
     }
@@ -978,8 +1023,6 @@ let camTheta, camPhi, camDist;
     if(!moved && Math.abs(e.clientX-downX) <= CLICK_SLOP && Math.abs(e.clientY-downY) <= CLICK_SLOP) return;
     if(!moved){
       moved = true;
-      // a quick press-and-drag turns the view; only a held press moves the machine
-      if(dragNode && Date.now() - downAt < MOVE_HOLD_MS) dragNode = null;
       if(dragNode) renderer.domElement.classList.add('dragging-node');
     }
     if(dragNode){
@@ -1021,9 +1064,10 @@ let camTheta, camPhi, camDist;
             setConnectMode(false);
           }
         }
-      } else {
-        selectNode(hit ? hit.node : null, hit ? hit.mesh : null);
+      } else if(!n && e.target === renderer.domElement){
+        selectNode(null, null);          // a click on the empty floor closes the card
       }
+      // a click on a machine itself does not select it: its name tag does
     } else if(dragging && moved && dragNode){
       persistNodePosition(dragNode);
     }
@@ -2228,11 +2272,8 @@ let camTheta, camPhi, camDist;
   // ---- Configuration helpers: step guide + live colour-band preview ----
   // Step 1: define the sensors (name, unit, limits). Step 2: map each part of
   // a machine to the sensor that measures it. Step 3: watch it live.
-  function configSteps(active){
-    const steps = ['Sensors', 'Parts', 'Live'];
-    return '<ol class="cfg-steps">' + steps.map((t,i)=>
-      '<li class="'+(i+1===active?'on':(i+1<active?'done':''))+'"><span>'+(i+1)+'</span>'+t+'</li>').join('') + '</ol>';
-  }
+  // (the "1 Sensors · 2 Parts · 3 Live" step bar is not shown any more: it looked clickable but was not)
+  function configSteps(active){ return ''; }
   function enhanceThresholdForm(prefix){
     const g = document.getElementById(prefix+'GreenMax'), y = document.getElementById(prefix+'YellowMax');
     const lo = document.getElementById(prefix+'SimMin'), hi = document.getElementById(prefix+'SimMax');
@@ -2783,12 +2824,39 @@ let camTheta, camPhi, camDist;
 
   async function renderReportsSection(){
     openSectionModal('Reports');
-    let html = '<button class="sm-export-btn" id="exportCsvBtn">⬇ Export current readings (CSV)</button>';
+    sectionModalBody.innerHTML = '<div class="sm-empty">Building the report…</div>';
+    const ids = nodes.map(n=>n.id).join(',');
+    let r;
+    try{ r = await withTimeout(apiJson('/reports/summary?ids='+ids), 15000); }
+    catch(e){ sectionModalBody.innerHTML = '<div class="sm-empty">Could not build the report — try again.</div>'; return; }
+    const pct = v=> v==null ? '—' : v.toFixed(1)+'%';
+    const fmtDate = d=> { try{ return new Date(d+'T00:00:00').toLocaleDateString(undefined,{weekday:'short', day:'numeric', month:'short'}); }catch(e){ return d; } };
+    const outTotal = r.days.reduce((a,d)=> a + d.outOfRange.warn + d.outOfRange.crit, 0);
+    const oees = r.days.map(d=>d.oee).filter(v=>v!=null);
+    const avgOee = oees.length ? oees.reduce((a,b)=>a+b,0)/oees.length : null;
+    const machines = r.machines.slice().sort((a,b)=> (a.healthyPct??101) - (b.healthyPct??101));
+    let html = '<div class="rp-head"><div><b>Last '+r.retentionDays+' days</b> · '+(r.from?fmtDate(r.from):'—')+' – '+fmtDate(r.to)
+      + '<span class="rp-note">Simulated sensor data, one sample every '+r.sampleMinutes+' min per sensor. Data older than '+r.retentionDays+' days is removed automatically; the simulator keeps adding new data.</span></div>'
+      + '<div class="rp-btns"><a class="sm-export-btn" href="/api/reports/history.csv?ids='+ids+'" download>⬇ Hourly history (CSV)</a>'
+      + '<button class="sm-export-btn" id="exportCsvBtn" type="button">⬇ Current readings (CSV)</button></div></div>';
     html += '<div class="sm-kpis">'
-      + '<div class="sm-kpi"><div class="k">Models placed</div><div class="v">'+nodes.length+'</div></div>'
-      + '<div class="sm-kpi"><div class="k">Relationships</div><div class="v">'+relationships.length+'</div></div>'
-      + '</div>'
-      + '<div class="sm-empty">Reports summarizes the current scene. Use Analytics for OEE/energy trends, and Export CSV above for a raw sensor snapshot.</div>';
+      + '<div class="sm-kpi"><div class="k">Machines</div><div class="v">'+r.machines.length+'</div></div>'
+      + '<div class="sm-kpi"><div class="k">Readings stored</div><div class="v">'+r.totalSamples.toLocaleString()+'</div></div>'
+      + '<div class="sm-kpi"><div class="k">Out-of-range readings</div><div class="v">'+outTotal.toLocaleString()+'</div></div>'
+      + '<div class="sm-kpi"><div class="k">Average OEE</div><div class="v">'+pct(avgOee)+'</div></div>'
+      + '</div>';
+    html += '<h3>Day by day</h3><table><thead><tr><th>Day</th><th>Readings</th><th>OEE</th><th>Readings in warning</th><th>Readings critical</th></tr></thead><tbody>'
+      + r.days.map(d=>'<tr><td>'+fmtDate(d.date)+'</td><td class="mono">'+d.samples.toLocaleString()+'</td><td class="mono">'+pct(d.oee)+'</td><td class="mono">'+d.outOfRange.warn.toLocaleString()+'</td><td class="mono">'+d.outOfRange.crit.toLocaleString()+'</td></tr>').join('')
+      + '</tbody></table>';
+    html += '<h3>Machines (least healthy first)</h3><table><thead><tr><th>Machine</th><th>Sensors</th><th>In normal range</th><th>Warning</th><th>Critical</th><th>Worst sensor</th></tr></thead><tbody>'
+      + machines.map(m=>{
+          const worst = m.sensors.slice().sort((a,b)=> (b.max-b.green)/(b.yellow-b.green||1) - (a.max-a.green)/(a.yellow-a.green||1))[0];
+          const cls = m.healthyPct==null ? '' : m.healthyPct >= 95 ? 'ok' : m.healthyPct >= 85 ? 'warn' : 'crit';
+          return '<tr><td>'+escapeHtml(m.name)+'</td><td class="mono">'+m.sensors.length+'</td><td><span class="rp-pill '+cls+'">'+pct(m.healthyPct)+'</span></td>'
+            + '<td class="mono">'+m.warnSamples+'</td><td class="mono">'+m.critSamples+'</td>'
+            + '<td>'+(worst ? escapeHtml(worst.name)+' <span class="mono rp-dim">avg '+worst.avg+' · max '+worst.max+(worst.unit?' '+escapeHtml(worst.unit):'')+'</span>' : '—')+'</td></tr>';
+        }).join('')
+      + '</tbody></table>';
     sectionModalBody.innerHTML = html;
     document.getElementById('exportCsvBtn').addEventListener('click', async ()=>{
       const exportBtn = document.getElementById('exportCsvBtn');
@@ -2816,7 +2884,7 @@ let camTheta, camPhi, camDist;
       }catch(e){
         alert('Could not build the export in time — try again.');
       }finally{
-        exportBtn.disabled = false; exportBtn.textContent = '⬇ Export current readings (CSV)';
+        exportBtn.disabled = false; exportBtn.textContent = '⬇ Current readings (CSV)';
       }
     });
   }
@@ -3122,6 +3190,7 @@ if (navOverview && navAnalytics) {
   navOverview.addEventListener('click', () => {
     document.querySelectorAll('#navRail .nav-item').forEach(n => n.classList.remove('active'));
     navOverview.classList.add('active');
+    document.body.classList.remove('dt-analytics');
 
     if(palettePanel) palettePanel.classList.remove('hidden');
     if(dashMid) dashMid.classList.remove('hidden');
@@ -3133,6 +3202,7 @@ if (navOverview && navAnalytics) {
   navAnalytics.addEventListener('click', () => {
     document.querySelectorAll('#navRail .nav-item').forEach(n => n.classList.remove('active'));
     navAnalytics.classList.add('active');
+    document.body.classList.add('dt-analytics');
 
     if(palettePanel) palettePanel.classList.add('hidden');
     if(dashMid) dashMid.classList.add('hidden');
@@ -3191,6 +3261,8 @@ function switchHierarchyLevel(level, updateHash = true) {
   
   const brandText = document.getElementById('brandText');
   const headerRegionBreadcrumb = document.getElementById('headerRegionBreadcrumb');
+  const showroomBack = document.getElementById('showroomBackBtn');
+  if (showroomBack) showroomBack.hidden = level !== 'plant';
 
   if (level === 'plant') {
     // Show 3D/2D Plant Showroom
@@ -3213,6 +3285,8 @@ function switchHierarchyLevel(level, updateHash = true) {
     if (navOverview) navOverview.classList.add('active');
 
     const currentPlantInfo = plantConfig[currentActivePlant] || plantConfig.alpha;
+    const factoryName = document.getElementById('factoryName');
+    if (factoryName) Flags.fill(factoryName, currentPlantInfo.flag, currentPlantInfo.name + (currentPlantInfo.city ? ' · ' + currentPlantInfo.city : ''));
     if (breadcrumbPlantName) Flags.fill(breadcrumbPlantName, currentPlantInfo.flag, currentPlantInfo.name);
     const plantBtnLabel = document.getElementById('plantBtnLabel');
     if (plantBtnLabel) Flags.fill(plantBtnLabel, currentPlantInfo.flag, currentPlantInfo.name);
@@ -3345,8 +3419,12 @@ if (window.RegionView) {
     enterPlant: (plantKey) => selectPlantAndEnter(plantKey),
   });
 }
-const rvBackBtn = document.getElementById('rvBackBtn');
-if (rvBackBtn) rvBackBtn.addEventListener('click', () => switchHierarchyLevel('map'));
+// 3D showroom → back to the country map of this plant (the page with "Enter 3D Showroom")
+const showroomBackBtn = document.getElementById('showroomBackBtn');
+if (showroomBackBtn) showroomBackBtn.addEventListener('click', () => {
+  const country = Object.keys(countryConfig).find(k => countryConfig[k].plants.includes(currentActivePlant)) || currentActiveCountry;
+  openRegionView(country, currentActivePlant);
+});
 
 // ============================================================================
 // LEVEL 1 — 3D GLOBE (globe.gl)

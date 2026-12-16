@@ -192,3 +192,23 @@ select:focus, input:focus { outline: 1px solid var(--accent); }
 /* Tech labels switch in the header (shared widget) */
 .hdr-techtoggle { height: 34px; border-radius: 8px; border: 1px solid var(--line); background: none; color: var(--muted); font-weight: 600; font-size: 12.5px; }
 .hdr-techtoggle:hover { color: var(--text); }
+
+/* Header on one line at any width / browser zoom: the tabs never wrap or vanish
+   (they scroll sideways if there is really no room) and the right-hand side gets compact. */
+.topbar { gap: 14px; height: 58px; padding: 8px 14px; }
+.brand { min-width: 0; flex: none; }
+.tabs { flex: 1 1 auto; min-width: 0; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; justify-content: center; }
+.tabs::-webkit-scrollbar { display: none; }
+.tabs button { padding: 7px 11px; white-space: nowrap; flex: none; }
+.right { flex: none; }
+@media (max-width: 1500px) { .subtitle { display: none; } }
+@media (max-width: 1250px) {
+  .tabs { justify-content: flex-start; }
+  .conn #connText { display: none; }
+  .right .eai-archbtn span, .right .hdr-techtoggle span { display: none; }
+}
+/* the advice and alert lists scroll inside their panel instead of making the page long */
+#tab-dashboard .recs { max-height: 108px; overflow-y: auto; scrollbar-width: thin; }
+#tab-dashboard .alerts { max-height: 128px; overflow-y: auto; scrollbar-width: thin; }
+#tab-dashboard .chart-box { height: 240px; }
+main { padding-bottom: 16px; }

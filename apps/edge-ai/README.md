@@ -151,8 +151,8 @@ sensor → fan rotor). Drag to rotate, scroll to zoom, **Reset view** to go back
 
 🖥️ Screen sizes
 
-On screens 1280 px wide and larger the whole interface scales with the window (1280×720 up to
-4K) — no browser zoom needed. The Demo page always fits one screen: controls and results scroll
+The interface has one fixed size (14 px base); use the browser's Ctrl + / Ctrl − to make it
+bigger on a large screen. The Demo page always fits one screen: controls and results scroll
 on their own, the 3D machine stays visible. Phones and tablets get a stacked layout.
 
 🧠 How faults are detected

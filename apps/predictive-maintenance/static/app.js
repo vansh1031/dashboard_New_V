@@ -141,7 +141,12 @@ $$("#tabs button").forEach((b) => b.addEventListener("click", () => {
 
 /* ---------------------------------------------------------------- init */
 async function init() {
-  CFG = await api("/api/config");
+  // the server may still be starting (after power-on or a self-repair): keep trying
+  for (;;) {
+    try { CFG = await api("/api/config"); if (CFG && CFG.sensors) break; } catch (e) { /* not up yet */ }
+    $("#conn").className = "conn bad"; $("#connText").textContent = "connecting to the server…";
+    await new Promise((r) => setTimeout(r, 2000));
+  }
   SENSORS = CFG.sensors; KEYS = SENSORS.map((s) => s.key);
   KEYS.forEach((k) => (series[k] = []));
   buildSensorCards();
@@ -151,7 +156,7 @@ async function init() {
   buildMlStudio();
   buildLimitsTable();
   await poll(true);
-  setInterval(poll, 1000);
+  setInterval(() => { if (!polling) poll(); }, 1000);
   loadModels();
 }
 
@@ -215,16 +220,22 @@ function buildLimitsTable() {
 }
 
 /* ---------------------------------------------------------------- polling */
+let polling = false, failures = 0;
 async function poll(first = false) {
-  let d;
-  try {
-    d = await api(`/api/live?since=${lastTs}&limit=${first ? MAXPTS : 400}`);
-    liveOk = true;
-  } catch (e) {
+  polling = true;
+  try { await pollOnce(first); failures = 0; }
+  catch (e) {
+    // one slow or failed answer is not "unreachable": say so only after a few in a row
     liveOk = false;
-    $("#conn").className = "conn bad"; $("#connText").textContent = "server unreachable";
-    return;
-  }
+    failures++;
+    $("#conn").className = "conn bad";
+    $("#connText").textContent = failures >= 4 ? "server unreachable · retrying" : "reconnecting…";
+  } finally { polling = false; }
+}
+async function pollOnce(first) {
+  const d = await api(`/api/live?since=${lastTs}&limit=${first ? MAXPTS : 400}`);
+  if (!d || !Array.isArray(d.samples)) throw new Error("bad answer");
+  liveOk = true;
   samplePeriod = d.sample_period;
   d.samples.forEach((r) => { KEYS.forEach((k) => r[k] != null && push(series[k], { x: r.timestamp, y: r[k] })); lastTs = Math.max(lastTs, r.timestamp); });
   d.health_history.forEach((p) => push(hiSeries, { x: p.t, y: p.hi }));

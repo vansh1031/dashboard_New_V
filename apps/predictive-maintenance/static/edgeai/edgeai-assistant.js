@@ -12,7 +12,7 @@
  *   EdgeAIAssistant.nlu   — small helpers for rule-based understanding (normalise, fuzzy match, …)
  *   EdgeAITech.register([{ selector, text, place, light?, dark? }])  — technology labels under UI parts
  *   EdgeAIArch.mountButton(target, where, spec)  — one-page architecture pop-up
- *   EdgeAIFit  — scales the page to the screen (large TV … small laptop)
+ *   EdgeAIFit  — no automatic scaling; the browser's own Ctrl + / Ctrl − zooms each app
  *     (light / dark force the label's colours, e.g. on a picture that keeps one look in both themes)
  */
 (function () {
@@ -37,7 +37,7 @@
   .eai-fab.eai-buddy{position:relative;padding:0;background:none;box-shadow:none;border-radius:0;gap:6px;color:var(--eai-text);
     align-items:flex-end;transition:transform var(--eai-run,0s) linear;will-change:transform}
   .eai-fab .eai-bot{width:calc(54px * var(--eai-bs,1));height:calc(64px * var(--eai-bs,1));flex:none;overflow:visible;filter:drop-shadow(0 6px 8px rgba(14,42,71,.28))}
-  .eai-bot .bd{transition:transform .25s}
+  .eai-bot .bd{transition:transform .25s;transform-box:fill-box;transform-origin:50% 50%}
   .eai-buddy.eai-left .eai-bot .bd{transform:scaleX(-1)}
   .eai-bot .leg{transform-box:fill-box;transform-origin:50% 0}
   .eai-buddy.eai-run .eai-bot .leg.l{animation:eai-step .36s ease-in-out infinite alternate}
@@ -54,8 +54,8 @@
   @keyframes eai-wave{from{transform:rotate(-20deg)}to{transform:rotate(-150deg)}}
   @keyframes eai-blink{0%,94%,100%{transform:scaleY(1)}97%{transform:scaleY(.1)}}
   .eai-say{margin-bottom:30px;padding:7px 12px;border-radius:14px 14px 3px 14px;background:var(--eai-accent);color:var(--eai-accent-text);
-    font-family:inherit;font-size:13px;font-weight:600;line-height:1;white-space:nowrap;box-shadow:var(--eai-shadow);transition:opacity .2s}
-  .eai-buddy.eai-run .eai-say{opacity:0}
+    font-family:inherit;font-size:13px;font-weight:600;line-height:1;white-space:nowrap;box-shadow:var(--eai-shadow);transition:opacity .2s,visibility .2s}
+  .eai-buddy.eai-run .eai-say,.eai-buddy.eai-go .eai-say{opacity:0;visibility:hidden}
   .eai-buddy:hover .eai-say{opacity:1}
   @media (prefers-reduced-motion:reduce){.eai-buddy *{animation:none!important}.eai-fab.eai-buddy{transition:none}}
   .eai-fab:focus-visible,.eai-panel button:focus-visible,.eai-panel input:focus-visible{outline:3px solid var(--eai-accent);outline-offset:2px}
@@ -174,8 +174,8 @@
 
   const ICON = {
     // assistant: a speech bubble with a spark (answers questions about this app's data)
-    chat: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 11.6a8 8 0 0 1-11.7 7.1L3.5 20l1.4-4.6a8 8 0 1 1 15.6-3.8z"/><path d="M12.3 7.4l.95 2.35 2.35.95-2.35.95-.95 2.35-.95-2.35-2.35-.95 2.35-.95z" fill="currentColor" stroke-width="1"/></svg>',
-    bot: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 11.6a8 8 0 0 1-11.7 7.1L3.5 20l1.4-4.6a8 8 0 1 1 15.6-3.8z"/><path d="M12.3 7.4l.95 2.35 2.35.95-2.35.95-.95 2.35-.95-2.35-2.35-.95 2.35-.95z" fill="currentColor" stroke-width="1"/></svg>',
+    chat: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 11.6a8 8 0 0 1-11.7 7.1L3.5 20l1.4-4.6a8 8 0 1 1 15.6-3.8z"/><path d="M12.5 8.9l.95 2.35 2.35.95-2.35.95-.95 2.35-.95-2.35-2.35-.95 2.35-.95z" fill="currentColor" stroke-width="1"/></svg>',
+    bot: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 11.6a8 8 0 0 1-11.7 7.1L3.5 20l1.4-4.6a8 8 0 1 1 15.6-3.8z"/><path d="M12.5 8.9l.95 2.35 2.35.95-2.35.95-.95 2.35-.95-2.35-2.35-.95 2.35-.95z" fill="currentColor" stroke-width="1"/></svg>',
     info: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M12 11v6"/><circle cx="12" cy="7.6" r="1.2" fill="currentColor" stroke="none"/></svg>',
     close: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>',
     reset: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 2.6-6.4"/><path d="M3 4v5h5"/></svg>',
@@ -462,17 +462,16 @@
       clearTimeout(buddyTimer);
       if (fab.matches(':hover')) { buddyTimer = setTimeout(buddyStep, 1500); return; }   // stay put under the mouse
       if (still()) {                                        // wait at home, try again later
-        if (leg !== 0) { fab.classList.remove('eai-run', 'eai-left', 'eai-wave'); moveTo(0, 0); leg = 0; }
+        if (leg !== 0) { fab.classList.remove('eai-run', 'eai-left', 'eai-wave', 'eai-go'); moveTo(0, 0); leg = 0; }
         buddyTimer = setTimeout(buddyStep, 3000); return;
       }
-      const z = (window.EdgeAIFit && EdgeAIFit.zoom()) || 1;
-      const dist = Math.max(0, (innerWidth / 2 - 90) / z);  // corner → about the middle of the screen
-      const secs = Math.max(2.5, dist / 110);               // ~110 px a second
+      const dist = Math.round(Math.min(170, Math.max(90, innerWidth * 0.1)));   // a short walk out of its corner
+      const secs = Math.max(1.6, dist / 80);                // ~80 px a second
       fab.classList.remove('eai-wave');
-      if (leg === 0) { leg = 1; fab.classList.add('eai-run', 'eai-left'); moveTo(dist, secs); buddyTimer = setTimeout(buddyStep, secs * 1000); }
-      else if (leg === 1) { leg = 2; fab.classList.remove('eai-run'); fab.classList.add('eai-wave'); buddyTimer = setTimeout(buddyStep, 2200); }
-      else if (leg === 2) { leg = 3; fab.classList.remove('eai-left'); fab.classList.add('eai-run'); moveTo(0, secs); buddyTimer = setTimeout(buddyStep, secs * 1000); }
-      else { leg = 0; fab.classList.remove('eai-run'); buddyTimer = setTimeout(buddyStep, 6000); }
+      if (leg === 0) { leg = 1; fab.classList.add('eai-run', 'eai-left', 'eai-go'); moveTo(dist, secs); buddyTimer = setTimeout(buddyStep, secs * 1000); }
+      else if (leg === 1) { leg = 2; fab.classList.remove('eai-run', 'eai-go'); fab.classList.add('eai-wave'); buddyTimer = setTimeout(buddyStep, 2200); }
+      else if (leg === 2) { leg = 3; fab.classList.remove('eai-left'); fab.classList.add('eai-run', 'eai-go'); moveTo(0, secs); buddyTimer = setTimeout(buddyStep, secs * 1000); }
+      else { leg = 0; fab.classList.remove('eai-run', 'eai-go'); buddyTimer = setTimeout(buddyStep, 6000); }
     }
     buddyTimer = setTimeout(buddyStep, 4000);
     // hovered: stop where it is (so it is easy to click); afterwards it walks back home
@@ -481,7 +480,7 @@
       const t = getComputedStyle(fab).transform;
       fab.style.setProperty('--eai-run', '0s');
       fab.style.transform = t === 'none' ? '' : t;
-      fab.classList.remove('eai-run', 'eai-wave');
+      fab.classList.remove('eai-run', 'eai-wave', 'eai-go');
       if (leg !== 0) leg = 2;
       buddyTimer = setTimeout(buddyStep, 2500);
     });
@@ -619,120 +618,58 @@
     },
   };
 
-  // ================================================================ screen fit
-  // Every app adapts to the screen: bigger on a large TV, a little smaller on a small laptop.
-  //   1440×810 … 1920×1080 → 1 (as designed) · 3840×2160 → 2 · 1280×720 → 0.89 · never below 0.72
-  // <html data-fit="zoom"> (default) zooms the page; data-fit="rem" scales the root font size instead
-  // (React / Tailwind apps sized in rem); data-fit="off" or ?fit=off disables it.
-  // Because zoom does not shrink vh / vw, apps size full-screen parts with var(--vh) / var(--vw).
-  const FIT = { s: 1, zoom: 1, mode: 'zoom' };
-  function fitScale(w, h) {
-    if (w > 1920 && h > 1080) return Math.min(2.6, Math.min(w / 1920, h / 1080));
-    if (w < 1440 || h < 810) return Math.max(0.72, Math.min(w / 1440, h / 810, 1));
-    return 1;
-  }
-
-  // ---- zoom chosen by the user: Ctrl + / Ctrl − / Ctrl 0, Ctrl + mouse wheel or touchpad pinch.
-  // It multiplies the automatic screen fit (the browser's own zoom would be undone by the fit), is
-  // remembered, and is handed from the dashboard to every app it opens (?zoom=) and back.
-  const ZKEY = 'edgeai.zoom';
-  const ZSTEPS = [0.5, 0.67, 0.75, 0.8, 0.9, 1, 1.1, 1.25, 1.5, 1.75, 2, 2.5, 3];
-  const clampZ = (z) => Math.min(3, Math.max(0.5, Number(z) || 1));
-  let userZoom = 1;
-  try {
-    const q = new URLSearchParams(location.search).get('zoom');
-    userZoom = clampZ(q || localStorage.getItem(ZKEY) || 1);
-    if (q) localStorage.setItem(ZKEY, String(userZoom));
-  } catch (e) { /* ignore */ }
-
+  // ================================================================ page size
+  // No automatic screen fit and no zoom of our own: every page is drawn at its normal size and the
+  // browser's own Ctrl + / Ctrl − / Ctrl 0 zooms it. The dashboard opens each app on its own host
+  // name (<app>.localhost), so Chromium remembers a separate zoom for the dashboard and every app.
+  // EdgeAIFit stays as a small helper for older code: the page is never zoomed by us (zoom() = 1).
   function applyFit() {
     const html = document.documentElement;
-    let mode = html.getAttribute('data-fit') || 'zoom';
-    try { if (new URLSearchParams(location.search).get('fit') === 'off') mode = 'off'; } catch (e) { /* ignore */ }
-    const base = mode === 'off' ? 1 : fitScale(innerWidth, innerHeight);
-    const s = Math.round(base * userZoom * 100) / 100;
-    // a page that sizes itself (data-fit="off", e.g. EDGE AI) still zooms as a whole with the user's
-    // Ctrl + / Ctrl −, unless it applies the zoom itself (data-zoom="own", the dashboard)
-    const ownZoom = mode === 'off' && html.getAttribute('data-zoom') !== 'own' ? userZoom : 1;
-    FIT.s = s; FIT.mode = mode; FIT.zoom = mode === 'zoom' ? s : ownZoom;
-    if (mode === 'zoom' || ownZoom !== 1 || html.style.zoom) html.style.zoom = FIT.zoom === 1 ? '' : String(FIT.zoom);
-    if (mode === 'rem') html.style.fontSize = s === 1 ? '' : (16 * s) + 'px';
-    // the Ask-AI robot: the size it has today on a normal monitor (up to 1920×1080), a little bigger on
-    // larger screens (at most 1.5×), never smaller than today on a small one; it ignores the screen fit
-    const bot = Math.min(1.5, Math.max(1, Math.min(innerWidth / 1920, innerHeight / 1080)));
-    html.style.setProperty('--eai-bs', String(Math.round(bot / base * 100) / 100));
-    if (mode !== 'off') html.style.setProperty('--fit', String(s));   // an 'off' page may set --fit itself
-    html.style.setProperty('--vh', (innerHeight / 100 / FIT.zoom) + 'px');
-    html.style.setProperty('--vw', (innerWidth / 100 / FIT.zoom) + 'px');
+    if (html.style.zoom) html.style.zoom = '';
+    html.style.setProperty('--vh', (innerHeight / 100) + 'px');
+    html.style.setProperty('--vw', (innerWidth / 100) + 'px');
   }
-
-  let zToast = null, zToastT = 0;
-  function showZoom() {
-    if (!document.body) return;
-    if (!zToast) {
-      zToast = document.createElement('div');
-      zToast.setAttribute('role', 'status');
-      zToast.style.cssText = 'position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:2147483600;' +
-        'padding:7px 14px;border-radius:16px;background:rgba(14,26,40,.86);color:#fff;font:600 13px/1 Inter,"Segoe UI",Roboto,Arial,sans-serif;' +
-        'pointer-events:none;transition:opacity .25s;box-shadow:0 6px 18px rgba(0,0,0,.3)';
-      document.body.appendChild(zToast);
-    }
-    zToast.textContent = 'Zoom ' + Math.round(userZoom * 100) + '%' + (userZoom === 1 ? '' : '   ·   Ctrl 0 = reset');
-    zToast.style.opacity = '1';
-    clearTimeout(zToastT);
-    zToastT = setTimeout(() => { zToast.style.opacity = '0'; }, 1200);
-  }
-  function setZoom(z, fromParent) {
-    z = clampZ(Math.round(z * 100) / 100);
-    if (z === userZoom) { showZoom(); return; }
-    userZoom = z;
-    try { localStorage.setItem(ZKEY, String(z)); } catch (e) { /* ignore */ }
-    applyFit();
-    dispatchEvent(new Event('resize'));        // 3D views, charts and the dashboard re-measure
-    showZoom();
-    if (!fromParent && window.parent !== window) {   // tell the dashboard, so the next app opens at it too
-      try { window.parent.postMessage({ edgeaiZoom: z }, '*'); } catch (e) { /* ignore */ }
-    }
-  }
-  function stepZoom(dir) {
-    if (dir === 0) return setZoom(1);
-    const i = ZSTEPS.findIndex((v) => v >= userZoom - 0.001);
-    const at = i < 0 ? ZSTEPS.length - 1 : i;
-    const exact = Math.abs(ZSTEPS[at] - userZoom) < 0.001;
-    setZoom(dir > 0 ? ZSTEPS[Math.min(ZSTEPS.length - 1, exact ? at + 1 : at)] : ZSTEPS[Math.max(0, at - 1)]);
-  }
-  addEventListener('keydown', (e) => {
-    if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
-    const k = e.key, c = e.code;
-    let dir = null;
-    if (k === '+' || k === '=' || c === 'NumpadAdd' || c === 'Equal') dir = 1;
-    else if (k === '-' || k === '_' || c === 'NumpadSubtract' || c === 'Minus') dir = -1;
-    else if (k === '0' || c === 'Digit0' || c === 'Numpad0') dir = 0;
-    if (dir === null) return;
-    e.preventDefault();
-    e.stopPropagation();
-    stepZoom(dir);
-  }, true);
-  let wheelAcc = 0;
-  addEventListener('wheel', (e) => {
-    if (!e.ctrlKey) return;                     // Ctrl + wheel, and touchpad pinch
-    e.preventDefault();
-    wheelAcc += e.deltaY;
-    if (Math.abs(wheelAcc) >= 60) { stepZoom(wheelAcc < 0 ? 1 : -1); wheelAcc = 0; }
-  }, { passive: false, capture: true });
-  addEventListener('message', (e) => {
-    if (e.data && typeof e.data.edgeaiZoom === 'number') setZoom(e.data.edgeaiZoom, true);
-  });
-
-  window.EdgeAIFit = {
-    /** current scale (1 = as designed) */ scale: () => FIT.s,
-    /** CSS zoom in use: divide on-screen pixel distances by it before writing them into styles */ zoom: () => FIT.zoom,
-    /** zoom chosen by the user (1 = 100 %) */ userZoom: () => userZoom,
-    setZoom,
-    apply: applyFit,
-  };
+  window.EdgeAIFit = { scale: () => 1, zoom: () => 1, userZoom: () => 1, setZoom: () => {}, apply: applyFit };
+  try { localStorage.removeItem('edgeai.zoom'); } catch (e) { /* ignore */ }
   applyFit();
   addEventListener('resize', applyFit);
+
+  // ================================================================ back to the dashboard
+  // Apps open in the whole browser tab (so each keeps its own browser zoom). The dashboard hands
+  // its address in ?dash=; a small round button bottom-left goes back. It shows "Dashboard" only
+  // while the mouse is over it, so it never covers the app.
+  const DASH_KEY = 'edgeai.dash';
+  let dashUrl = null;
+  try {
+    const q = new URLSearchParams(location.search).get('dash');
+    if (q && /^https?:\/\//.test(q)) { dashUrl = q; localStorage.setItem(DASH_KEY, q); }
+    else dashUrl = localStorage.getItem(DASH_KEY);
+  } catch (e) { /* ignore */ }
+  function mountHome() {
+    if (!dashUrl || window.parent !== window || document.querySelector('.eai-home') ||
+        document.documentElement.hasAttribute('data-edgeai-dashboard')) return;
+    const st = document.createElement('style');
+    st.textContent = `
+    .eai-home{position:fixed;left:10px;bottom:10px;z-index:2147482900;display:flex;align-items:center;height:30px;min-width:30px;max-width:30px;
+      padding:0 0 0 7px;border-radius:15px;border:1px solid rgba(255,255,255,.28);background:rgba(16,26,38,.72);color:#fff;
+      font:600 12px/1 "Inter","IBM Plex Sans","Segoe UI",Roboto,Arial,sans-serif;cursor:pointer;overflow:hidden;white-space:nowrap;
+      opacity:.6;transition:max-width .22s ease,opacity .15s,padding .22s;box-shadow:0 3px 10px rgba(0,0,0,.25);text-decoration:none}
+    .eai-home svg{width:15px;height:15px;flex:none}
+    .eai-home span{padding:0 11px 0 6px;opacity:0;transition:opacity .18s}
+    .eai-home:hover,.eai-home:focus-visible{max-width:140px;opacity:1}
+    .eai-home:hover span,.eai-home:focus-visible span{opacity:1}
+    .eai-home:focus-visible{outline:2px solid #4da8f0;outline-offset:2px}
+    @media print{.eai-home{display:none}}`;
+    document.head.appendChild(st);
+    const b = document.createElement('a');
+    b.className = 'eai-home';
+    b.href = dashUrl;
+    b.title = 'Back to the dashboard';
+    b.setAttribute('aria-label', 'Back to the dashboard');
+    b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg><span>Dashboard</span>';
+    document.body.appendChild(b);
+  }
+  if (document.body) mountHome(); else document.addEventListener('DOMContentLoaded', mountHome);
 
   // ================================================================ architecture one-pager
   //   EdgeAIArch.mountButton(target, where, spec, { className })   — "Architecture" button in the header
@@ -986,9 +923,6 @@
       if (e.target === bg || (act && act.dataset.act === 'close')) closeArch();
       else if (act && act.dataset.act === 'print') window.print();
     });
-    // pages that do not zoom themselves (data-fit off / rem) still get a pop-up sized to the screen
-    const az = Math.round(fitScale(innerWidth, innerHeight) / FIT.zoom * 100) / 100;
-    if (az !== 1) { const m = bg.firstElementChild; m.style.zoom = String(az); m.style.setProperty('--az', String(az)); }
     document.body.appendChild(bg);
     archEl = bg;
     if (spec.nodes) {                                  // draw the flow-chart wires once laid out, and again on resize

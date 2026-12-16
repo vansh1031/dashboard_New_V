@@ -106,13 +106,9 @@
     @apply border-border;
   }
 
-  /* Auto-fit: every size in the app is in rem, so on laptop/desktop screens the whole
-     layout scales with the window (width and height) — 1280×720 up to 4K, no manual zoom.
-     Designed at 16px on 1920×1080. Phones and tablets keep 16px and the stacked layout. */
-  html { font-size: 16px; }
-  @media (min-width: 1280px) {
-    html { font-size: clamp(12px, min(0.8333vw, 1.4815vh), 32px); }
-  }
+  /* One fixed size (every size in the app is in rem): no automatic fit to the screen.
+     The browser's own Ctrl + / Ctrl − makes the whole page bigger or smaller. */
+  html { font-size: 14px; }
 
   body {
     @apply bg-background text-foreground font-sans antialiased;

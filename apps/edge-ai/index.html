@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-fit="off">
+<html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -33,7 +33,7 @@
       html.light .splash-bar { background: #d9e0e7; }
       html.light .splash-sub { color: #5b6b7c; }
       body:not(.booting) .splash { opacity: 0; visibility: hidden; }
-      /* Ctrl + / Ctrl − zoom the whole page (shared widget): full-height parts use the zoom-corrected --vh */
+      /* full-height parts use --vh (set by the shared widget from the window height) */
       html .h-screen { height: calc(var(--vh, 1vh) * 100); }
       html .min-h-screen { min-height: calc(var(--vh, 1vh) * 100); }
       html .max-h-screen { max-height: calc(var(--vh, 1vh) * 100); }
@@ -70,7 +70,7 @@
     <div id="root"></div>
     <!-- Shared EdgeAI chat panel + pitch-mode tech labels (copied from shared/ by tools/sync-shared.sh) -->
     <script src="/runtime-config.js"></script>
-    <script src="/edgeai/edgeai-assistant.js"></script>
+    <script src="/edgeai/edgeai-assistant.js?v=77"></script>
     <script src="/architecture.js"></script>
     <script type="module" src="/src/main.tsx"></script>
   </body>

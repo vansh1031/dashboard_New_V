@@ -20,6 +20,27 @@ let state = null;
 let editing = false;
 let draft = [];
 let drag = null;              // { idx, x, y, moved } while dragging a zone point
+let sketch = null;            // { x, y } last corner while drawing the zone outline freehand
+const SKETCH_STEP = 14;       // px between corners of a freehand outline
+const MAX_POINTS = 60;        // the detector keeps any polygon; this keeps it light
+
+// Freehand outlines: drop corners that lie almost on the line between their neighbours
+// (Ramer–Douglas–Peucker, tolerance in frame fractions)
+function simplify(pts, tol) {
+  if (pts.length < 4) return pts;
+  const keep = new Array(pts.length).fill(false);
+  keep[0] = keep[pts.length - 1] = true;
+  (function rdp(a, b) {
+    let best = -1, bestD = tol;
+    const [ax, ay] = pts[a], [bx, by] = pts[b], L = Math.hypot(bx - ax, by - ay) || 1e-9;
+    for (let i = a + 1; i < b; i++) {
+      const d = Math.abs((bx - ax) * (ay - pts[i][1]) - (ax - pts[i][0]) * (by - ay)) / L;
+      if (d > bestD) { best = i; bestD = d; }
+    }
+    if (best > 0) { keep[best] = true; rdp(a, best); rdp(best, b); }
+  })(0, pts.length - 1);
+  return pts.filter((_, i) => keep[i]);
+}
 let pointer = null;           // last pointer position over the video (normalised)
 let simDragging = false;
 let simTarget = null;
@@ -214,7 +235,7 @@ function updateHint() {
   let text = "";
   if (editing) {
     text = draft.length < 3
-      ? `Tap to place zone corners (${draft.length}/3 minimum) · drag a corner to move it`
+      ? `Tap to place zone corners (${draft.length}/3 minimum), or press and drag to draw the outline freehand · drag a corner to move it`
       : state && state.zone.length >= 3
         ? "Drag corners to adjust · “Clear” to draw a new zone · “Arm zone” to finish"
         : "Tap the first corner or press “Arm zone” to finish · drag corners to adjust";
@@ -268,7 +289,7 @@ const ctx = canvas.getContext("2d");
 const shown = new Map();      // smoothed detection boxes, keyed by kind + index
 
 function drawOverlay(ts) {
-  const dpr = (window.devicePixelRatio || 1) * (window.EdgeAIFit ? EdgeAIFit.zoom() : 1);   // sharp when the page is zoomed
+  const dpr = window.devicePixelRatio || 1;   // includes the browser zoom: sharp at any zoom
   const W = canvas.clientWidth, H = canvas.clientHeight;
   if (canvas.width !== Math.round(W * dpr) || canvas.height !== Math.round(H * dpr)) {
     canvas.width = Math.round(W * dpr);
@@ -358,13 +379,15 @@ function drawDraft(W, H, ts) {
       ctx.lineWidth = 2;
       ctx.stroke();
     }
+    const many = draft.length > 10;               // freehand outline: small dots, no numbers
     ctx.beginPath();
-    ctx.arc(px, py, 11, 0, Math.PI * 2);
+    ctx.arc(px, py, many && i !== 0 ? 5 : 11, 0, Math.PI * 2);
     ctx.fillStyle = i === 0 && draft.length >= 3 ? "#16a34a" : "#b45309";
     ctx.fill();
     ctx.lineWidth = 2;
     ctx.strokeStyle = "#fff";
     ctx.stroke();
+    if (many && i !== 0) return;
     ctx.fillStyle = "#fff";
     ctx.font = "700 11px Inter, Segoe UI, sans-serif";
     ctx.textAlign = "center";
@@ -497,7 +520,10 @@ canvas.addEventListener("pointerdown", (e) => {
     if (idx >= 0) {
       drag = { idx, x: e.clientX, y: e.clientY, moved: false };
     } else {
+      // a tap places one corner exactly where it is; pressing and dragging draws the zone's
+      // outline freehand (a corner every few pixels along the stroke)
       draft.push(p);
+      sketch = { x: e.clientX, y: e.clientY };
       updateEditUI();
     }
   } else if (state.source === "simulator") {
@@ -512,6 +538,12 @@ canvas.addEventListener("pointermove", (e) => {
   if (drag) {
     if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) > 5) drag.moved = true;
     if (drag.moved) draft[drag.idx] = p;
+  } else if (sketch && editing) {
+    if (Math.hypot(e.clientX - sketch.x, e.clientY - sketch.y) >= SKETCH_STEP && draft.length < MAX_POINTS) {
+      draft.push(p);
+      sketch = { x: e.clientX, y: e.clientY };
+      updateEditUI();
+    }
   } else if (simDragging) {
     sendSim(p);
   }
@@ -520,11 +552,13 @@ canvas.addEventListener("pointermove", (e) => {
 canvas.addEventListener("pointerup", (e) => {
   if (drag && !drag.moved && drag.idx === 0 && draft.length >= 3) saveZone();
   drag = null;
+  if (sketch && editing && draft.length > 3) { draft = simplify(draft, 0.004); updateEditUI(); }
+  sketch = null;
   if (simDragging) sendSim(norm(e), true);
   simDragging = false;
 });
 canvas.addEventListener("pointerleave", () => { pointer = null; });
-canvas.addEventListener("pointercancel", () => { drag = null; simDragging = false; });
+canvas.addEventListener("pointercancel", () => { drag = null; sketch = null; simDragging = false; });
 
 // ─── Zone editing ───────────────────────────────────────
 function setEditing(on) {

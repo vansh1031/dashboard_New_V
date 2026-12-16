@@ -206,6 +206,31 @@ const stmts = {
   trimPlantOee: db.prepare("DELETE FROM plant_oee_daily WHERE date < date('now', ?)"),
   olderHistoryCount: db.prepare("SELECT COUNT(*) AS n FROM sensor_history WHERE node_id = ? AND recorded_at < datetime('now', '-1 hour')"),
   insertHistoryAt: db.prepare('INSERT INTO sensor_history (node_id, part_key, value, recorded_at) VALUES (?, ?, ?, ?)'),
+  lastHistoryAt: db.prepare('SELECT MAX(recorded_at) AS t FROM sensor_history WHERE node_id = ?'),
+  insertOeeDayIfMissing: db.prepare(`
+    INSERT INTO oee_daily (date, node_id, availability, performance, quality, oee)
+    SELECT @date, NULL, @availability, @performance, @quality, @oee
+    WHERE NOT EXISTS (SELECT 1 FROM oee_daily WHERE date = @date AND node_id IS NULL)`),
+  reportPartStats: db.prepare(`
+    SELECT COUNT(*) AS n, AVG(value) AS avg, MIN(value) AS min, MAX(value) AS max,
+           SUM(value >= @green) AS warn, SUM(value >= @yellow) AS crit
+    FROM sensor_history WHERE node_id = @nodeId AND part_key IS @partKey AND recorded_at >= datetime('now', @age)`),
+  reportPartDaily: db.prepare(`
+    SELECT date(recorded_at) AS date, COUNT(*) AS n, SUM(value >= @green) AS warn, SUM(value >= @yellow) AS crit
+    FROM sensor_history WHERE node_id = @nodeId AND part_key IS @partKey AND recorded_at >= datetime('now', @age)
+    GROUP BY date(recorded_at)`),
+  reportDaily: db.prepare(`
+    SELECT date(recorded_at) AS date, COUNT(*) AS samples FROM sensor_history
+    WHERE recorded_at >= datetime('now', ?) GROUP BY date(recorded_at) ORDER BY date`),
+  reportAlertsDaily: db.prepare(`
+    SELECT date(created_at) AS date, severity, COUNT(*) AS n FROM alerts
+    WHERE created_at >= datetime('now', ?) GROUP BY date(created_at), severity`),
+  reportOeeDaily: db.prepare(`SELECT date, oee FROM oee_daily WHERE node_id IS NULL AND date >= date('now', ?) ORDER BY date`),
+  reportHourly: db.prepare(`
+    SELECT strftime('%Y-%m-%d %H:00', recorded_at) AS hour, part_key AS partKey, ROUND(AVG(value), 2) AS avg,
+           ROUND(MIN(value), 2) AS min, ROUND(MAX(value), 2) AS max, COUNT(*) AS n
+    FROM sensor_history WHERE node_id = ? AND recorded_at >= datetime('now', ?)
+    GROUP BY hour, part_key ORDER BY hour, part_key`),
 
   // -- Alerts -------------------------------------------------------------
   activeAlertForTarget: db.prepare("SELECT * FROM alerts WHERE node_id = ? AND (part_key IS ? ) AND status = 'active'"),
@@ -822,14 +847,25 @@ function backfillHistory() {
   db.exec('BEGIN');
   try {
     for (const node of stmts.allNodes.all()) {
-      if (stmts.olderHistoryCount.get(node.id).n > 0) continue; // already has past data
+      // a machine with past data only gets the time the device was switched off filled in, so
+      // reports always cover the last RETENTION_DAYS without a hole
+      let n = points, at = stamp;
+      if (stmts.olderHistoryCount.get(node.id).n > 0) {
+        const last = stmts.lastHistoryAt.get(node.id).t;
+        const lastMs = last ? Date.parse(last.replace(' ', 'T') + 'Z') : 0;
+        const gap = Math.floor((now - lastMs) / HISTORY_SAMPLE_MS) - 1;   // missing samples after the last one
+        if (!lastMs || gap < 3) continue;                                   // a short restart: nothing missing
+        n = Math.min(points, gap);
+        const first = Math.max(lastMs, now - points * HISTORY_SAMPLE_MS);
+        at = (i) => new Date(first + (i + 1) * HISTORY_SAMPLE_MS).toISOString().slice(0, 19).replace('T', ' ');
+      }
       const parts = stmts.getPartsList.all({ assetType: node.type, nodeId: node.id }).filter((p) => p.sensorId != null);
       const nodeCfg = stmts.getSensorConfig.get(node.type) || defaultSimRange();
       const series = parts.length
         ? parts.map((p) => [p.partKey, p.simMin, p.simMax, p.greenMax])
         : [[null, nodeCfg.sim_min, nodeCfg.sim_max, nodeCfg.green_max]];
       for (const [partKey, min, max, green] of series) {
-        walk(points, min, max, green).forEach((v, i) => stmts.insertHistoryAt.run(node.id, partKey, v, stamp(i)));
+        walk(n, min, max, green).forEach((v, i) => stmts.insertHistoryAt.run(node.id, partKey, v, at(i)));
       }
       filled += 1;
     }
@@ -840,7 +876,13 @@ function backfillHistory() {
   }
   if (filled) {
     db.exec('PRAGMA wal_checkpoint(TRUNCATE)');
-    console.log(`Backfilled ${RETENTION_DAYS} days of simulated history for ${filled} machine(s).`);
+    console.log(`Simulated history filled in (last ${RETENTION_DAYS} days) for ${filled} machine(s).`);
+  }
+  // one plant-wide OEE row for every day of the window (days the device was off included)
+  for (let i = RETENTION_DAYS; i >= 1; i -= 1) {
+    const date = new Date(now - i * 86400000).toISOString().slice(0, 10);
+    const availability = 0.86 + Math.random() * 0.1, performance = 0.82 + Math.random() * 0.12, quality = 0.93 + Math.random() * 0.06;
+    stmts.insertOeeDayIfMissing.run({ date, availability, performance, quality, oee: Math.round(availability * performance * quality * 10000) / 100 });
   }
 }
 
@@ -1060,6 +1102,77 @@ function estimateEnergyKw(node) {
   const seed = (node.id * 37 + node.type.length * 11) % 97;
   return Math.round((20 + seed * 1.8) * 10) / 10;
 }
+
+// ------------------------------------------------------------------
+// Reports — the last RETENTION_DAYS of simulated (or real) history. The simulator writes all the
+// time; data older than RETENTION_DAYS is deleted every hour (trimOldData), so a report always
+// covers the same rolling window.
+//   GET /api/reports/summary?ids=1,2,3   (ids: the machines of the factory on screen; default all)
+//   GET /api/reports/history.csv?ids=…   hourly averages per machine and sensor
+// ------------------------------------------------------------------
+function reportNodes(req) {
+  const ids = String(req.query.ids || '').split(',').map(Number).filter(Boolean);
+  const all = stmts.allNodes.all();
+  return ids.length ? all.filter((n) => ids.includes(n.id)) : all;
+}
+function reportSeries(node) {
+  const parts = stmts.getPartsList.all({ assetType: node.type, nodeId: node.id }).filter((p) => p.sensorId != null);
+  if (parts.length) return parts.map((p) => ({ partKey: p.partKey, name: p.sensorName || p.partName, unit: p.unit || '', green: p.greenMax, yellow: p.yellowMax }));
+  const c = stmts.getSensorConfig.get(node.type) || defaultSimRange();
+  return [{ partKey: null, name: 'Sensor', unit: '', green: c.green_max, yellow: c.yellow_max }];
+}
+app.get('/api/reports/summary', (req, res) => {
+  const age = `-${RETENTION_DAYS} days`;
+  const outOfRange = {};    // date → { warn, crit } readings above the warning / critical limit
+  const machines = reportNodes(req).map((node) => {
+    let n = 0, warn = 0, crit = 0;
+    const sensors = reportSeries(node).map((sr) => {
+      const args = { nodeId: node.id, partKey: sr.partKey, green: sr.green, yellow: sr.yellow, age };
+      stmts.reportPartDaily.all(args).forEach((d) => {
+        const o = (outOfRange[d.date] = outOfRange[d.date] || { n: 0, warn: 0, crit: 0 });
+        o.n += d.n || 0; o.warn += (d.warn || 0) - (d.crit || 0); o.crit += d.crit || 0;
+      });
+      const st = stmts.reportPartStats.get(args);
+      n += st.n || 0; warn += st.warn || 0; crit += st.crit || 0;
+      const r2 = (v) => (v == null ? null : Math.round(v * 100) / 100);
+      return { name: sr.name, unit: sr.unit, samples: st.n || 0, avg: r2(st.avg), min: r2(st.min), max: r2(st.max), green: sr.green, yellow: sr.yellow };
+    });
+    const healthy = n ? Math.round(((n - warn) / n) * 1000) / 10 : null;
+    return { id: node.id, name: node.name, type: node.type, samples: n, healthyPct: healthy, warnSamples: warn - crit, critSamples: crit, sensors };
+  });
+  const alerts = {};
+  stmts.reportAlertsDaily.all(age).forEach((r) => { (alerts[r.date] = alerts[r.date] || { critical: 0, warning: 0, info: 0 })[r.severity] = r.n; });
+  const oee = Object.fromEntries(stmts.reportOeeDaily.all(age).map((r) => [r.date, r.oee]));
+  const days = Object.keys(outOfRange).sort().map((date) => ({
+    date, samples: outOfRange[date].n, oee: oee[date] ?? null,
+    alerts: alerts[date] || { critical: 0, warning: 0, info: 0 },
+    outOfRange: { warn: outOfRange[date].warn, crit: outOfRange[date].crit },
+  }));
+  res.json({
+    retentionDays: RETENTION_DAYS,
+    sampleMinutes: Math.round(HISTORY_SAMPLE_MS / 60000),
+    from: days.length ? days[0].date : null,
+    to: new Date().toISOString().slice(0, 10),
+    totalSamples: machines.reduce((a, m) => a + m.samples, 0),
+    days,
+    machines,
+  });
+});
+app.get('/api/reports/history.csv', (req, res) => {
+  const age = `-${RETENTION_DAYS} days`;
+  const q = (v) => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
+  const lines = [['Hour (UTC)', 'Machine', 'Type', 'Sensor', 'Unit', 'Average', 'Min', 'Max', 'Samples'].map(q).join(',')];
+  for (const node of reportNodes(req)) {
+    const names = Object.fromEntries(reportSeries(node).map((s) => [s.partKey ?? '', s]));
+    for (const r of stmts.reportHourly.all(node.id, age)) {
+      const s = names[r.partKey ?? ''] || { name: r.partKey || 'Sensor', unit: '' };
+      lines.push([r.hour, node.name, node.type, s.name, s.unit, r.avg, r.min, r.max, r.n].map(q).join(','));
+    }
+  }
+  res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+  res.setHeader('Content-Disposition', `attachment; filename="twinops-report-${RETENTION_DAYS}-days.csv"`);
+  res.send(lines.join('\n'));
+});
 
 // GET /api/kpi/summary — OEE %, total energy (MW), alert counts by
 // severity, and asset online/offline/maintenance counts, in one call
