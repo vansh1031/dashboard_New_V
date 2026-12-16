@@ -71,9 +71,14 @@ class FrameHub:
 
     def _placeholder(self, text: str, sub: str = "") -> bytes:
         img = np.full((360, 480, 3), 24, np.uint8)
-        cv2.putText(img, text, (40, 175), cv2.FONT_HERSHEY_SIMPLEX, 0.8, (210, 210, 210), 2, cv2.LINE_AA)
+
+        def centred(t: str, y: int, scale: float, colour, thick: int) -> None:
+            (w, _), _ = cv2.getTextSize(t, cv2.FONT_HERSHEY_SIMPLEX, scale, thick)
+            cv2.putText(img, t, ((480 - w) // 2, y), cv2.FONT_HERSHEY_SIMPLEX, scale, colour, thick, cv2.LINE_AA)
+
+        centred(text, 175, 0.8, (210, 210, 210), 2)
         if sub:
-            cv2.putText(img, sub, (40, 210), cv2.FONT_HERSHEY_SIMPLEX, 0.5, (150, 150, 150), 1, cv2.LINE_AA)
+            centred(sub, 210, 0.5, (150, 150, 150), 1)
         return cv2.imencode(".jpg", img)[1].tobytes()
 
     def _loop(self) -> None:

@@ -93,6 +93,7 @@ function applyStatus(s) {
   // HUD
   $('#h-live').textContent = s.connected ? (s.flying ? 'IN FLIGHT' : 'LIVE') : 'NO LINK';
   $('#h-live').className = 'live' + (s.connected ? ' on' : '');
+  $('#fpv').classList.toggle('nolink', !s.connected);   // no picture yet: only the message, no flight HUD
   $('#h-fps').textContent = s.connected && s.video ? `${s.video.fps} fps` : '';
   $('#h-mode').textContent = sim ? 'SIMULATOR' : 'DJI TELLO';
   $('#h-alt').textContent = s.connected ? (t.height ?? Math.round(p.z || 0)) : '--';

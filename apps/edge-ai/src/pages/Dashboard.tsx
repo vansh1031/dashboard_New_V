@@ -102,7 +102,7 @@ const Dashboard = () => {
 
       <TopBar isConnected={liveState !== 'offline'} useMock={Boolean(data?.simulated)} />
 
-      <main className="p-4 lg:p-6 space-y-6 max-w-[117.5rem] mx-auto">
+      <main className="p-4 lg:p-6 pb-24 lg:pb-24 space-y-6 max-w-[117.5rem] mx-auto">
 
         <DataStatusBanner liveState={liveState} data={data} />
 

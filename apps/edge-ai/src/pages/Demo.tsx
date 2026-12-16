@@ -90,7 +90,7 @@ const Demo = () => {
         </div>
 
         {/* ── Results (scrolls on its own) ── */}
-        <div className="xl:min-h-0 xl:overflow-y-auto scrollbar-thin xl:pr-1 space-y-4 order-3">
+        <div className="xl:min-h-0 xl:overflow-y-auto scrollbar-thin xl:pr-2.5 xl:pt-2 space-y-4 order-3">
           <div data-assist="sensors"><StatusCards data={tick?.reading ?? null} anomaly={tick?.prediction ?? null} gridClassName={cardGrid} compact /></div>
           <div data-assist="prediction"><PredictionCard data={tick?.prediction ?? null} isLoading={!tick && connected} gridClassName={cardGrid} compact /></div>
           <div data-assist="demo-fault"><FaultDetection data={tick?.prediction ?? null} /></div>

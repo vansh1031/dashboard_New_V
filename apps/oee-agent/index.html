@@ -347,6 +347,7 @@
   html[data-theme="dark"] [style*="#e4f5ec"]{background:rgba(20,154,99,.18)!important}
   html[data-theme="dark"] [style*="#e7f0fb"],html[data-theme="dark"] [style*="#eaf1fb"]{background:rgba(61,143,224,.18)!important}
   html[data-theme="dark"] [style*="#eef1f5"]{background:#1d2a3a!important}
+  html[data-theme="dark"] [style*="color:var(--slate)"]{color:var(--ink-2)!important}  /* "Closed" badge: readable on dark */
   html[data-theme="dark"] [style*="color:#b32516"]{color:#f3a195!important}
   html[data-theme="dark"] [style*="color:#0f4e8f"]{color:#9cc7f2!important}
   html[data-theme="dark"] [style*="color:#8a771f"]{color:#e1cf7f!important}
@@ -1435,7 +1436,7 @@ if(/^#(overview|losses|downtime|whatif|andon)$/.test(location.hash)) showPage(lo
 </script>
 
 <!-- Shared EdgeAI tech labels for presenting (copied from shared/ by tools/sync-shared.sh) -->
-<script src="edgeai/edgeai-assistant.js?v=77"></script>
+<script src="edgeai/edgeai-assistant.js?v=78"></script>
 <script src="architecture.js"></script>
 <script>
   // Only the tech labels are used here: the copilot on the right is this page's own chat panel.

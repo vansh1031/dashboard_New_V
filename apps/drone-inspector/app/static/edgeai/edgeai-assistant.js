@@ -489,9 +489,12 @@
     $('[data-eai="close"]').addEventListener('click', close);
     $('[data-eai="reset"]').addEventListener('click', reset);
     $('.eai-form').addEventListener('submit', (e) => { e.preventDefault(); ask(input.value); });
-    root.addEventListener('keydown', (e) => { if (e.key === 'Escape' && root.classList.contains('eai-open')) { e.stopPropagation(); close(); } });
+    // Esc closes the chat: from the text box, from inside the panel, or with nothing focused
+    const escClose = (e) => { if (e.key === 'Escape' && root.classList.contains('eai-open')) { e.stopPropagation(); close(); return true; } };
+    root.addEventListener('keydown', escClose);
+    document.addEventListener('keydown', (e) => { const a = document.activeElement; if (!a || a === document.body) escClose(e); });
     // keep app keyboard shortcuts (Delete, arrows, …) from firing while typing
-    input.addEventListener('keydown', (e) => e.stopPropagation());
+    input.addEventListener('keydown', (e) => { e.stopPropagation(); escClose(e); });
 
     const api = { open, close, ask, reset, root, refreshChips: () => setChips(o.suggestions()) };
     return api;

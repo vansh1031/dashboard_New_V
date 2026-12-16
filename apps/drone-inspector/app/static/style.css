@@ -313,3 +313,8 @@ td { padding: 4px 6px; border-bottom: 1px solid var(--line); font-size: 13px; }
   .right .eai-archbtn span, .right .eai-techtoggle span { display: none; }
   .tabs button { padding: 8px 10px; }
 }
+
+/* scrolling pages: room at the end so the last rows scroll clear of the Ask-AI robot (bottom-right) */
+#v-plan, #v-findings, #v-reports, #v-setup { padding-bottom: 76px; }
+/* not connected: the camera shows only its message (no crosshair or ALT/SPD boxes across the text) */
+.fpv.nolink .cross, .fpv.nolink .hud-alt, .fpv.nolink .hud-spd { display: none; }

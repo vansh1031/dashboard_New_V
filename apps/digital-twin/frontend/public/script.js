@@ -1773,7 +1773,9 @@ let camTheta, camPhi, camDist;
   async function showDetailsFor(node){
     detailsEditing = false;
     if(!node){
-      detailsCard.classList.add('hidden');
+      // nothing selected: keep the panel, with a hint on how to pick a machine
+      detailsCard.classList.remove('hidden');
+      detailsBody.innerHTML = '<div class="details-empty adc-empty">Click a machine\'s <b>name tag</b> in the 3D view to see its details, live sensors and events.</div>';
       editDetailsBtn.classList.add('hidden');
       hidePartFloatingCard();
       return;
@@ -1970,9 +1972,11 @@ let camTheta, camPhi, camDist;
     if(!node){
       adcStatusPill.textContent = '—';
       adcStatusPill.className = 'status-pill status-none';
-      const empty = '<div class="details-empty">Select an asset in the scene to view details.</div>';
+      const empty = '<div class="details-empty adc-empty">Click a machine\'s <b>name tag</b> in the 3D view to see its details, live sensors and events.</div>';
       adcSensorsBody.innerHTML = empty;
       adcThresholdsBody.innerHTML = empty;
+      detailsBody.innerHTML = empty;
+      const ev = document.getElementById('adcEventsBody'); if(ev) ev.innerHTML = empty;
       return;
     }
     refreshAdcStatus(node);
@@ -4005,3 +4009,11 @@ function applyChartTheme() {
 }
 applyChartTheme();
 if (window.AppTheme) window.AppTheme.onChange((theme, change) => { if (!change) applyChartTheme(); });
+
+// Esc closes the pop-up window on top (sections, users, configure), like its × button
+document.addEventListener('keydown', (e) => {
+  if (e.key !== 'Escape' || (e.target.closest && e.target.closest('.eai-root'))) return;
+  const open = [...document.querySelectorAll('.modal-overlay:not(.hidden)')].pop();
+  const x = open && open.querySelector('.modal-close');
+  if (x) { e.preventDefault(); x.click(); }
+});

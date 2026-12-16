@@ -4,3 +4,4 @@ node_modules/
 .venv/
 venv/
 deps/
+tools/e2e/out/

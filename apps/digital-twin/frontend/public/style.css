@@ -1629,3 +1629,7 @@ body.pal-dragging, body.pal-dragging *{cursor:grabbing !important;user-select:no
 .rp-dim{color:var(--text-muted);font-size:11.5px}
 /* Analytics: the small 3D view shows the machines only (no name tags or link labels) */
 body.dt-analytics #labelLayer{display:none !important}
+
+/* nothing selected: a clear hint instead of a blank panel */
+.adc-empty{margin-top:8px;padding:14px 12px;border:1px dashed var(--border, rgba(148,163,184,.25));border-radius:10px;text-align:center;font-size:12px;}
+.adc-empty b{color:var(--text,inherit);font-weight:600}

@@ -212,3 +212,6 @@ select:focus, input:focus { outline: 1px solid var(--accent); }
 #tab-dashboard .alerts { max-height: 128px; overflow-y: auto; scrollbar-width: thin; }
 #tab-dashboard .chart-box { height: 240px; }
 main { padding-bottom: 16px; }
+
+/* scrolling tabs: room at the end so the last rows scroll clear of the Ask-AI robot (bottom-right) */
+#tab-ml, #tab-predict, #tab-health, #tab-settings { padding-bottom: 76px; }

@@ -6,7 +6,7 @@
 <title>YASH TwinOps — Digital Twin Platform</title>
 <!-- Everything below is served locally so the app works without internet. -->
 <link rel="stylesheet" href="vendor/fonts/fonts.css">
-<link rel="stylesheet" href="style.css?v=75">
+<link rel="stylesheet" href="style.css?v=76">
 <link rel="stylesheet" href="globe.css?v=69">
 <link rel="stylesheet" href="splash.css?v=75">
 <link rel="stylesheet" href="region.css?v=69">
@@ -333,15 +333,15 @@
           </div>
 
           <div class="cfg-section-title" style="margin-top:16px;">Component details <button id="editDetailsBtn" class="link-btn hidden">Edit</button></div>
-          <div id="detailsCard"><div id="detailsBody"><div class="details-empty">Select an asset in the scene to view details.</div></div></div>
+          <div id="detailsCard"><div id="detailsBody"><div class="details-empty adc-empty">Click a machine's <b>name tag</b> in the 3D view to see its details, live sensors and events.</div></div></div>
         </div>
 
         <div class="adc-panel hidden" data-tab-panel="sensors">
-          <div id="adcSensorsBody"><div class="details-empty">Select an asset in the scene to view details.</div></div>
+          <div id="adcSensorsBody"><div class="details-empty adc-empty">Click a machine's <b>name tag</b> in the 3D view to see its details, live sensors and events.</div></div>
         </div>
 
         <div class="adc-panel hidden" data-tab-panel="thresholds">
-          <div id="adcThresholdsBody"><div class="details-empty">Select an asset in the scene to view details.</div></div>
+          <div id="adcThresholdsBody"><div class="details-empty adc-empty">Click a machine's <b>name tag</b> in the 3D view to see its details, live sensors and events.</div></div>
           
           <div id="adcDataSourceBlock" class="hidden" style="margin-top:20px; padding-top:16px; border-top:1px solid var(--panel-border);">
             <div class="cfg-section-title">Data Source</div>
@@ -369,7 +369,7 @@
         </div>
 
         <div class="adc-panel hidden" data-tab-panel="events">
-          <div id="adcEventsBody"><div class="details-empty">Select an asset in the scene to view details.</div></div>
+          <div id="adcEventsBody"><div class="details-empty adc-empty">Click a machine's <b>name tag</b> in the 3D view to see its details, live sensors and events.</div></div>
         </div>
       </div>
     </div>
@@ -468,9 +468,9 @@
 <script src="vendor/three/GLTFLoader.js"></script>
 <script src="assets/maps/projections.js?v=69"></script>
 <script src="js/region-view.js?v=69"></script>
-<script src="script.js?v=75"></script>
+<script src="script.js?v=77"></script>
 <!-- Twin Assistant + tech labels (shared EdgeAI component, copied by tools/sync-shared.sh) -->
-<script src="vendor/edgeai/edgeai-assistant.js?v=77"></script>
+<script src="vendor/edgeai/edgeai-assistant.js?v=78"></script>
 <script src="js/architecture.js?v=3"></script>
 <script src="js/twin-assistant.js?v=71"></script>
 </body>
