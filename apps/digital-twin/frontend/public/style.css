@@ -1598,3 +1598,6 @@ canvas{display:block;}
 /* No login: the app opens already signed in, so the sign-in / account controls are not shown */
 #authWidget{display:none !important}
 .part-floating-card.pfc-detached::after{display:none}
+/* machine name tags are clickable (select the machine) */
+.node-label{pointer-events:auto;cursor:pointer}
+.node-label:hover{border-color:var(--cyan)}

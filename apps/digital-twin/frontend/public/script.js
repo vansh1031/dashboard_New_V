@@ -834,6 +834,8 @@ let camTheta, camPhi, camDist;
       }
     });
 
+    // the machine's name tag selects it too (easier than hitting the 3D model)
+    labelEl.addEventListener('click', e=>{ e.stopPropagation(); if(!connectMode && selected !== node) selectNode(node, null); });
     nodes.push(node);
     refreshStats();
     return node;
@@ -926,7 +928,9 @@ let camTheta, camPhi, camDist;
   const raycaster = new THREE.Raycaster();
   const dragPlane = new THREE.Plane(new THREE.Vector3(0,1,0), 0);
   const dragPoint = new THREE.Vector3();
-  let dragging=false, moved=false, startX=0, startY=0, dragNode=null;
+  let dragging=false, moved=false, startX=0, startY=0, dragNode=null, downX=0, downY=0, downAt=0;
+  const CLICK_SLOP = 8;        // px a click may move and still select
+  const MOVE_HOLD_MS = 700;    // press and hold a machine this long, then drag, to move it (no accidental moves)
 
   function ndcFromEvent(e){
     const rect = renderer.domElement.getBoundingClientRect();
@@ -941,8 +945,20 @@ let camTheta, camPhi, camDist;
     const meshes = [];
     nodes.forEach(n=> n.wrapper.traverse(o=>{ if(o.isMesh){ o.userData.__nodeRef = n; meshes.push(o); } }));
     const hits = raycaster.intersectObjects(meshes, false);
-    if(!hits.length) return null;
-    return {node: hits[0].object.userData.__nodeRef, mesh: hits[0].object};
+    if(hits.length) return {node: hits[0].object.userData.__nodeRef, mesh: hits[0].object};
+    // nothing solid under the cursor (gaps, thin frames): the nearest machine whose outline it crosses
+    let best = null, bestD = Infinity;
+    const box = new THREE.Box3(), at = new THREE.Vector3();
+    nodes.forEach(n=>{
+      box.setFromObject(n.wrapper);
+      if(box.isEmpty()) return;
+      box.expandByScalar(0.08);
+      if(raycaster.ray.intersectBox(box, at)){
+        const d = at.distanceTo(raycaster.ray.origin);
+        if(d < bestD){ bestD = d; best = n; }
+      }
+    });
+    return best ? {node: best, mesh: null} : null;
   }
   function hitTestNode(clientX, clientY){
     const hit = hitTestDetailed(clientX, clientY);
@@ -950,18 +966,22 @@ let camTheta, camPhi, camDist;
   }
 
   renderer.domElement.addEventListener('pointerdown', e=>{
-    dragging=true; moved=false; startX=e.clientX; startY=e.clientY;
+    dragging=true; moved=false; startX=downX=e.clientX; startY=downY=e.clientY; downAt=Date.now();
     dragNode = isSignedIn() ? hitTestNode(e.clientX, e.clientY) : null;
     if(dragNode){
       dragPlane.constant = -dragNode.wrapper.position.y;
-      renderer.domElement.classList.add('dragging-node');
     }
   });
   window.addEventListener('pointermove', e=>{
     if(!dragging) return;
     const dx=e.clientX-startX, dy=e.clientY-startY;
-    if(Math.abs(dx)>3||Math.abs(dy)>3) moved=true;
-    if(!moved) return;
+    if(!moved && Math.abs(e.clientX-downX) <= CLICK_SLOP && Math.abs(e.clientY-downY) <= CLICK_SLOP) return;
+    if(!moved){
+      moved = true;
+      // a quick press-and-drag turns the view; only a held press moves the machine
+      if(dragNode && Date.now() - downAt < MOVE_HOLD_MS) dragNode = null;
+      if(dragNode) renderer.domElement.classList.add('dragging-node');
+    }
     if(dragNode){
       raycaster.setFromCamera(ndcFromEvent(e), camera);
       if(raycaster.ray.intersectPlane(dragPlane, dragPoint)){
