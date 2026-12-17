@@ -19,6 +19,8 @@ The unit tests of every app were run as well.
 | 8 | Drone | Not connected: the crosshair and ALT/SPD boxes were drawn across the "Drone not connected" message, which was off-centre | Until the drone is connected the camera shows only the centred message |
 | 9 | OEE | A closed e-ANDON ticket's "Closed" badge was unreadable in dark mode (dark text on dark) | Readable light text |
 | 10 | All apps | Some stylesheets and scripts had no version tag, and the shared chat script kept its old one, so the kiosk could keep showing an old copy after an update | Version tags added or raised |
+| 11 | OEE | At 1366×768 the Overview, What-if and Downtime pages were 30–48 px taller than the screen (they scrolled) | On short screens the info footer is hidden and the spacing is a little tighter: those pages fit exactly; Losses and e-ANDON scroll by design (long lists) |
+| 12 | EDGE AI | One TypeScript typing complaint in `SensorChart.tsx` (already there before; did not affect the app) | Fixed; type check is clean |
 
 ## Checked and kept as they are
 
@@ -35,7 +37,6 @@ The unit tests of every app were run as well.
 
 - EDGE AI says "MQTT disconnected — STOP commands cannot be delivered" here because this test machine has no MQTT broker.
   Check on the Jetson that it shows connected.
-- EDGE AI has one TypeScript typing complaint in `SensorChart.tsx` that was already there; it does not affect the build or the app.
 - In the test browser (no graphics card) the first opening of a Digital Twin showroom froze the page for 10–90 s. A profile shows the time
   is spent in the software renderer (shader compilation, texture upload), not in the app's code (busiest function: 31 ms); the second
   opening takes 0.6 s. On the Jetson the GPU does this work: hand check M-9 times the first opening there.
@@ -55,7 +56,7 @@ The unit tests of every app were run as well.
 ## Browser test results
 
 Full run 2026-12-16 18:10 UTC (141 passed; DT-6 timed out on the software renderer, see Notes), then Digital Twin re-run with the fixed wait: 34 / 34.
-**Total: 142 / 142 passed.**
+**Total: 142 / 142 passed.** After fixes 11 and 12, launcher, OEE and EDGE AI were run again: 48 / 48.
 
 ### platform
 

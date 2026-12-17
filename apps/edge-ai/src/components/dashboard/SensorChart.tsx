@@ -3,12 +3,12 @@ import {
   LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend,
 } from 'recharts';
 import { Maximize2 } from 'lucide-react';
-import FullScreenChart from './FullScreenChart';
+import FullScreenChart, { type ChartLine } from './FullScreenChart';
 
 interface SensorChartProps {
   data: any[]; // 🔥 relaxed type (avoid TS crash)
   title: string;
-  lines: { key: string; color: string; label: string }[];
+  lines: ChartLine[];
 }
 
 // 🔥 SAFE time formatter
